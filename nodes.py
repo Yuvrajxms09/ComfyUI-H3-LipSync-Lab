@@ -213,6 +213,101 @@ def _make_reference_attenuation_patch(base_attention, strength, normalize, previ
     return patch
 
 
+class _AudioVideoReferenceAttention:
+    """Stock H3 attention with bounded audio addition and reference subtraction."""
+
+    def __init__(self, base_attention, audio_strength: float, reference_strength: float, normalize: bool):
+        self.base_attention = base_attention
+        self.audio_strength = float(audio_strength)
+        self.reference_strength = float(reference_strength)
+        self.normalize = bool(normalize)
+
+    def __call__(self, x, rope_freqs=None, transformer_options={}):
+        from comfy.ldm.modules.attention import optimized_attention
+
+        base = self.base_attention
+        sequence = x.shape[0]
+        q, k, v = base.qkv_proj(x).split(base.heads * base.head_dim, dim=-1)
+        v = v.view(sequence, base.heads, base.head_dim)
+        if rope_freqs is not None:
+            q = q.view(1, sequence, base.heads, base.head_dim)
+            k = k.view(1, sequence, base.heads, base.head_dim)
+            qw = comfy.model_management.cast_to(base.q_norm.weight, device=x.device)
+            kw = comfy.model_management.cast_to(base.k_norm.weight, device=x.device)
+            rot = rope_freqs.shape[-3] * 2
+            if comfy.model_management.in_training:
+                q, k = comfy.quant_ops.ck.rms_rope_split_half(
+                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
+                )
+            else:
+                comfy.quant_ops.ck.rms_rope_split_half_(
+                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
+                )
+            q = q[0]
+            k = k[0]
+        else:
+            q = base.q_norm(q.view(sequence, base.heads, base.head_dim))
+            k = base.k_norm(k.view(sequence, base.heads, base.head_dim))
+
+        q = q.transpose(0, 1).unsqueeze(0).contiguous()
+        k = k.transpose(0, 1).unsqueeze(0).contiguous()
+        v = v.transpose(0, 1).unsqueeze(0).contiguous()
+        full = optimized_attention(
+            q, k, v, base.heads, preferred_attention=base.comfy_attention,
+            mask=None, skip_reshape=True, transformer_options=transformer_options,
+        ).squeeze(0)
+
+        layout = transformer_options.get("minimax_h3_layout")
+        if layout is None or (self.audio_strength <= 0.0 and self.reference_strength <= 0.0):
+            return base.out_proj(full)
+        video = _audio_video_indices(layout, kind="video", device=x.device)
+        audio = _audio_video_indices(layout, kind="audio", device=x.device)
+        reference = _audio_video_indices(layout, kind="ref_img", device=x.device)
+        if video.numel() == 0:
+            return base.out_proj(full)
+
+        target_rms = full[video].float().square().mean().sqrt().clamp_min(1e-6)
+        delta = torch.zeros_like(full[video])
+        if self.audio_strength > 0.0 and audio.numel() > 0:
+            audio_only = optimized_attention(
+                q[:, :, video, :], k[:, :, audio, :], v[:, :, audio, :], base.heads,
+                preferred_attention=base.comfy_attention, mask=None, skip_reshape=True,
+                transformer_options=transformer_options,
+            ).squeeze(0)
+            if self.normalize:
+                audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
+                audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
+            delta = delta + self.audio_strength * audio_only
+        if self.reference_strength > 0.0 and reference.numel() > 0:
+            reference_only = optimized_attention(
+                q[:, :, video, :], k[:, :, reference, :], v[:, :, reference, :], base.heads,
+                preferred_attention=base.comfy_attention, mask=None, skip_reshape=True,
+                transformer_options=transformer_options,
+            ).squeeze(0)
+            if self.normalize:
+                reference_rms = reference_only.float().square().mean().sqrt().clamp_min(1e-6)
+                reference_only = reference_only * (target_rms / reference_rms).to(reference_only.dtype)
+            delta = delta - self.reference_strength * reference_only
+        full = full.clone()
+        full[video] = full[video] + delta
+        return base.out_proj(full)
+
+
+def _make_coupled_patch(base_attention, audio_strength, reference_strength, normalize, previous_patch):
+    coupled_attention = _AudioVideoReferenceAttention(
+        base_attention, audio_strength, reference_strength, normalize
+    )
+
+    def patch(args, extra):
+        patched_args = dict(args)
+        patched_args["attention"] = coupled_attention
+        if previous_patch is not None:
+            return previous_patch(patched_args, extra)
+        return extra["original_block"](patched_args)
+
+    return patch
+
+
 def _source_video(latent: Any) -> torch.Tensor | None:
     if latent is None:
         return None
@@ -666,9 +761,93 @@ class MiniMaxH3ReferenceAttenuation(io.ComfyNode):
         return io.NodeOutput(patched)
 
 
+class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MiniMaxH3AudioReferenceCoupling",
+            display_name="MiniMax H3 Audio/Reference Coupling",
+            category="model/patch/minimax",
+            description=(
+                "Reversible H3-native coupling for target-video queries: add a bounded target-audio residual "
+                "and subtract bounded moving-reference attention. All model weights and the stock attention "
+                "backend remain unchanged."
+            ),
+            inputs=[
+                io.Model.Input("model"),
+                io.Float.Input("audio_strength", default=0.05, min=0.0, max=1.0, step=0.005),
+                io.Float.Input("reference_strength", default=0.10, min=0.0, max=1.0, step=0.005),
+                io.Int.Input("block_start", default=25, min=0, max=49),
+                io.Int.Input("block_end", default=49, min=0, max=49),
+                io.Boolean.Input("normalize_residuals", default=True),
+            ],
+            outputs=[io.Model.Output()],
+        )
+
+    @classmethod
+    def execute(cls, model, audio_strength, reference_strength, block_start, block_end, normalize_residuals):
+        if audio_strength <= 0.0 and reference_strength <= 0.0:
+            return io.NodeOutput(model)
+        start = int(block_start)
+        end = int(block_end)
+        if end < start:
+            raise ValueError(f"block_end ({end}) must be >= block_start ({start})")
+
+        diffusion_model = model.get_model_object("diffusion_model")
+        blocks = getattr(diffusion_model, "blocks", None)
+        if blocks is None or not blocks:
+            raise ValueError("MiniMax H3 Audio/Reference Coupling requires an H3 model with DiT blocks")
+        if end >= len(blocks):
+            raise ValueError(f"block_end {end} is outside the H3 block range [0, {len(blocks)})")
+
+        patched = model.clone()
+        replacements = (
+            patched.model_options.get("transformer_options", {})
+            .get("patches_replace", {})
+            .get("dit", {})
+        )
+        for block_index in range(start, end + 1):
+            key = ("double_block", block_index)
+            patched.set_model_patch_replace(
+                _make_coupled_patch(
+                    blocks[block_index].attn,
+                    float(audio_strength),
+                    float(reference_strength),
+                    bool(normalize_residuals),
+                    replacements.get(key),
+                ),
+                "dit",
+                "double_block",
+                block_index,
+            )
+
+        transformer_options = patched.model_options.setdefault("transformer_options", {})
+        transformer_options["h3_audio_reference_coupling"] = {
+            "audio_strength": float(audio_strength),
+            "reference_strength": float(reference_strength),
+            "block_start": start,
+            "block_end": end,
+        }
+        logging.info(
+            "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s",
+            LOG_PREFIX,
+            audio_strength,
+            reference_strength,
+            start,
+            end,
+            normalize_residuals,
+        )
+        return io.NodeOutput(patched)
+
+
 class H3LipSyncLabExtension(ComfyExtension):
     async def get_node_list(self):
-        return [MiniMaxH3AVInternalTrace, MiniMaxH3AudioVideoResidual, MiniMaxH3ReferenceAttenuation]
+        return [
+            MiniMaxH3AVInternalTrace,
+            MiniMaxH3AudioVideoResidual,
+            MiniMaxH3ReferenceAttenuation,
+            MiniMaxH3AudioReferenceCoupling,
+        ]
 
 
 async def comfy_entrypoint() -> H3LipSyncLabExtension:
