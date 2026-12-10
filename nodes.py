@@ -33,14 +33,14 @@ def _audio_video_indices(layout, *, kind: str, device: torch.device) -> torch.Te
     return torch.cat([torch.arange(start, stop, device=device) for start, stop in spans])
 
 
-def _audio_energy_gate(x: torch.Tensor, layout, video: torch.Tensor, audio: torch.Tensor) -> torch.Tensor:
-    """Map packed target-audio token energy onto target-video token times."""
+def _audio_energy_gate(v: torch.Tensor, layout, video: torch.Tensor, audio: torch.Tensor) -> torch.Tensor:
+    """Map packed target-audio value-projection energy onto target-video token times."""
     if video.numel() == 0 or audio.numel() < 2:
-        return torch.ones(video.numel(), device=x.device, dtype=x.dtype)
-    positions = layout.position_ids.to(device=x.device, dtype=torch.float32)
+        return torch.ones(video.numel(), device=v.device, dtype=v.dtype)
+    positions = layout.position_ids.to(device=v.device, dtype=torch.float32)
     video_times = positions[video, 0]
     audio_times = positions[audio, 0]
-    audio_energy = x[audio].float().square().mean(dim=-1).sqrt()
+    audio_energy = v[audio].float().square().mean(dim=(1, 2)).sqrt()
 
     unique_times = torch.unique(audio_times, sorted=True)
     energy_by_time = torch.stack(
@@ -317,7 +317,7 @@ class _AudioVideoReferenceAttention:
                     or cached_gate.shape[0] != video.shape[0]
                     or cached_gate.device != x.device
                 ):
-                    gate = _audio_energy_gate(x, layout, video, audio).detach()
+                    gate = _audio_energy_gate(v, layout, video, audio).detach()
                     transformer_options["h3_audio_energy_gate"] = {"sigma": sigma_key, "gate": gate}
                 else:
                     gate = cached["gate"]
