@@ -42,10 +42,11 @@ def _audio_energy_gate(v: torch.Tensor, layout, video: torch.Tensor, audio: torc
     audio_times = positions[audio, 0]
     audio_energy = v[audio].float().square().mean(dim=(1, 2)).sqrt()
 
-    unique_times = torch.unique(audio_times, sorted=True)
-    energy_by_time = torch.stack(
-        [audio_energy[audio_times == time].mean() for time in unique_times]
-    )
+    unique_times, inverse = torch.unique(audio_times, sorted=True, return_inverse=True)
+    energy_sum = torch.zeros_like(unique_times)
+    energy_sum.scatter_add_(0, inverse, audio_energy)
+    energy_count = torch.bincount(inverse, minlength=unique_times.numel()).to(energy_sum.dtype)
+    energy_by_time = energy_sum / energy_count.clamp_min(1.0)
     nearest = (video_times[:, None] - unique_times[None, :]).abs().argmin(dim=1)
     mapped = energy_by_time[nearest]
     median = mapped.median()
