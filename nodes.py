@@ -8,6 +8,8 @@ import torch
 
 import comfy.patcher_extension
 import comfy.utils
+import comfy.model_management
+import comfy.quant_ops
 import folder_paths
 from comfy_api.latest import ComfyExtension, io
 
@@ -22,6 +24,104 @@ from .trace_core import (
 
 LOG_PREFIX = "[H3 LipSync Lab]"
 WRAPPER_KEY = "h3_lipsync_internal_trace"
+
+
+def _audio_video_indices(layout, *, kind: str, device: torch.device) -> torch.Tensor:
+    spans = [(int(start), int(stop)) for start, stop, segment_kind in layout.segments if segment_kind == kind]
+    if not spans:
+        return torch.empty(0, dtype=torch.long, device=device)
+    return torch.cat([torch.arange(start, stop, device=device) for start, stop in spans])
+
+
+class _AudioVideoResidualAttention:
+    """Stock H3 attention plus a bounded audio->target-video residual."""
+
+    def __init__(self, base_attention, strength: float, normalize: bool):
+        self.base_attention = base_attention
+        self.strength = float(strength)
+        self.normalize = bool(normalize)
+
+    def __call__(self, x, rope_freqs=None, transformer_options={}):
+        from comfy.ldm.modules.attention import optimized_attention
+
+        base = self.base_attention
+        sequence = x.shape[0]
+        q, k, v = base.qkv_proj(x).split(base.heads * base.head_dim, dim=-1)
+        v = v.view(sequence, base.heads, base.head_dim)
+        if rope_freqs is not None:
+            q = q.view(1, sequence, base.heads, base.head_dim)
+            k = k.view(1, sequence, base.heads, base.head_dim)
+            qw = comfy.model_management.cast_to(base.q_norm.weight, device=x.device)
+            kw = comfy.model_management.cast_to(base.k_norm.weight, device=x.device)
+            rot = rope_freqs.shape[-3] * 2
+            if comfy.model_management.in_training:
+                q, k = comfy.quant_ops.ck.rms_rope_split_half(
+                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
+                )
+            else:
+                comfy.quant_ops.ck.rms_rope_split_half_(
+                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
+                )
+            q = q[0]
+            k = k[0]
+        else:
+            q = base.q_norm(q.view(sequence, base.heads, base.head_dim))
+            k = base.k_norm(k.view(sequence, base.heads, base.head_dim))
+
+        q = q.transpose(0, 1).unsqueeze(0).contiguous()
+        k = k.transpose(0, 1).unsqueeze(0).contiguous()
+        v = v.transpose(0, 1).unsqueeze(0).contiguous()
+        full = optimized_attention(
+            q,
+            k,
+            v,
+            base.heads,
+            preferred_attention=base.comfy_attention,
+            mask=None,
+            skip_reshape=True,
+            transformer_options=transformer_options,
+        ).squeeze(0)
+
+        config = transformer_options.get("h3_audio_video_residual")
+        layout = transformer_options.get("minimax_h3_layout")
+        if not config or layout is None or self.strength <= 0.0:
+            return base.out_proj(full)
+
+        video = _audio_video_indices(layout, kind="video", device=x.device)
+        audio = _audio_video_indices(layout, kind="audio", device=x.device)
+        if video.numel() == 0 or audio.numel() == 0:
+            return base.out_proj(full)
+
+        audio_only = optimized_attention(
+            q[:, :, video, :],
+            k[:, :, audio, :],
+            v[:, :, audio, :],
+            base.heads,
+            preferred_attention=base.comfy_attention,
+            mask=None,
+            skip_reshape=True,
+            transformer_options=transformer_options,
+        ).squeeze(0)
+        if self.normalize:
+            target_rms = full[video].float().square().mean().sqrt().clamp_min(1e-6)
+            audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
+            audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
+        full = full.clone()
+        full[video] = full[video] + self.strength * audio_only
+        return base.out_proj(full)
+
+
+def _make_audio_video_residual_patch(base_attention, strength, normalize, previous_patch):
+    residual_attention = _AudioVideoResidualAttention(base_attention, strength, normalize)
+
+    def patch(args, extra):
+        patched_args = dict(args)
+        patched_args["attention"] = residual_attention
+        if previous_patch is not None:
+            return previous_patch(patched_args, extra)
+        return extra["original_block"](patched_args)
+
+    return patch
 
 
 def _source_video(latent: Any) -> torch.Tensor | None:
@@ -329,9 +429,83 @@ class MiniMaxH3AVInternalTrace(io.ComfyNode):
         return io.NodeOutput(patched)
 
 
+class MiniMaxH3AudioVideoResidual(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MiniMaxH3AudioVideoResidual",
+            display_name="MiniMax H3 Audio→Video Residual",
+            category="model/patch/minimax",
+            description=(
+                "Reversible H3-native audio-to-target-video residual. Only target video queries are changed; "
+                "the checkpoint, VAE, LoRA, sampler, mask, and attention backend remain unchanged."
+            ),
+            inputs=[
+                io.Model.Input("model"),
+                io.Float.Input("strength", default=0.05, min=0.0, max=1.0, step=0.005),
+                io.Int.Input("block_start", default=0, min=0, max=49),
+                io.Int.Input("block_end", default=49, min=0, max=49),
+                io.Boolean.Input("normalize_audio_residual", default=True),
+            ],
+            outputs=[io.Model.Output()],
+        )
+
+    @classmethod
+    def execute(cls, model, strength, block_start, block_end, normalize_audio_residual):
+        if strength <= 0.0:
+            return io.NodeOutput(model)
+        start = int(block_start)
+        end = int(block_end)
+        if end < start:
+            raise ValueError(f"block_end ({end}) must be >= block_start ({start})")
+
+        diffusion_model = model.get_model_object("diffusion_model")
+        blocks = getattr(diffusion_model, "blocks", None)
+        if blocks is None or not blocks:
+            raise ValueError("MiniMax H3 Audio→Video Residual requires an H3 model with DiT blocks")
+        if end >= len(blocks):
+            raise ValueError(f"block_end {end} is outside the H3 block range [0, {len(blocks)})")
+
+        patched = model.clone()
+        replacements = (
+            patched.model_options.get("transformer_options", {})
+            .get("patches_replace", {})
+            .get("dit", {})
+        )
+        for block_index in range(start, end + 1):
+            key = ("double_block", block_index)
+            patched.set_model_patch_replace(
+                _make_audio_video_residual_patch(
+                    blocks[block_index].attn,
+                    float(strength),
+                    bool(normalize_audio_residual),
+                    replacements.get(key),
+                ),
+                "dit",
+                "double_block",
+                block_index,
+            )
+
+        transformer_options = patched.model_options.setdefault("transformer_options", {})
+        transformer_options["h3_audio_video_residual"] = {
+            "strength": float(strength),
+            "block_start": start,
+            "block_end": end,
+        }
+        logging.info(
+            "%s armed strength=%s blocks=%d..%d normalize=%s",
+            LOG_PREFIX,
+            strength,
+            start,
+            end,
+            normalize_audio_residual,
+        )
+        return io.NodeOutput(patched)
+
+
 class H3LipSyncLabExtension(ComfyExtension):
     async def get_node_list(self):
-        return [MiniMaxH3AVInternalTrace]
+        return [MiniMaxH3AVInternalTrace, MiniMaxH3AudioVideoResidual]
 
 
 async def comfy_entrypoint() -> H3LipSyncLabExtension:
