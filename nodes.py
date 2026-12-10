@@ -33,6 +33,27 @@ def _audio_video_indices(layout, *, kind: str, device: torch.device) -> torch.Te
     return torch.cat([torch.arange(start, stop, device=device) for start, stop in spans])
 
 
+def _audio_energy_gate(x: torch.Tensor, layout, video: torch.Tensor, audio: torch.Tensor) -> torch.Tensor:
+    """Map packed target-audio token energy onto target-video token times."""
+    if video.numel() == 0 or audio.numel() < 2:
+        return torch.ones(video.numel(), device=x.device, dtype=x.dtype)
+    positions = layout.position_ids.to(device=x.device, dtype=torch.float32)
+    video_times = positions[video, 0]
+    audio_times = positions[audio, 0]
+    audio_energy = x[audio].float().square().mean(dim=-1).sqrt()
+
+    unique_times = torch.unique(audio_times, sorted=True)
+    energy_by_time = torch.stack(
+        [audio_energy[audio_times == time].mean() for time in unique_times]
+    )
+    nearest = (video_times[:, None] - unique_times[None, :]).abs().argmin(dim=1)
+    mapped = energy_by_time[nearest]
+    median = mapped.median()
+    mad = (mapped - median).abs().median().clamp_min(1e-5)
+    gate = torch.sigmoid((mapped - median) / (2.5 * mad)) * 2.0
+    return gate.clamp_(0.25, 2.0).to(dtype=x.dtype)
+
+
 class _AudioVideoResidualAttention:
     """Stock H3 attention plus a bounded audio->target-video residual."""
 
@@ -216,11 +237,19 @@ def _make_reference_attenuation_patch(base_attention, strength, normalize, previ
 class _AudioVideoReferenceAttention:
     """Stock H3 attention with bounded audio addition and reference subtraction."""
 
-    def __init__(self, base_attention, audio_strength: float, reference_strength: float, normalize: bool):
+    def __init__(
+        self,
+        base_attention,
+        audio_strength: float,
+        reference_strength: float,
+        normalize: bool,
+        use_audio_energy_gate: bool,
+    ):
         self.base_attention = base_attention
         self.audio_strength = float(audio_strength)
         self.reference_strength = float(reference_strength)
         self.normalize = bool(normalize)
+        self.use_audio_energy_gate = bool(use_audio_energy_gate)
 
     def __call__(self, x, rope_freqs=None, transformer_options={}):
         from comfy.ldm.modules.attention import optimized_attention
@@ -277,6 +306,25 @@ class _AudioVideoReferenceAttention:
             if self.normalize:
                 audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
                 audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
+            if self.use_audio_energy_gate:
+                sigma = transformer_options.get("sigmas")
+                sigma_key = None if sigma is None else float(sigma.flatten()[0])
+                cached = transformer_options.get("h3_audio_energy_gate")
+                cached_gate = cached.get("gate") if isinstance(cached, dict) else None
+                if (
+                    cached_gate is None
+                    or cached.get("sigma") != sigma_key
+                    or cached_gate.shape[0] != video.shape[0]
+                    or cached_gate.device != x.device
+                ):
+                    gate = _audio_energy_gate(x, layout, video, audio).detach()
+                    transformer_options["h3_audio_energy_gate"] = {"sigma": sigma_key, "gate": gate}
+                else:
+                    gate = cached["gate"]
+                audio_only = audio_only * gate[:, None]
+                if self.normalize:
+                    audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
+                    audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
             delta = delta + self.audio_strength * audio_only
         if self.reference_strength > 0.0 and reference.numel() > 0:
             reference_only = optimized_attention(
@@ -293,9 +341,20 @@ class _AudioVideoReferenceAttention:
         return base.out_proj(full)
 
 
-def _make_coupled_patch(base_attention, audio_strength, reference_strength, normalize, previous_patch):
+def _make_coupled_patch(
+    base_attention,
+    audio_strength,
+    reference_strength,
+    normalize,
+    use_audio_energy_gate,
+    previous_patch,
+):
     coupled_attention = _AudioVideoReferenceAttention(
-        base_attention, audio_strength, reference_strength, normalize
+        base_attention,
+        audio_strength,
+        reference_strength,
+        normalize,
+        use_audio_energy_gate,
     )
 
     def patch(args, extra):
@@ -780,12 +839,26 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
                 io.Int.Input("block_start", default=25, min=0, max=49),
                 io.Int.Input("block_end", default=49, min=0, max=49),
                 io.Boolean.Input("normalize_residuals", default=True),
+                io.Boolean.Input(
+                    "use_audio_energy_gate",
+                    default=True,
+                    tooltip="Map packed target-audio energy onto target-video token times before adding the audio residual.",
+                ),
             ],
             outputs=[io.Model.Output()],
         )
 
     @classmethod
-    def execute(cls, model, audio_strength, reference_strength, block_start, block_end, normalize_residuals):
+    def execute(
+        cls,
+        model,
+        audio_strength,
+        reference_strength,
+        block_start,
+        block_end,
+        normalize_residuals,
+        use_audio_energy_gate,
+    ):
         if audio_strength <= 0.0 and reference_strength <= 0.0:
             return io.NodeOutput(model)
         start = int(block_start)
@@ -814,6 +887,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
                     float(audio_strength),
                     float(reference_strength),
                     bool(normalize_residuals),
+                    bool(use_audio_energy_gate),
                     replacements.get(key),
                 ),
                 "dit",
@@ -827,6 +901,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             "reference_strength": float(reference_strength),
             "block_start": start,
             "block_end": end,
+            "use_audio_energy_gate": bool(use_audio_energy_gate),
         }
         logging.info(
             "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s",
@@ -836,6 +911,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             start,
             end,
             normalize_residuals,
+            use_audio_energy_gate,
         )
         return io.NodeOutput(patched)
 
