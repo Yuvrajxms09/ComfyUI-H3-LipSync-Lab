@@ -52,7 +52,7 @@ def _audio_energy_gate(v: torch.Tensor, layout, video: torch.Tensor, audio: torc
     median = mapped.median()
     mad = (mapped - median).abs().median().clamp_min(1e-5)
     gate = torch.sigmoid((mapped - median) / (2.5 * mad)) * 2.0
-    return gate.clamp_(0.25, 2.0).to(dtype=x.dtype)
+    return gate.clamp_(0.25, 2.0).to(dtype=v.dtype)
 
 
 class _AudioVideoResidualAttention:
