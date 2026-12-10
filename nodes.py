@@ -318,7 +318,9 @@ class _AudioVideoReferenceAttention:
                     or cached_gate.shape[0] != video.shape[0]
                     or cached_gate.device != x.device
                 ):
-                    gate = _audio_energy_gate(v, layout, video, audio).detach()
+                    # The attention kernel uses [batch, heads, sequence, dim], while the
+                    # gate operates on packed tokens as [sequence, heads, dim].
+                    gate = _audio_energy_gate(v[0].transpose(0, 1), layout, video, audio).detach()
                     transformer_options["h3_audio_energy_gate"] = {"sigma": sigma_key, "gate": gate}
                 else:
                     gate = cached["gate"]
