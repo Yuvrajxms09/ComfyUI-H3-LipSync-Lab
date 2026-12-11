@@ -310,6 +310,7 @@ class _AudioVideoReferenceAttention:
         use_audio_energy_gate: bool,
         audio_routing: str,
         audio_time_window: float,
+        reference_routing: str,
         reference_step_start: int,
         reference_step_end: int,
     ):
@@ -320,6 +321,7 @@ class _AudioVideoReferenceAttention:
         self.use_audio_energy_gate = bool(use_audio_energy_gate)
         self.audio_routing = str(audio_routing)
         self.audio_time_window = float(audio_time_window)
+        self.reference_routing = str(reference_routing)
         self.reference_step_start = int(reference_step_start)
         self.reference_step_end = int(reference_step_end)
 
@@ -363,7 +365,16 @@ class _AudioVideoReferenceAttention:
             return base.out_proj(full)
         video, video_weights = _editable_video_selection(layout, transformer_options, x.device)
         audio = _audio_video_indices(layout, kind="audio", device=x.device)
-        reference = _audio_video_indices(layout, kind="ref_img", device=x.device)
+        reference_kind = {
+            "ref_img": "ref_img",
+            "cond_endpoint": "cond",
+            "none": None,
+        }[self.reference_routing]
+        reference = (
+            _audio_video_indices(layout, kind=reference_kind, device=x.device)
+            if reference_kind is not None
+            else torch.empty(0, dtype=torch.long, device=x.device)
+        )
         if video.numel() == 0:
             return base.out_proj(full)
 
@@ -441,6 +452,7 @@ def _make_coupled_patch(
     use_audio_energy_gate,
     audio_routing,
     audio_time_window,
+    reference_routing,
     reference_step_start,
     reference_step_end,
     previous_patch,
@@ -453,6 +465,7 @@ def _make_coupled_patch(
         use_audio_energy_gate,
         audio_routing,
         audio_time_window,
+        reference_routing,
         reference_step_start,
         reference_step_end,
     )
@@ -1029,6 +1042,12 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
                     step=1.0,
                     tooltip="Optional local H3 time window for the extra audio residual; 0 keeps the original global routing.",
                 ),
+                io.Combo.Input(
+                    "reference_routing",
+                    options=["ref_img", "cond_endpoint", "none"],
+                    default="ref_img",
+                    tooltip="Reference subtraction source: Ref2VA moving reference rows, native FL2VA endpoint rows, or disabled.",
+                ),
                 io.Int.Input(
                     "reference_step_start",
                     default=0,
@@ -1059,6 +1078,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
         use_audio_energy_gate,
         audio_routing,
         audio_time_window,
+        reference_routing,
         reference_step_start,
         reference_step_end,
     ):
@@ -1072,6 +1092,8 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             raise ValueError(
                 "reference_step_end must be >= reference_step_start"
             )
+        if reference_routing not in {"ref_img", "cond_endpoint", "none"}:
+            raise ValueError(f"Unsupported H3 reference routing: {reference_routing!r}")
 
         diffusion_model = model.get_model_object("diffusion_model")
         blocks = getattr(diffusion_model, "blocks", None)
@@ -1097,6 +1119,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
                     bool(use_audio_energy_gate),
                     str(audio_routing),
                     float(audio_time_window),
+                    str(reference_routing),
                     int(reference_step_start),
                     int(reference_step_end),
                     replacements.get(key),
@@ -1115,11 +1138,12 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             "use_audio_energy_gate": bool(use_audio_energy_gate),
             "audio_routing": str(audio_routing),
             "audio_time_window": float(audio_time_window),
+            "reference_routing": str(reference_routing),
             "reference_step_start": int(reference_step_start),
             "reference_step_end": int(reference_step_end),
         }
         logging.info(
-            "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s audio_gate=%s audio_routing=%s audio_window=%s ref_steps=%d..%d",
+            "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s audio_gate=%s audio_routing=%s audio_window=%s reference_routing=%s ref_steps=%d..%d",
             LOG_PREFIX,
             audio_strength,
             reference_strength,
@@ -1129,6 +1153,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             use_audio_energy_gate,
             audio_routing,
             audio_time_window,
+            reference_routing,
             reference_step_start,
             reference_step_end,
         )

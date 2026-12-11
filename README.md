@@ -2,7 +2,11 @@
 
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 
-This is a measurement node, not a lip-sync modifier. Its default mode uses official ComfyUI model-patcher seams and returns the original tensors unchanged.
+Its trace mode is output-neutral. The separate `MiniMax H3 Audio/Reference
+Coupling` node is an explicitly experimental model patch: it adds a bounded
+audio residual only on editable target-video rows and can subtract either
+Ref2VA moving-reference rows or, for native FL2VA experiments, frozen endpoint
+`cond` rows. It is not part of the approved production graph.
 
 ## Installation
 
@@ -45,6 +49,14 @@ Cross-stream attention capture is experimental and disabled by default. ComfyUI'
 ## Integration order
 
 Place the trace after model/sampler patches and immediately before the guider. Existing H3 `dit/double_block` replacements found at execution time are chained and measured; they are not discarded.
+
+The coupling node exposes two independent routing controls. `audio_routing` is
+`global`, `window`, or `nearest` over native packed target-audio rows.
+`reference_routing` is `ref_img` for Ref2VA moving references,
+`cond_endpoint` for a separately named native FL2VA endpoint-subtraction
+hypothesis, or `none`. The default `ref_img` behavior preserves existing
+Ref2VA graphs. Native FL2VA has no `ref_img` segment, so endpoint subtraction
+must never be described as moving-reference subtraction.
 
 For T8's dual-clock graph, route `MiniMaxH3DualClockSamplerT8`'s patched model output through the trace and then into `BasicGuider`. Keep its sampler and sigma outputs connected directly to `SamplerCustomAdvanced`.
 
