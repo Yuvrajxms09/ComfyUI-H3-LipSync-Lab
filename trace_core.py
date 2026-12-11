@@ -265,6 +265,38 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     os.replace(temporary, path)
 
 
+def _compact_row_values(value: Any, *, max_runs: int = 1024) -> dict[str, Any] | None:
+    """Keep mask/timestep provenance bounded while retaining row ordering."""
+    if value is None:
+        return None
+    if not torch.is_tensor(value):
+        return {"type": type(value).__name__}
+    values = value.detach().to(device="cpu", dtype=torch.float32).flatten().tolist()
+    if not values:
+        return {"count": 0, "runs": []}
+    runs: list[list[float | int]] = []
+    start = 0
+    previous = values[0]
+    for index, current in enumerate(values[1:], start=1):
+        if current != previous:
+            runs.append([start, index, float(previous)])
+            start = index
+            previous = current
+            if len(runs) >= max_runs:
+                break
+    if len(runs) < max_runs:
+        runs.append([start, len(values), float(previous)])
+    return {
+        "count": len(values),
+        "min": min(values),
+        "max": max(values),
+        "mean": sum(values) / len(values),
+        "nonzero_fraction": sum(1 for item in values if item != 0.0) / len(values),
+        "runs": runs,
+        "truncated": len(runs) >= max_runs and runs[-1][1] < len(values),
+    }
+
+
 @dataclass
 class TraceRun:
     output_dir: Path
@@ -274,6 +306,7 @@ class TraceRun:
     attention_rows: list[dict[str, Any]] = field(default_factory=list)
     step_rows: list[dict[str, Any]] = field(default_factory=list)
     frame_rows: list[dict[str, Any]] = field(default_factory=list)
+    mask_rows: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
 
@@ -368,6 +401,34 @@ class TraceSession:
         values = transformer_options.get("cond_or_uncond") or [0]
         branch = int(values[0])
         return self.capture_unconditional or branch == 0, branch
+
+    def record_mask_diagnostics(self, *, layout: Any, transformer_options: dict[str, Any]) -> None:
+        run = self.run
+        if run is None:
+            return
+        selected, step, sigma = self.selected_step(transformer_options)
+        allowed, branch = self.branch_allowed(transformer_options)
+        if not selected or not allowed:
+            return
+        spans = [(int(start), int(stop), str(kind)) for start, stop, kind in layout.segments]
+        video_spans = [(start, stop) for start, stop, kind in spans if kind == "video"]
+        audio_spans = [(start, stop) for start, stop, kind in spans if kind == "audio"]
+        key = (step, branch, tuple(video_spans), tuple(audio_spans))
+        if any(row.get("_key") == key for row in run.mask_rows):
+            return
+        row = {
+            "_key": key,
+            "step": int(step),
+            "sigma": float(sigma),
+            "branch": branch,
+            "video_spans": video_spans,
+            "audio_spans": audio_spans,
+            "video_row_mask": _compact_row_values(transformer_options.get("minimax_h3_video_row_mask")),
+            "video_rows_t": _compact_row_values(transformer_options.get("minimax_h3_video_rows_t")),
+            "audio_row_mask": _compact_row_values(transformer_options.get("minimax_h3_audio_row_mask")),
+            "audio_rows_t": _compact_row_values(transformer_options.get("minimax_h3_audio_rows_t")),
+        }
+        run.mask_rows.append(row)
 
     def source_for(self, video: torch.Tensor) -> torch.Tensor | None:
         if self.source_video is None:
@@ -481,11 +542,18 @@ class TraceSession:
                         }
                     )
 
-    def record_guided_video(self, video: torch.Tensor, sigma: float, step: int, source_kind: str) -> None:
+    def record_guided_video(
+        self,
+        video: torch.Tensor,
+        sigma: float,
+        step: int,
+        source_kind: str,
+        source_reference: torch.Tensor | None = None,
+    ) -> None:
         run = self.run
         if run is None:
             return
-        source = self.source_for(video)
+        source = source_reference if source_reference is not None else self.source_for(video)
         if source is None:
             return
         try:
@@ -518,6 +586,7 @@ class TraceSession:
             "attention_rows": len(run.attention_rows),
             "step_rows": len(run.step_rows),
             "frame_rows": len(run.frame_rows),
+            "mask_rows": len(run.mask_rows),
         }
         summary = build_summary(run.block_rows, run.step_rows, run.attention_rows)
         _atomic_text(run.output_dir / "manifest.json", json.dumps(manifest, indent=2, sort_keys=True))
@@ -526,6 +595,8 @@ class TraceSession:
         _write_csv(run.output_dir / "attention_metrics.csv", run.attention_rows)
         _write_csv(run.output_dir / "step_metrics.csv", run.step_rows)
         _write_csv(run.output_dir / "frame_metrics.csv", run.frame_rows)
+        mask_rows = [dict(row, _key=None) for row in run.mask_rows]
+        _atomic_text(run.output_dir / "mask_diagnostics.json", json.dumps(mask_rows, indent=2, sort_keys=True))
         _atomic_text(run.output_dir / "report.md", build_report(manifest, summary, complete=complete))
 
 
@@ -592,6 +663,7 @@ def build_report(manifest: dict[str, Any], summary: dict[str, Any], *, complete:
         f"- Block/segment rows: {summary.get('block_row_count', 0)}",
         f"- Cross-segment attention rows: {summary.get('attention_row_count', 0)}",
         f"- Guided source-drift rows: {summary.get('step_row_count', 0)}",
+        f"- Mask/timestep diagnostic captures: {manifest.get('counts', {}).get('mask_rows', 0)}",
     ]
     warnings = manifest.get("warnings") or []
     if warnings:

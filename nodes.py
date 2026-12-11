@@ -33,6 +33,24 @@ def _audio_video_indices(layout, *, kind: str, device: torch.device) -> torch.Te
     return torch.cat([torch.arange(start, stop, device=device) for start, stop in spans])
 
 
+def _editable_video_selection(layout, transformer_options, device: torch.device):
+    """Return editable target-video rows and their fractional mask weights."""
+    video = _audio_video_indices(layout, kind="video", device=device)
+    if video.numel() == 0:
+        return video, torch.empty(0, dtype=torch.float32, device=device)
+    row_mask = transformer_options.get("minimax_h3_video_row_mask")
+    if row_mask is None:
+        return video, torch.ones(video.numel(), dtype=torch.float32, device=device)
+    row_mask = row_mask.to(device=device, dtype=torch.float32).flatten()
+    if row_mask.numel() != video.numel():
+        raise ValueError(
+            "H3 video-row mask does not match packed target-video rows: "
+            f"mask={row_mask.numel()} rows={video.numel()}"
+        )
+    editable = row_mask > (1.0 / 256.0)
+    return video[editable], row_mask[editable]
+
+
 def _audio_energy_gate(v: torch.Tensor, layout, video: torch.Tensor, audio: torch.Tensor) -> torch.Tensor:
     """Map packed target-audio value-projection energy onto target-video token times."""
     if video.numel() == 0 or audio.numel() < 2:
@@ -109,7 +127,7 @@ class _AudioVideoResidualAttention:
         if not config or layout is None or self.strength <= 0.0:
             return base.out_proj(full)
 
-        video = _audio_video_indices(layout, kind="video", device=x.device)
+        video, video_weights = _editable_video_selection(layout, transformer_options, x.device)
         audio = _audio_video_indices(layout, kind="audio", device=x.device)
         if video.numel() == 0 or audio.numel() == 0:
             return base.out_proj(full)
@@ -128,6 +146,7 @@ class _AudioVideoResidualAttention:
             target_rms = full[video].float().square().mean().sqrt().clamp_min(1e-6)
             audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
             audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
+        audio_only = audio_only * video_weights[:, None].to(audio_only.dtype)
         full = full.clone()
         full[video] = full[video] + self.strength * audio_only
         return base.out_proj(full)
@@ -185,7 +204,7 @@ class _ReferenceAttenuationAttention:
         layout = transformer_options.get("minimax_h3_layout")
         if layout is None or self.strength <= 0.0:
             return base.out_proj(full)
-        video = _audio_video_indices(layout, kind="video", device=x.device)
+        video, video_weights = _editable_video_selection(layout, transformer_options, x.device)
         reference = _audio_video_indices(layout, kind="ref_img", device=x.device)
         if video.numel() == 0 or reference.numel() == 0:
             return base.out_proj(full)
@@ -204,6 +223,7 @@ class _ReferenceAttenuationAttention:
             target_rms = full[video].float().square().mean().sqrt().clamp_min(1e-6)
             reference_rms = reference_only.float().square().mean().sqrt().clamp_min(1e-6)
             reference_only = reference_only * (target_rms / reference_rms).to(reference_only.dtype)
+        reference_only = reference_only * video_weights[:, None].to(reference_only.dtype)
         full = full.clone()
         full[video] = full[video] - self.strength * reference_only
         return base.out_proj(full)
@@ -290,7 +310,7 @@ class _AudioVideoReferenceAttention:
         layout = transformer_options.get("minimax_h3_layout")
         if layout is None or (self.audio_strength <= 0.0 and self.reference_strength <= 0.0):
             return base.out_proj(full)
-        video = _audio_video_indices(layout, kind="video", device=x.device)
+        video, video_weights = _editable_video_selection(layout, transformer_options, x.device)
         audio = _audio_video_indices(layout, kind="audio", device=x.device)
         reference = _audio_video_indices(layout, kind="ref_img", device=x.device)
         if video.numel() == 0:
@@ -339,6 +359,7 @@ class _AudioVideoReferenceAttention:
                 reference_rms = reference_only.float().square().mean().sqrt().clamp_min(1e-6)
                 reference_only = reference_only * (target_rms / reference_rms).to(reference_only.dtype)
             delta = delta - self.reference_strength * reference_only
+        delta = delta * video_weights[:, None].to(delta.dtype)
         full = full.clone()
         full[video] = full[video] + delta
         return base.out_proj(full)
@@ -399,11 +420,14 @@ def _step_from_sigma(model_options: dict[str, Any], sigma: float) -> int:
 
 
 def _unpack_video(packed: Any, latent_shapes: Any) -> torch.Tensor:
-    if not torch.is_tensor(packed):
-        raise ValueError("expected a packed sampler latent tensor")
-    if not latent_shapes:
-        raise ValueError("sampling run did not expose latent_shapes")
-    streams = comfy.utils.unpack_latents(packed, latent_shapes)
+    if getattr(packed, "is_nested", False):
+        streams = list(packed.unbind())
+    else:
+        if not torch.is_tensor(packed):
+            raise ValueError("expected a packed sampler latent tensor")
+        if not latent_shapes:
+            raise ValueError("sampling run did not expose latent_shapes")
+        streams = comfy.utils.unpack_latents(packed, latent_shapes)
     if not isinstance(streams, (list, tuple)) or not streams:
         raise ValueError("packed sampler latent has no H3 video stream")
     video = streams[0]
@@ -412,12 +436,71 @@ def _unpack_video(packed: Any, latent_shapes: Any) -> torch.Tensor:
     return video
 
 
+def _current_latent_shapes(model: Any, fallback: Any) -> Any:
+    """Return context-window shapes when H3 is sampling a sub-window."""
+    candidates = [
+        model,
+        getattr(model, "inner_model", None),
+        getattr(model, "model_patcher", None),
+        getattr(getattr(model, "model_patcher", None), "model", None),
+    ]
+    for candidate in candidates:
+        shapes = getattr(candidate, "latent_shapes", None)
+        if shapes:
+            return shapes
+    return fallback
+
+
+def _window_source_pair(video: torch.Tensor, session: TraceSession, model_options: dict[str, Any]):
+    """Align a context-window x0 video with the corresponding source rows.
+
+    H3's context handler temporarily changes ``latent_shapes`` and may append
+    guide rows.  Comparing that packed window with the full source latent was
+    the tracer's previous shape error.
+    """
+    source = session.source_for(video)
+    if source is None or tuple(video.shape) == tuple(source.shape):
+        return video, source
+
+    transformer_options = model_options.get("transformer_options", {})
+    window = transformer_options.get("context_window")
+    index_list = list(getattr(window, "index_list", ())) if window is not None else []
+    if not index_list:
+        raise ValueError(
+            "guided source-drift shape mismatch without a context window: "
+            f"video={tuple(video.shape)} source={tuple(source.shape)}"
+        )
+
+    anchor = getattr(window, "causal_anchor_index", None)
+    if anchor is not None and anchor >= 0:
+        index_list.insert(0, int(anchor))
+    guide_count = len(getattr(window, "guide_frames_indices", ()))
+    observed_count = video.shape[2] - guide_count
+    if observed_count != len(index_list):
+        raise ValueError(
+            "guided source-drift context shape mismatch: "
+            f"video_t={video.shape[2]} guides={guide_count} "
+            f"window_rows={len(index_list)}"
+        )
+    if any(index < 0 or index >= source.shape[2] for index in index_list):
+        raise ValueError("guided source-drift context window is outside source latent bounds")
+
+    indices = torch.as_tensor(index_list, device=source.device, dtype=torch.long)
+    source_window = source.index_select(2, indices)
+    return video[:, :, :observed_count], source_window
+
+
 def _make_block_probe(session: TraceSession, block_index: int, previous_patch):
     def patch(args, extra):
         transformer_options = args["transformer_options"]
         selected, _step, _sigma = session.selected_step(transformer_options)
         allowed, _branch = session.branch_allowed(transformer_options)
         should_measure = session.run is not None and selected and allowed
+        if should_measure:
+            session.record_mask_diagnostics(
+                layout=args["layout"],
+                transformer_options=transformer_options,
+            )
         # Stock H3 updates the packed stream in place. Clone only at selected
         # measurement points or the pre-block state would be overwritten.
         source = args["img"].detach().clone() if should_measure else None
@@ -483,9 +566,18 @@ def _make_post_cfg_observer(session: TraceSession):
             if sigma_tensor is None:
                 raise ValueError("post-CFG observer received no sigma")
             sigma = float(sigma_tensor.flatten()[0])
-            video = _unpack_video(denoised, run.latent_shapes)
+            model = args.get("model")
+            latent_shapes = _current_latent_shapes(model, run.latent_shapes)
+            video = _unpack_video(denoised, latent_shapes)
+            video, source = _window_source_pair(video, session, args.get("model_options", {}))
             step = _step_from_sigma(args.get("model_options", {}), sigma)
-            session.record_guided_video(video, sigma=sigma, step=step, source_kind="guided_x0")
+            session.record_guided_video(
+                video,
+                sigma=sigma,
+                step=step,
+                source_kind="guided_x0",
+                source_reference=source,
+            )
         except Exception as error:
             message = f"guided source-drift capture failed: {error}"
             if message not in run.warnings:
