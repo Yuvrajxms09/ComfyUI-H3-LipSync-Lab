@@ -1057,7 +1057,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             "reference_step_end": int(reference_step_end),
         }
         logging.info(
-            "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s audio_gate=%s",
+            "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s audio_gate=%s ref_steps=%d..%d",
             LOG_PREFIX,
             audio_strength,
             reference_strength,
