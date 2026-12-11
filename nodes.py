@@ -91,6 +91,22 @@ def _audio_energy_gate(v: torch.Tensor, layout, video: torch.Tensor, audio: torc
     return gate.clamp_(0.25, 2.0).to(dtype=v.dtype)
 
 
+def _audio_time_window_mask(layout, video: torch.Tensor, audio: torch.Tensor, window: float,
+                            *, dtype: torch.dtype, device: torch.device) -> torch.Tensor | None:
+    """Return an additive mask that keeps residual audio near each video time."""
+    if window <= 0.0:
+        return None
+    positions = layout.position_ids.to(device=device, dtype=torch.float32)
+    delta = positions[video, 0, None] - positions[audio, 0][None, :]
+    allowed = delta.abs() <= float(window)
+    missing = ~allowed.any(dim=1)
+    if bool(missing.any()):
+        nearest = delta[missing].abs().argmin(dim=1)
+        allowed[missing, nearest] = True
+    mask = torch.zeros(allowed.shape, dtype=dtype, device=device)
+    return mask.masked_fill_(~allowed, torch.finfo(dtype).min)
+
+
 class _AudioVideoResidualAttention:
     """Stock H3 attention plus a bounded audio->target-video residual."""
 
@@ -283,6 +299,7 @@ class _AudioVideoReferenceAttention:
         reference_strength: float,
         normalize: bool,
         use_audio_energy_gate: bool,
+        audio_time_window: float,
         reference_step_start: int,
         reference_step_end: int,
     ):
@@ -291,6 +308,7 @@ class _AudioVideoReferenceAttention:
         self.reference_strength = float(reference_strength)
         self.normalize = bool(normalize)
         self.use_audio_energy_gate = bool(use_audio_energy_gate)
+        self.audio_time_window = float(audio_time_window)
         self.reference_step_start = int(reference_step_start)
         self.reference_step_end = int(reference_step_end)
 
@@ -341,9 +359,17 @@ class _AudioVideoReferenceAttention:
         target_rms = full[video].float().square().mean().sqrt().clamp_min(1e-6)
         delta = torch.zeros_like(full[video])
         if self.audio_strength > 0.0 and audio.numel() > 0:
+            audio_mask = _audio_time_window_mask(
+                layout,
+                video,
+                audio,
+                self.audio_time_window,
+                dtype=q.dtype,
+                device=x.device,
+            )
             audio_only = optimized_attention(
                 q[:, :, video, :], k[:, :, audio, :], v[:, :, audio, :], base.heads,
-                preferred_attention=base.comfy_attention, mask=None, skip_reshape=True,
+                preferred_attention=base.comfy_attention, mask=audio_mask, skip_reshape=True,
                 transformer_options=transformer_options,
             ).squeeze(0)
             if self.normalize:
@@ -401,6 +427,7 @@ def _make_coupled_patch(
     reference_strength,
     normalize,
     use_audio_energy_gate,
+    audio_time_window,
     reference_step_start,
     reference_step_end,
     previous_patch,
@@ -411,6 +438,7 @@ def _make_coupled_patch(
         reference_strength,
         normalize,
         use_audio_energy_gate,
+        audio_time_window,
         reference_step_start,
         reference_step_end,
     )
@@ -973,6 +1001,14 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
                     default=True,
                     tooltip="Map packed target-audio energy onto target-video token times before adding the audio residual.",
                 ),
+                io.Float.Input(
+                    "audio_time_window",
+                    default=0.0,
+                    min=0.0,
+                    max=100.0,
+                    step=1.0,
+                    tooltip="Optional local H3 time window for the extra audio residual; 0 keeps the original global routing.",
+                ),
                 io.Int.Input(
                     "reference_step_start",
                     default=0,
@@ -1001,6 +1037,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
         block_end,
         normalize_residuals,
         use_audio_energy_gate,
+        audio_time_window,
         reference_step_start,
         reference_step_end,
     ):
@@ -1037,6 +1074,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
                     float(reference_strength),
                     bool(normalize_residuals),
                     bool(use_audio_energy_gate),
+                    float(audio_time_window),
                     int(reference_step_start),
                     int(reference_step_end),
                     replacements.get(key),
@@ -1053,11 +1091,12 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             "block_start": start,
             "block_end": end,
             "use_audio_energy_gate": bool(use_audio_energy_gate),
+            "audio_time_window": float(audio_time_window),
             "reference_step_start": int(reference_step_start),
             "reference_step_end": int(reference_step_end),
         }
         logging.info(
-            "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s audio_gate=%s ref_steps=%d..%d",
+            "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s audio_gate=%s audio_window=%s ref_steps=%d..%d",
             LOG_PREFIX,
             audio_strength,
             reference_strength,
@@ -1065,6 +1104,7 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             end,
             normalize_residuals,
             use_audio_energy_gate,
+            audio_time_window,
             reference_step_start,
             reference_step_end,
         )
