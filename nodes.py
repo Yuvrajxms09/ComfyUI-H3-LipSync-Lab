@@ -33,6 +33,24 @@ def _audio_video_indices(layout, *, kind: str, device: torch.device) -> torch.Te
     return torch.cat([torch.arange(start, stop, device=device) for start, stop in spans])
 
 
+def _step_inclusive_range(transformer_options, start: int, end: int) -> bool:
+    """Return whether the current sampler step is inside an inclusive window.
+
+    Missing sigma metadata is treated as enabled so older callers retain the
+    original all-step behavior instead of silently disabling the patch.
+    """
+    schedule = transformer_options.get("sample_sigmas")
+    sigma = transformer_options.get("sigmas")
+    if schedule is None or sigma is None:
+        return True
+    schedule_cpu = schedule.detach().flatten().to(device="cpu", dtype=torch.float32)
+    if schedule_cpu.numel() == 0:
+        return True
+    sigma_value = float(sigma.flatten()[0])
+    step = int(torch.argmin((schedule_cpu - sigma_value).abs()))
+    return int(start) <= step <= int(end)
+
+
 def _editable_video_selection(layout, transformer_options, device: torch.device):
     """Return editable target-video rows and their fractional mask weights."""
     video = _audio_video_indices(layout, kind="video", device=device)
@@ -265,12 +283,16 @@ class _AudioVideoReferenceAttention:
         reference_strength: float,
         normalize: bool,
         use_audio_energy_gate: bool,
+        reference_step_start: int,
+        reference_step_end: int,
     ):
         self.base_attention = base_attention
         self.audio_strength = float(audio_strength)
         self.reference_strength = float(reference_strength)
         self.normalize = bool(normalize)
         self.use_audio_energy_gate = bool(use_audio_energy_gate)
+        self.reference_step_start = int(reference_step_start)
+        self.reference_step_end = int(reference_step_end)
 
     def __call__(self, x, rope_freqs=None, transformer_options={}):
         from comfy.ldm.modules.attention import optimized_attention
@@ -349,7 +371,15 @@ class _AudioVideoReferenceAttention:
                     audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
                     audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
             delta = delta + self.audio_strength * audio_only
-        if self.reference_strength > 0.0 and reference.numel() > 0:
+        if (
+            self.reference_strength > 0.0
+            and reference.numel() > 0
+            and _step_inclusive_range(
+                transformer_options,
+                self.reference_step_start,
+                self.reference_step_end,
+            )
+        ):
             reference_only = optimized_attention(
                 q[:, :, video, :], k[:, :, reference, :], v[:, :, reference, :], base.heads,
                 preferred_attention=base.comfy_attention, mask=None, skip_reshape=True,
@@ -371,6 +401,8 @@ def _make_coupled_patch(
     reference_strength,
     normalize,
     use_audio_energy_gate,
+    reference_step_start,
+    reference_step_end,
     previous_patch,
 ):
     coupled_attention = _AudioVideoReferenceAttention(
@@ -379,6 +411,8 @@ def _make_coupled_patch(
         reference_strength,
         normalize,
         use_audio_energy_gate,
+        reference_step_start,
+        reference_step_end,
     )
 
     def patch(args, extra):
@@ -939,6 +973,20 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
                     default=True,
                     tooltip="Map packed target-audio energy onto target-video token times before adding the audio residual.",
                 ),
+                io.Int.Input(
+                    "reference_step_start",
+                    default=0,
+                    min=0,
+                    max=100,
+                    tooltip="Inclusive sampler step at which moving-reference subtraction starts.",
+                ),
+                io.Int.Input(
+                    "reference_step_end",
+                    default=100,
+                    min=0,
+                    max=100,
+                    tooltip="Inclusive sampler step at which moving-reference subtraction ends.",
+                ),
             ],
             outputs=[io.Model.Output()],
         )
@@ -953,6 +1001,8 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
         block_end,
         normalize_residuals,
         use_audio_energy_gate,
+        reference_step_start,
+        reference_step_end,
     ):
         if audio_strength <= 0.0 and reference_strength <= 0.0:
             return io.NodeOutput(model)
@@ -960,6 +1010,10 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
         end = int(block_end)
         if end < start:
             raise ValueError(f"block_end ({end}) must be >= block_start ({start})")
+        if int(reference_step_end) < int(reference_step_start):
+            raise ValueError(
+                "reference_step_end must be >= reference_step_start"
+            )
 
         diffusion_model = model.get_model_object("diffusion_model")
         blocks = getattr(diffusion_model, "blocks", None)
@@ -983,6 +1037,8 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
                     float(reference_strength),
                     bool(normalize_residuals),
                     bool(use_audio_energy_gate),
+                    int(reference_step_start),
+                    int(reference_step_end),
                     replacements.get(key),
                 ),
                 "dit",
@@ -997,6 +1053,8 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             "block_start": start,
             "block_end": end,
             "use_audio_energy_gate": bool(use_audio_energy_gate),
+            "reference_step_start": int(reference_step_start),
+            "reference_step_end": int(reference_step_end),
         }
         logging.info(
             "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s audio_gate=%s",
@@ -1007,6 +1065,8 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             end,
             normalize_residuals,
             use_audio_energy_gate,
+            reference_step_start,
+            reference_step_end,
         )
         return io.NodeOutput(patched)
 
