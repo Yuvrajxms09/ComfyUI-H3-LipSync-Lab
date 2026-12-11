@@ -375,6 +375,30 @@ class TraceSession:
             if error is not None:
                 run.manifest["error"] = f"{type(error).__name__}: {error}"
             self.write(complete=True)
+            # Keep a deterministic, ComfyUI-viewable pointer to the timestamped
+            # run directory. The trace artifacts remain aggregate diagnostics;
+            # this marker does not enter the model or sampler path.
+            marker = {
+                "schema": "minimax_h3_lipsync_trace_pointer/v1",
+                "run_tag": self.run_tag,
+                "workflow_label": self.workflow_label,
+                "status": run.manifest["status"],
+                "output_subfolder": f"{self.base_dir.name}/{run.output_dir.name}",
+                "files": [
+                    "manifest.json",
+                    "summary.json",
+                    "mask_diagnostics.json",
+                    "block_metrics.csv",
+                    "attention_metrics.csv",
+                    "step_metrics.csv",
+                    "frame_metrics.csv",
+                    "report.md",
+                ],
+            }
+            _atomic_text(
+                self.base_dir / f"{self.run_tag}_latest.json",
+                json.dumps(marker, indent=2, sort_keys=True),
+            )
             self.run = None
             self._source_cache.clear()
             return run.output_dir

@@ -83,6 +83,9 @@ def test_trace_session_writes_bounded_artifacts(tmp_path: Path) -> None:
     manifest = json.loads((output / "manifest.json").read_text())
     assert manifest["status"] == "complete"
     assert manifest["workflow_label"] == "exact_ref2va_good_sync"
+    marker = json.loads((tmp_path / "exact_ref2va_latest.json").read_text())
+    assert marker["output_subfolder"] == f"{tmp_path.name}/{output.name}"
+    assert "mask_diagnostics.json" in marker["files"]
 
 
 def test_build_summary_groups_block_and_segment() -> None:
