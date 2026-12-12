@@ -500,6 +500,7 @@ class TraceSession:
         k: torch.Tensor,
         segments: Iterable[tuple[int, int, str]],
         transformer_options: dict[str, Any],
+        position_ids: torch.Tensor | None = None,
     ) -> None:
         run = self.run
         if run is None:
@@ -526,44 +527,95 @@ class TraceSession:
             for start, stop, kind in spans
             if kind in {"audio", "video"}
         }
+        query_spans: list[tuple[str, torch.Tensor]] = []
+        for query_kind in ("audio", "video"):
+            span = target_spans.get(query_kind)
+            if span is None:
+                continue
+            start, stop = span
+            count = min(self.attention_queries_per_stream, stop - start)
+            indices = torch.linspace(
+                start,
+                stop - 1,
+                count,
+                device=q.device,
+                dtype=torch.float32,
+            ).round().to(torch.long)
+            query_spans.append((query_kind, indices))
+
+        # The accepted LipForcing graph exposes a per-target-video-row mask in
+        # the same packed order as the video segment. Sample those rows
+        # separately so aggregate ``video`` attention cannot hide what happens
+        # in the actual editable mouth/jaw region.
+        video_span = target_spans.get("video")
+        row_mask = transformer_options.get("minimax_h3_video_row_mask")
+        if video_span is not None and torch.is_tensor(row_mask):
+            start, stop = video_span
+            mask = row_mask.to(device=q.device, dtype=torch.float32).flatten()
+            if mask.numel() == stop - start:
+                editable = torch.nonzero(mask > (1.0 / 256.0), as_tuple=False).flatten() + start
+                if editable.numel():
+                    count = min(self.attention_queries_per_stream, editable.numel())
+                    sample = torch.linspace(
+                        0,
+                        editable.numel() - 1,
+                        count,
+                        device=q.device,
+                        dtype=torch.float32,
+                    ).round().to(torch.long)
+                    query_spans.append(("video_editable", editable[sample]))
+
+        key_times = None
+        if position_ids is not None:
+            key_times = position_ids.to(device=q.device, dtype=torch.float32)[:, 0]
         with torch.no_grad():
             key_f = k[0].float()
             scale = 1.0 / math.sqrt(q.shape[-1])
-            for query_kind in ("audio", "video"):
-                span = target_spans.get(query_kind)
-                if span is None:
-                    continue
-                start, stop = span
-                count = min(self.attention_queries_per_stream, stop - start)
-                indices = torch.linspace(
-                    start,
-                    stop - 1,
-                    count,
-                    device=q.device,
-                    dtype=torch.float32,
-                ).round().to(torch.long)
+            for query_kind, indices in query_spans:
+                count = int(indices.numel())
                 query = q[0, :, indices].float()
-                probability = torch.softmax(
-                    torch.matmul(query, key_f.transpose(-1, -2)) * scale,
-                    dim=-1,
-                )
+                logits = torch.matmul(query, key_f.transpose(-1, -2)) * scale
+                probability = torch.softmax(logits, dim=-1)
+                query_time = None if key_times is None else key_times[indices].mean()
                 grouped: dict[str, torch.Tensor] = {}
                 for key_start, key_stop, key_kind in spans:
-                    mass = probability[..., key_start:key_stop].sum(dim=-1).mean()
+                    key_probability = probability[..., key_start:key_stop]
+                    key_logits = logits[..., key_start:key_stop]
+                    mass = key_probability.sum(dim=-1).mean()
                     grouped[key_kind] = grouped.get(key_kind, mass.new_zeros(())) + mass
                 for key_kind, mass in grouped.items():
+                    key_start, key_stop = next(
+                        (a, b) for a, b, kind in spans if kind == key_kind
+                    )
+                    key_probability = probability[..., key_start:key_stop]
+                    key_logits = logits[..., key_start:key_stop]
+                    row = {
+                        "block": block_index,
+                        "step": step,
+                        "sigma": sigma,
+                        "branch": branch,
+                        "query_kind": query_kind,
+                        "key_kind": key_kind,
+                        "attention_mass": _scalar(mass),
+                        "query_count": count,
+                        "head_count": int(q.shape[1]),
+                        "logit_mean": _scalar(key_logits.mean()),
+                        "logit_std": _scalar(key_logits.float().std()),
+                    }
+                    if key_times is not None:
+                        key_time_values = key_times[key_start:key_stop]
+                        weighted = key_probability * key_time_values
+                        denom = key_probability.sum(dim=-1).clamp_min(1e-12)
+                        weighted_time = (weighted.sum(dim=-1) / denom).mean()
+                        row["query_time_mean"] = _scalar(query_time)
+                        row["key_time_mean"] = _scalar(weighted_time)
+                        row["key_time_abs_delta"] = _scalar(
+                            ((key_time_values - query_time).abs() * key_probability).sum(dim=-1)
+                            .div(denom)
+                            .mean()
+                        )
                     run.attention_rows.append(
-                        {
-                            "block": block_index,
-                            "step": step,
-                            "sigma": sigma,
-                            "branch": branch,
-                            "query_kind": query_kind,
-                            "key_kind": key_kind,
-                            "attention_mass": _scalar(mass),
-                            "query_count": count,
-                            "head_count": int(q.shape[1]),
-                        }
+                        row
                     )
 
     def record_guided_video(

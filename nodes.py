@@ -688,6 +688,7 @@ def _make_attention_override(session: TraceSession):
                     k=k,
                     segments=layout.segments,
                     transformer_options=transformer_options,
+                    position_ids=layout.position_ids,
                 )
             except Exception:
                 logging.exception("%s attention measurement failed", LOG_PREFIX)
