@@ -1,0 +1,9 @@
+{
+  "comfy/ldm/minimax/model.py": "3b991a488872b43084f83aa32c49ddd829ba6f9f92eaf8e46969030c663b981f",
+  "custom_nodes/ComfyUI-H3-LipSync-Lab/nodes.py": "1621e7ae41cb75636a88c8790bff06cf1cd51dd6e26d04ea2ce3acbd756d70cc",
+  "custom_nodes/ComfyUI-H3-LipSync-Lab/trace_core.py": "ee9b0f7202b2f0d954ec651ece9fe7538bbb3e4b91bdf0f557a8fcffb8e27fed",
+  "custom_nodes/ComfyUI-H3-LipSync-Lab/score_bias.py": "186bac7b47cfdbd0f0ec6e0adf61a588dde34b1f481d9fb9cc130efa819fb55b",
+  "hemsworth_448x864_107f.mp4": "821c5b4dd7165bf55333545a24d3391d2394cacd5615aebea14cde183b2f5a3b",
+  "demoday15_first4s_32k_mono.wav": "3803118cde9c77ef16277729e3b98b05eb55144cc8d641fbd05bd6c43de473a0",
+  "original_core": "15f0395cf0dbe6e5c13fd859ff359eacc7761b4e15f60aa0038853985d0e599b"
+}

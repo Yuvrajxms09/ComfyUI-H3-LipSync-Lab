@@ -7,6 +7,10 @@ hypothesis ledger, native tensor-path findings, Modal provenance, Titanic and
 Hemsworth score-bias results, final comparison media, and future-agent stop
 rule are documented in
 [`docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md`](docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md).
+The exact validated Modal Volume, GPU, Torch/CUDA pins, source-video contract,
+failed-attempt record, prompt ids, output inventory, and preflight/recovery
+rules are in
+[`docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`](docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md).
 
 The dense accepted Ref2VA workflow remains the production default. The fixed
 native score-bias test was negative on Titanic and only a narrow,

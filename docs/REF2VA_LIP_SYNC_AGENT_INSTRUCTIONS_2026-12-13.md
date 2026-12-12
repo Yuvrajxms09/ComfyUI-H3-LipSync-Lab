@@ -2,6 +2,9 @@
 
 Read `REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md` before proposing any Ref2VA
 lipsync work.
+Read `MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md` before any explicitly
+authorized runtime work; it locks the correct source contract, Volume, GPU,
+Torch/CUDA versions, schema preflight, and no-restart rule.
 
 ## Current status
 

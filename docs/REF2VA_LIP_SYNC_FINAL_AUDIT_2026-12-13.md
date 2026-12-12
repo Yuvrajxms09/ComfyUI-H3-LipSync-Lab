@@ -230,6 +230,11 @@ These are engineering review labels, not phoneme or lip-reading metrics.
 
 ## Future-agent stop rule
 
+For the exact Modal Volume, GPU, Torch/CUDA pins, correct input contract,
+failed-attempt distinctions, prompt ids, output inventory, and no-restart
+preflight, read
+`MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`.
+
 Do not start Modal, Colab, Chrome, or another render for current-weight Ref2VA
 lipsync based only on this document. Do not infer a new hypothesis from a
 plausible frame or aggregate MAE. The current-weight branch is closed.
