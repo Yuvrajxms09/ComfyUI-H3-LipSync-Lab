@@ -71,12 +71,21 @@ def _editable_video_selection(layout, transformer_options, device: torch.device)
 
 def _audio_energy_gate(v: torch.Tensor, layout, video: torch.Tensor, audio: torch.Tensor) -> torch.Tensor:
     """Map packed target-audio value-projection energy onto target-video token times."""
+    if v.ndim != 3:
+        raise ValueError(f"H3 audio gate expects [sequence, heads, dim] values, got {tuple(v.shape)}")
+    video = video.to(device=v.device, dtype=torch.long).reshape(-1)
+    audio = audio.to(device=v.device, dtype=torch.long).reshape(-1)
+    if audio.numel() and (int(audio.min()) < 0 or int(audio.max()) >= int(v.shape[0])):
+        raise ValueError(
+            f"H3 audio gate audio rows exceed value sequence: rows={int(audio.min())}..{int(audio.max())}, "
+            f"sequence={int(v.shape[0])}"
+        )
     if video.numel() == 0 or audio.numel() < 2:
         return torch.ones(video.numel(), device=v.device, dtype=v.dtype)
     positions = layout.position_ids.to(device=v.device, dtype=torch.float32)
     video_times = positions[video, 0]
     audio_times = positions[audio, 0]
-    audio_energy = v[audio].float().square().mean(dim=(1, 2)).sqrt()
+    audio_energy = v.index_select(0, audio).float().square().mean(dim=(1, 2)).sqrt()
 
     unique_times, inverse = torch.unique(audio_times, sorted=True, return_inverse=True)
     energy_sum = torch.zeros_like(unique_times)
