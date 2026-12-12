@@ -1,5 +1,21 @@
 # ComfyUI-H3-LipSync-Lab
 
+## Ref2VA lipsync investigation status
+
+The current-weight Ref2VA lipsync investigation is closed. The complete
+hypothesis ledger, native tensor-path findings, Modal provenance, Titanic and
+Hemsworth score-bias results, final comparison media, and future-agent stop
+rule are documented in
+[`docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md`](docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md).
+
+The dense accepted Ref2VA workflow remains the production default. The fixed
+native score-bias test was negative on Titanic and only a narrow,
+source-specific positive on the correct Hemsworth portrait + DemoDay15 case.
+Do not reopen current-weight score, gate, routing, reference, residual,
+strength, block, time-scale, or backend sweeps. A material improvement requires
+new learned conditioning, a matching trained audio adapter/checkpoint, or a new
+model path.
+
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 
 Its trace mode is output-neutral. The separate `MiniMax H3 Audio/Reference

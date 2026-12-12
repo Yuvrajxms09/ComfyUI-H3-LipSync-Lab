@@ -1,0 +1,45 @@
+# Ref2VA Lipsync Agent Instructions — Closed Current-Weight Branch
+
+Read `REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md` before proposing any Ref2VA
+lipsync work.
+
+## Current status
+
+The accepted dense Ref2VA path is the production default. The native
+time-local audio-key score-bias experiment is complete: negative on Titanic,
+and only a narrow source-specific positive on Hemsworth + DemoDay15. The
+current-weight heuristic branch is closed.
+
+## Do not run
+
+Without an explicit scope change, do not run:
+
+- score-bias amplitude, time-scale, or window sweeps;
+- reference-key competition controls;
+- per-block energy-gate refreshes or gate schedules;
+- audio routing or nearest/window variants;
+- residual gain, normalization, or reference-strength variants;
+- arbitrary block/step schedules;
+- generic attention backend, VAE, sampler, LoRA, crop, resolution, or mask
+  changes.
+
+Do not open Modal, Colab, Chrome, or a new runtime merely to revisit these
+ideas. Do not promote a result from aggregate MAE, filenames, tensor shapes,
+or a visually plausible frame.
+
+## Reopening criteria
+
+Reopen only for a new trained Ref2VA checkpoint, a matching trained audio
+adapter, a new learned conditioning/training objective, or a genuinely new
+model path. A reopened test must:
+
+1. create a new dated run root;
+2. preserve the accepted dense baseline;
+3. use one falsifiable tensor-level change;
+4. run target plus same-seed neutral controls;
+5. require completed histories, downloaded outputs, exact-WAV event sheets,
+   normal-speed review, and upper-face/background preservation;
+6. record one verdict and one next action only.
+
+The existing Hemsworth score-bias output may be retained as a case-specific
+experimental alternative, but it is not the production default.

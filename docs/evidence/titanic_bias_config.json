@@ -1,0 +1,12 @@
+{
+  "bias": 2.0,
+  "time_scale": 8.0,
+  "audio_groups": [
+    "cond_audio",
+    "target_audio_common_160"
+  ],
+  "target_audio_tail_excluded": 18,
+  "editable_rows_only": true,
+  "blocks": "25..49",
+  "reference_and_residual_settings_unchanged": true
+}

@@ -1,0 +1,62 @@
+{
+  "system": {
+    "os": "linux",
+    "ram_total": 1099511627776,
+    "ram_free": 1094034104320,
+    "comfyui_version": "0.39.0",
+    "required_frontend_version": "1.53.10",
+    "installed_templates_version": "0.11.76",
+    "required_templates_version": "0.11.76",
+    "comfy_package_versions": [
+      {
+        "name": "comfyui-frontend-package",
+        "installed": "1.53.10",
+        "required": "1.53.10"
+      },
+      {
+        "name": "comfyui-workflow-templates",
+        "installed": "0.11.76",
+        "required": "0.11.76"
+      },
+      {
+        "name": "comfyui-embedded-docs",
+        "installed": "0.5.13",
+        "required": "0.5.13"
+      },
+      {
+        "name": "comfy-kitchen",
+        "installed": "0.2.37",
+        "required": "0.2.37"
+      },
+      {
+        "name": "comfy-aimdo",
+        "installed": "0.5.5",
+        "required": "0.5.5"
+      }
+    ],
+    "python_version": "3.12.10 (main, May 21 2025, 23:34:56) [GCC 12.2.0]",
+    "pytorch_version": "2.10.0+cu130",
+    "embedded_python": false,
+    "deploy_environment": "local-git",
+    "argv": [
+      "main.py",
+      "--listen",
+      "127.0.0.1",
+      "--port",
+      "8188",
+      "--output-directory",
+      "/tmp/h3_score_bias"
+    ]
+  },
+  "devices": [
+    {
+      "name": "cuda:0 NVIDIA RTX PRO 6000 Blackwell Server Edition : cudaMallocAsync",
+      "type": "cuda",
+      "index": 0,
+      "vram_total": 102038896640,
+      "vram_free": 101452414976,
+      "torch_vram_total": 0,
+      "torch_vram_free": 0
+    }
+  ]
+}

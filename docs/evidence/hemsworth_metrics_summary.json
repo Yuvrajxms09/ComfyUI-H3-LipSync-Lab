@@ -1,0 +1,87 @@
+{
+  "case": "Hemsworth portrait + DemoDay15",
+  "source": {
+    "path": "runs/cloud_h3_hemsworth_high_quality_audio_batch_20261211/inputs/hemsworth_448x864_107f.mp4",
+    "sha256": "821c5b4dd7165bf55333545a24d3391d2394cacd5615aebea14cde183b2f5a3b",
+    "contract": "448x864, 24 fps, 107 frames, 4.458333 s"
+  },
+  "audio": {
+    "path": "runs/cloud_h3_hemsworth_high_quality_audio_batch_20261211/inputs/demoday15_first4s_32k_mono.wav",
+    "sha256": "3803118cde9c77ef16277729e3b98b05eb55144cc8d641fbd05bd6c43de473a0",
+    "contract": "PCM16 mono, 32000 Hz, 4.0 s"
+  },
+  "baseline": {
+    "user_path": "/Users/yuvraj/Downloads/hemsworth-demoday15.mp4",
+    "saved_path": "runs/cloud_h3_hemsworth_high_quality_audio_batch_20261211/demoday15/target/output_01.mp4",
+    "sha256": "2382fcec10e93de6683dcbefff9f951b0dd05f16a02b123edf20a024d2ce0cf6",
+    "user_file_matches_saved_baseline": true
+  },
+  "candidate": {
+    "target_path": "runs/ref2va_score_bias_hemsworth_demoday_portrait_20261213_retry_schema/score_bias/target.mp4",
+    "neutral_path": "runs/ref2va_score_bias_hemsworth_demoday_portrait_20261213_retry_schema/score_bias/neutral.mp4",
+    "target_prompt_id": "43e50f01-71ba-43d1-a38d-48b13bd70d71",
+    "neutral_prompt_id": "2710e1d8-4a0a-4d3b-b578-55fb2d4a7a66",
+    "modal_app": "ap-Cqkzql7AJDiHUXkFNYY2Dy",
+    "runtime": "ComfyUI 0.39.0, Torch 2.10.0+cu130, RTX-PRO-6000, dense PyTorch attention"
+  },
+  "changed_operation": {
+    "bias": 2.0,
+    "time_scale": 8.0,
+    "editable_query_rows": 799,
+    "biased_audio_keys": 640,
+    "mask_shape": "[1, 1, 799, 27031]",
+    "audio_tail_excluded": 18,
+    "all_production_settings_unchanged": true
+  },
+  "events": [8, 18, 32, 44, 59],
+  "mouth_crop": "180x130+120+250",
+  "metrics_rgb_mae": {
+    "score_bias_target_neutral": {
+      "whole": 6.54834090099715,
+      "event": 6.858335865780313,
+      "off_event": 6.274815932070833
+    },
+    "score_bias_target_source": {
+      "whole": 8.220861081433998,
+      "event": 8.45659797404242,
+      "off_event": 8.012857940897156
+    },
+    "accepted_baseline_target_source": {
+      "whole": 7.828601169278254,
+      "event": 7.889010762899653,
+      "off_event": 7.775298586671135
+    },
+    "score_bias_target_vs_accepted_baseline": {
+      "whole": 2.535932158119658,
+      "event": 2.6238448876226657,
+      "off_event": 2.458362102675828
+    },
+    "score_bias_upper_face_neutral": {
+      "whole": 1.4381872474747475,
+      "event": 1.425828148148148,
+      "off_event": 1.4490923351158644
+    },
+    "score_bias_background_neutral": {
+      "whole": 0.26000694444444444,
+      "event": 0.2467896296296296,
+      "off_event": 0.2716692810457516
+    }
+  },
+  "limitations": "RGB MAE is localization/preservation evidence, not a phoneme or lip-reading score. The positive event contrast must be judged against the labeled videos and not promoted from metrics alone.",
+  "star_review": {
+    "accepted_baseline": {
+      "lip_sync": 3.0,
+      "mouth_naturalness": 4.0,
+      "preservation": 4.5,
+      "overall": 3.5
+    },
+    "score_bias_target": {
+      "lip_sync": 4.0,
+      "mouth_naturalness": 4.0,
+      "preservation": 4.5,
+      "overall": 4.0
+    },
+    "scale": "subjective engineering review on a five-star scale; not a phoneme metric"
+  },
+  "final_decision": "Stop current-weight Ref2VA lipsync GPU experiments. Use the accepted baseline as production default; retain score-bias target as a case-specific Hemsworth/DemoDay15 alternative."
+}
