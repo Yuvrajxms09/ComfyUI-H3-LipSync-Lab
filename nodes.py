@@ -361,6 +361,7 @@ class _AudioVideoReferenceAttention:
             q = base.q_norm(q.view(sequence, base.heads, base.head_dim))
             k = base.k_norm(k.view(sequence, base.heads, base.head_dim))
 
+        packed_v = v
         q = q.transpose(0, 1).unsqueeze(0).contiguous()
         k = k.transpose(0, 1).unsqueeze(0).contiguous()
         v = v.transpose(0, 1).unsqueeze(0).contiguous()
@@ -423,7 +424,7 @@ class _AudioVideoReferenceAttention:
                     # The gate operates on the packed value projection as
                     # [sequence, heads, dim], before the attention kernel's
                     # batch/head transpose.
-                    gate = _audio_energy_gate(v, layout, video, audio).detach()
+                    gate = _audio_energy_gate(packed_v, layout, video, audio).detach()
                     transformer_options["h3_audio_energy_gate"] = {
                         "sigma": sigma_key,
                         "block_index": block_index,
