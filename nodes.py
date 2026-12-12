@@ -765,8 +765,8 @@ class MiniMaxH3AVInternalTrace(io.ComfyNode):
                     "capture_cross_stream_attention",
                     default=False,
                     tooltip=(
-                        "Experimental: measure bounded audio/video attention mass. Leave disabled for strict "
-                        "output-neutral tracing because ComfyUI's override path can change backend dispatch."
+                        "Experimental: measure selected native H3 Q/K/V attention rows without replacing "
+                        "ComfyUI's attention backend or changing model output."
                     ),
                 ),
                 io.Int.Input(

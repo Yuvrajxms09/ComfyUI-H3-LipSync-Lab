@@ -582,15 +582,22 @@ class TraceSession:
 
         key_times = None if position_ids is None else position_ids.to(device=q.device, dtype=torch.float32)[:, 0]
         with torch.no_grad():
-            key_f = k[0].float()
-            value_f = None if value is None else value[0].float()
+            # Keep the full native K/V sequence in its existing dtype. A
+            # detached FP32 copy of both 23k-token streams can consume more
+            # than a gigabyte before the small selected-query logits exist.
+            key_native = k[0]
+            value_native = None if value is None else value[0]
             scale = 1.0 / math.sqrt(q.shape[-1])
             for query_kind, indices in query_spans:
                 count = int(indices.numel())
-                query = q[0, :, indices].float()
-                logits = torch.matmul(query, key_f.transpose(-1, -2)) * scale
+                query = q[0, :, indices]
+                logits = (torch.matmul(query, key_native.transpose(-1, -2)) * scale).float()
                 probability = torch.softmax(logits, dim=-1)
-                total_value = None if value_f is None else torch.matmul(probability, value_f)
+                total_value = (
+                    None
+                    if value_native is None
+                    else torch.matmul(probability.to(value_native.dtype), value_native).float()
+                )
                 query_times = None if key_times is None else key_times[indices]
                 for key_kind, key_indices in key_groups:
                     key_probability = probability.index_select(-1, key_indices)
@@ -621,7 +628,10 @@ class TraceSession:
                         group_row["key_time_abs_delta"] = _scalar(time_delta.mean())
                         group_row["key_time_abs_delta_min"] = _scalar(time_delta.min())
                     if total_value is not None:
-                        group_value = torch.matmul(key_probability, value_f.index_select(0, key_indices))
+                        group_value = torch.matmul(
+                            key_probability.to(value_native.dtype),
+                            value_native.index_select(0, key_indices),
+                        ).float()
                         contribution_rms = group_value.square().mean(dim=-1).sqrt()
                         total_rms = total_value.square().mean(dim=-1).sqrt().clamp_min(1e-12)
                         group_row["value_contribution_rms"] = _scalar(contribution_rms.mean())
@@ -637,7 +647,10 @@ class TraceSession:
                     delta_cpu = None if key_times is None else time_delta.detach().to(device="cpu", dtype=torch.float64)
                     weighted_cpu = None if key_times is None else weighted_time.detach().to(device="cpu", dtype=torch.float64)
                     if total_value is not None:
-                        group_value = torch.matmul(key_probability, value_f.index_select(0, key_indices))
+                        group_value = torch.matmul(
+                            key_probability.to(value_native.dtype),
+                            value_native.index_select(0, key_indices),
+                        ).float()
                         contribution_rms = group_value.square().mean(dim=-1).sqrt().detach().to(device="cpu", dtype=torch.float64)
                         total_rms = total_value.square().mean(dim=-1).sqrt().clamp_min(1e-12).detach().to(device="cpu", dtype=torch.float64)
                         contribution_fraction = contribution_rms / total_rms
