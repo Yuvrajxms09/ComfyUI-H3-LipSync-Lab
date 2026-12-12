@@ -371,12 +371,22 @@ class _AudioVideoReferenceAttention:
         q = q.transpose(0, 1).unsqueeze(0).contiguous()
         k = k.transpose(0, 1).unsqueeze(0).contiguous()
         v = v.transpose(0, 1).unsqueeze(0).contiguous()
+        layout = transformer_options.get("minimax_h3_layout")
+        native_measurement = transformer_options.get("h3_native_attention_measurement")
+        if layout is not None and native_measurement is not None:
+            native_measurement(
+                q=q,
+                k=k,
+                value=v,
+                segments=layout.segments,
+                transformer_options=transformer_options,
+                position_ids=layout.position_ids,
+            )
         full = optimized_attention(
             q, k, v, base.heads, preferred_attention=base.comfy_attention,
             mask=None, skip_reshape=True, transformer_options=transformer_options,
         ).squeeze(0)
 
-        layout = transformer_options.get("minimax_h3_layout")
         if layout is None or (self.audio_strength <= 0.0 and self.reference_strength <= 0.0):
             return base.out_proj(full)
         video, video_weights = _editable_video_selection(layout, transformer_options, x.device)
@@ -846,15 +856,12 @@ class MiniMaxH3AVInternalTrace(io.ComfyNode):
             )
 
         transformer_options = patched.model_options.setdefault("transformer_options", {})
-        existing_attention_override = transformer_options.get("optimized_attention_override")
-        if capture_cross_stream_attention and existing_attention_override is None:
-            transformer_options["optimized_attention_override"] = _make_attention_override(session)
-            static_manifest["attention_capture"] = "enabled"
-        elif capture_cross_stream_attention:
-            static_manifest["attention_capture"] = "disabled_existing_attention_override"
-            static_manifest.setdefault("configuration_warnings", []).append(
-                "Cross-stream attention capture was disabled because the model already has an optimized-attention override. Block and source-drift metrics remain enabled."
-            )
+        if capture_cross_stream_attention:
+            # Measure the already-constructed native Q/K/V inside the H3
+            # attention seam. This leaves backend dispatch and the model output
+            # untouched; the older global override could change dispatch.
+            transformer_options["h3_native_attention_measurement"] = session.record_attention
+            static_manifest["attention_capture"] = "native_qk_value_output_neutral"
         else:
             static_manifest["attention_capture"] = "disabled_by_user"
 

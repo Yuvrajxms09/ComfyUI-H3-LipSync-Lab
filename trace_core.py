@@ -304,6 +304,7 @@ class TraceRun:
     latent_shapes: Any = None
     block_rows: list[dict[str, Any]] = field(default_factory=list)
     attention_rows: list[dict[str, Any]] = field(default_factory=list)
+    attention_query_rows: list[dict[str, Any]] = field(default_factory=list)
     step_rows: list[dict[str, Any]] = field(default_factory=list)
     frame_rows: list[dict[str, Any]] = field(default_factory=list)
     mask_rows: list[dict[str, Any]] = field(default_factory=list)
@@ -390,6 +391,7 @@ class TraceSession:
                     "mask_diagnostics.json",
                     "block_metrics.csv",
                     "attention_metrics.csv",
+                    "attention_query_metrics.csv",
                     "step_metrics.csv",
                     "frame_metrics.csv",
                     "report.md",
@@ -498,10 +500,12 @@ class TraceSession:
         *,
         q: torch.Tensor,
         k: torch.Tensor,
+        value: torch.Tensor | None = None,
         segments: Iterable[tuple[int, int, str]],
         transformer_options: dict[str, Any],
         position_ids: torch.Tensor | None = None,
     ) -> None:
+        """Measure native rotated Q/K without changing the attention dispatch."""
         run = self.run
         if run is None:
             return
@@ -512,41 +516,40 @@ class TraceSession:
         block_index = int(transformer_options.get("block_index", -1))
         if block_index not in run.manifest.get("selected_blocks", []):
             return
-        if q.ndim != 4 or k.ndim != 4 or q.shape[:3] != k.shape[:3]:
+        if q.ndim != 4 or k.ndim != 4 or q.shape[:3] != k.shape[:3] or q.shape[-1] != k.shape[-1]:
             message = f"attention capture expected matching [B,H,S,D] Q/K, got {tuple(q.shape)} and {tuple(k.shape)}"
             if message not in run.warnings:
                 run.warnings.append(message)
             return
+        if value is not None and (value.ndim != 4 or value.shape[:3] != k.shape[:3] or value.shape[-1] != k.shape[-1]):
+            message = f"attention capture received incompatible V shape {tuple(value.shape)} for K {tuple(k.shape)}"
+            if message not in run.warnings:
+                run.warnings.append(message)
+            value = None
 
         spans = [(int(start), int(stop), str(kind)) for start, stop, kind in segments]
         sequence = q.shape[2]
         if any(start < 0 or stop > sequence or stop <= start for start, stop, _kind in spans):
             raise ValueError("packed attention layout does not match Q/K sequence length")
-        target_spans = {
-            kind: (start, stop)
-            for start, stop, kind in spans
-            if kind in {"audio", "video"}
-        }
-        query_spans: list[tuple[str, torch.Tensor]] = []
-        for query_kind in ("audio", "video"):
-            span = target_spans.get(query_kind)
-            if span is None:
-                continue
-            start, stop = span
-            count = min(self.attention_queries_per_stream, stop - start)
-            indices = torch.linspace(
-                start,
-                stop - 1,
-                count,
-                device=q.device,
+        target_spans = {kind: (start, stop) for start, stop, kind in spans if kind in {"audio", "video"}}
+
+        def sample_indices(indices: torch.Tensor) -> torch.Tensor:
+            if indices.numel() <= self.attention_queries_per_stream:
+                return indices
+            sample = torch.linspace(
+                0,
+                indices.numel() - 1,
+                self.attention_queries_per_stream,
+                device=indices.device,
                 dtype=torch.float32,
             ).round().to(torch.long)
-            query_spans.append((query_kind, indices))
+            return indices[sample]
 
-        # The accepted LipForcing graph exposes a per-target-video-row mask in
-        # the same packed order as the video segment. Sample those rows
-        # separately so aggregate ``video`` attention cannot hide what happens
-        # in the actual editable mouth/jaw region.
+        query_spans: list[tuple[str, torch.Tensor]] = []
+        audio_span = target_spans.get("audio")
+        if audio_span is not None:
+            query_spans.append(("audio", sample_indices(torch.arange(audio_span[0], audio_span[1], device=q.device))))
+
         video_span = target_spans.get("video")
         row_mask = transformer_options.get("minimax_h3_video_row_mask")
         if video_span is not None and torch.is_tensor(row_mask):
@@ -555,68 +558,120 @@ class TraceSession:
             if mask.numel() == stop - start:
                 editable = torch.nonzero(mask > (1.0 / 256.0), as_tuple=False).flatten() + start
                 if editable.numel():
-                    count = min(self.attention_queries_per_stream, editable.numel())
-                    sample = torch.linspace(
-                        0,
-                        editable.numel() - 1,
-                        count,
-                        device=q.device,
-                        dtype=torch.float32,
-                    ).round().to(torch.long)
-                    query_spans.append(("video_editable", editable[sample]))
+                    ranked = editable[torch.argsort(mask[editable - start], descending=True)]
+                    query_spans.append(("video_editable", sample_indices(ranked)))
+                preserved = torch.nonzero(mask <= (1.0 / 256.0), as_tuple=False).flatten() + start
+                if preserved.numel():
+                    query_spans.append(("video_preserved", sample_indices(preserved)))
+        elif video_span is not None:
+            query_spans.append(("video", sample_indices(torch.arange(video_span[0], video_span[1], device=q.device))))
 
-        key_times = None
-        if position_ids is not None:
-            key_times = position_ids.to(device=q.device, dtype=torch.float32)[:, 0]
+        key_groups: list[tuple[str, torch.Tensor]] = []
+        for key_start, key_stop, key_kind in spans:
+            indices = torch.arange(key_start, key_stop, device=q.device, dtype=torch.long)
+            if key_kind == "audio" and indices.numel() >= 36 and indices.numel() % 2 == 0:
+                half = indices.numel() // 2
+                tail = 18
+                main = torch.cat((indices[: half - tail], indices[half : 2 * half - tail]))
+                tail_indices = torch.cat((indices[half - tail : half], indices[2 * half - tail :]))
+                if main.numel():
+                    key_groups.append(("audio", main))
+                key_groups.append(("audio_tail_18_tokens", tail_indices))
+            else:
+                key_groups.append((key_kind, indices))
+
+        key_times = None if position_ids is None else position_ids.to(device=q.device, dtype=torch.float32)[:, 0]
         with torch.no_grad():
             key_f = k[0].float()
+            value_f = None if value is None else value[0].float()
             scale = 1.0 / math.sqrt(q.shape[-1])
             for query_kind, indices in query_spans:
                 count = int(indices.numel())
                 query = q[0, :, indices].float()
                 logits = torch.matmul(query, key_f.transpose(-1, -2)) * scale
                 probability = torch.softmax(logits, dim=-1)
-                query_time = None if key_times is None else key_times[indices].mean()
-                grouped: dict[str, torch.Tensor] = {}
-                for key_start, key_stop, key_kind in spans:
-                    key_probability = probability[..., key_start:key_stop]
-                    key_logits = logits[..., key_start:key_stop]
-                    mass = key_probability.sum(dim=-1).mean()
-                    grouped[key_kind] = grouped.get(key_kind, mass.new_zeros(())) + mass
-                for key_kind, mass in grouped.items():
-                    key_start, key_stop = next(
-                        (a, b) for a, b, kind in spans if kind == key_kind
-                    )
-                    key_probability = probability[..., key_start:key_stop]
-                    key_logits = logits[..., key_start:key_stop]
-                    row = {
+                total_value = None if value_f is None else torch.matmul(probability, value_f)
+                query_times = None if key_times is None else key_times[indices]
+                for key_kind, key_indices in key_groups:
+                    key_probability = probability.index_select(-1, key_indices)
+                    key_logits = logits.index_select(-1, key_indices)
+                    mass = key_probability.sum(dim=-1)
+                    denom = mass.clamp_min(1e-12)
+                    group_row: dict[str, Any] = {
                         "block": block_index,
                         "step": step,
                         "sigma": sigma,
                         "branch": branch,
                         "query_kind": query_kind,
                         "key_kind": key_kind,
-                        "attention_mass": _scalar(mass),
+                        "attention_mass": _scalar(mass.mean()),
                         "query_count": count,
                         "head_count": int(q.shape[1]),
+                        "native_sequence": int(sequence),
                         "logit_mean": _scalar(key_logits.mean()),
                         "logit_std": _scalar(key_logits.float().std()),
                     }
                     if key_times is not None:
-                        key_time_values = key_times[key_start:key_stop]
-                        weighted = key_probability * key_time_values
-                        denom = key_probability.sum(dim=-1).clamp_min(1e-12)
-                        weighted_time = (weighted.sum(dim=-1) / denom).mean()
-                        row["query_time_mean"] = _scalar(query_time)
-                        row["key_time_mean"] = _scalar(weighted_time)
-                        row["key_time_abs_delta"] = _scalar(
-                            ((key_time_values - query_time).abs() * key_probability).sum(dim=-1)
-                            .div(denom)
-                            .mean()
+                        key_time_values = key_times[key_indices]
+                        query_delta = (key_time_values[None, None, :] - query_times[None, :, None]).abs()
+                        weighted_time = (key_probability * key_time_values[None, None, :]).sum(dim=-1) / denom
+                        time_delta = (key_probability * query_delta).sum(dim=-1) / denom
+                        group_row["query_time_mean"] = _scalar(query_times.mean())
+                        group_row["key_time_mean"] = _scalar(weighted_time.mean())
+                        group_row["key_time_abs_delta"] = _scalar(time_delta.mean())
+                        group_row["key_time_abs_delta_min"] = _scalar(time_delta.min())
+                    if total_value is not None:
+                        group_value = torch.matmul(key_probability, value_f.index_select(0, key_indices))
+                        contribution_rms = group_value.square().mean(dim=-1).sqrt()
+                        total_rms = total_value.square().mean(dim=-1).sqrt().clamp_min(1e-12)
+                        group_row["value_contribution_rms"] = _scalar(contribution_rms.mean())
+                        group_row["value_contribution_fraction"] = _scalar((contribution_rms / total_rms).mean())
+                        group_row["value_direction_cosine"] = _scalar(
+                            ((group_value * total_value).sum(dim=-1)
+                             / (torch.linalg.vector_norm(group_value, dim=-1)
+                                * torch.linalg.vector_norm(total_value, dim=-1)).clamp_min(1e-12)).mean()
                         )
-                    run.attention_rows.append(
-                        row
-                    )
+                    run.attention_rows.append(group_row)
+
+                    mass_cpu = mass.detach().to(device="cpu", dtype=torch.float64)
+                    delta_cpu = None if key_times is None else time_delta.detach().to(device="cpu", dtype=torch.float64)
+                    weighted_cpu = None if key_times is None else weighted_time.detach().to(device="cpu", dtype=torch.float64)
+                    if total_value is not None:
+                        group_value = torch.matmul(key_probability, value_f.index_select(0, key_indices))
+                        contribution_rms = group_value.square().mean(dim=-1).sqrt().detach().to(device="cpu", dtype=torch.float64)
+                        total_rms = total_value.square().mean(dim=-1).sqrt().clamp_min(1e-12).detach().to(device="cpu", dtype=torch.float64)
+                        contribution_fraction = contribution_rms / total_rms
+                        direction = (
+                            (group_value * total_value).sum(dim=-1)
+                            / (torch.linalg.vector_norm(group_value, dim=-1)
+                               * torch.linalg.vector_norm(total_value, dim=-1)).clamp_min(1e-12)
+                        ).detach().to(device="cpu", dtype=torch.float64)
+                    else:
+                        contribution_rms = contribution_fraction = direction = None
+                    for head in range(int(q.shape[1])):
+                        for query_offset in range(count):
+                            row = {
+                                "block": block_index,
+                                "step": step,
+                                "sigma": sigma,
+                                "branch": branch,
+                                "query_kind": query_kind,
+                                "query_index": int(indices[query_offset]),
+                                "query_offset": query_offset,
+                                "head": head,
+                                "key_kind": key_kind,
+                                "attention_mass": float(mass_cpu[head, query_offset]),
+                                "native_sequence": int(sequence),
+                            }
+                            if query_times is not None:
+                                row["query_time"] = _scalar(query_times[query_offset])
+                                row["key_time_mean"] = float(weighted_cpu[head, query_offset])
+                                row["key_time_abs_delta"] = float(delta_cpu[head, query_offset])
+                            if contribution_rms is not None:
+                                row["value_contribution_rms"] = float(contribution_rms[head, query_offset])
+                                row["value_contribution_fraction"] = float(contribution_fraction[head, query_offset])
+                                row["value_direction_cosine"] = float(direction[head, query_offset])
+                            run.attention_query_rows.append(row)
 
     def record_guided_video(
         self,
@@ -660,6 +715,7 @@ class TraceSession:
         manifest["counts"] = {
             "block_rows": len(run.block_rows),
             "attention_rows": len(run.attention_rows),
+            "attention_query_rows": len(run.attention_query_rows),
             "step_rows": len(run.step_rows),
             "frame_rows": len(run.frame_rows),
             "mask_rows": len(run.mask_rows),
@@ -669,6 +725,7 @@ class TraceSession:
         _atomic_text(run.output_dir / "summary.json", json.dumps(summary, indent=2, sort_keys=True))
         _write_csv(run.output_dir / "block_metrics.csv", run.block_rows)
         _write_csv(run.output_dir / "attention_metrics.csv", run.attention_rows)
+        _write_csv(run.output_dir / "attention_query_metrics.csv", run.attention_query_rows)
         _write_csv(run.output_dir / "step_metrics.csv", run.step_rows)
         _write_csv(run.output_dir / "frame_metrics.csv", run.frame_rows)
         mask_rows = [dict(row, _key=None) for row in run.mask_rows]
@@ -738,6 +795,7 @@ def build_report(manifest: dict[str, Any], summary: dict[str, Any], *, complete:
         "",
         f"- Block/segment rows: {summary.get('block_row_count', 0)}",
         f"- Cross-segment attention rows: {summary.get('attention_row_count', 0)}",
+        f"- Per-query/per-head attention rows: {manifest.get('counts', {}).get('attention_query_rows', 0)}",
         f"- Guided source-drift rows: {summary.get('step_row_count', 0)}",
         f"- Mask/timestep diagnostic captures: {manifest.get('counts', {}).get('mask_rows', 0)}",
     ]
