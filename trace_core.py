@@ -630,7 +630,7 @@ class TraceSession:
                     if total_value is not None:
                         group_value = torch.matmul(
                             key_probability.to(value_native.dtype),
-                            value_native.index_select(0, key_indices),
+                            value_native.index_select(1, key_indices),
                         ).float()
                         contribution_rms = group_value.square().mean(dim=-1).sqrt()
                         total_rms = total_value.square().mean(dim=-1).sqrt().clamp_min(1e-12)
@@ -649,7 +649,7 @@ class TraceSession:
                     if total_value is not None:
                         group_value = torch.matmul(
                             key_probability.to(value_native.dtype),
-                            value_native.index_select(0, key_indices),
+                            value_native.index_select(1, key_indices),
                         ).float()
                         contribution_rms = group_value.square().mean(dim=-1).sqrt().detach().to(device="cpu", dtype=torch.float64)
                         total_rms = total_value.square().mean(dim=-1).sqrt().clamp_min(1e-12).detach().to(device="cpu", dtype=torch.float64)
