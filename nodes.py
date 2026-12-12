@@ -92,7 +92,13 @@ def _audio_energy_gate(v: torch.Tensor, layout, video: torch.Tensor, audio: torc
     energy_sum.scatter_add_(0, inverse, audio_energy)
     energy_count = torch.bincount(inverse, minlength=unique_times.numel()).to(energy_sum.dtype)
     energy_by_time = energy_sum / energy_count.clamp_min(1.0)
-    nearest = (video_times[:, None] - unique_times[None, :]).abs().argmin(dim=1)
+    # Find the nearest audio time without materializing a video-by-audio
+    # distance matrix; the packed H3 sequence can contain tens of thousands
+    # of rows on a single attention call.
+    right = torch.searchsorted(unique_times, video_times).clamp(max=unique_times.numel() - 1)
+    left = (right - 1).clamp_min(0)
+    choose_right = (unique_times[right] - video_times).abs() < (video_times - unique_times[left]).abs()
+    nearest = torch.where(choose_right, right, left)
     mapped = energy_by_time[nearest]
     median = mapped.median()
     mad = (mapped - median).abs().median().clamp_min(1e-5)
