@@ -13,6 +13,12 @@ time-local audio-key score-bias experiment is complete: negative on Titanic,
 and only a narrow source-specific positive on Hemsworth + DemoDay15. The
 current-weight heuristic branch is closed.
 
+One explicit exception is planned: a single timestamped-transcript prompt
+experiment described in
+`REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`. It has not been run.
+It may proceed only after the exact WAV transcript is verified and Modal
+preflight passes.
+
 ## Do not run
 
 Without an explicit scope change, do not run:
@@ -29,6 +35,11 @@ Without an explicit scope change, do not run:
 Do not open Modal, Colab, Chrome, or a new runtime merely to revisit these
 ideas. Do not promote a result from aggregate MAE, filenames, tensor shapes,
 or a visually plausible frame.
+
+Do not run alternate transcript formats, ASR choices, timestamp precision,
+prompt wording, or transcript segmentation sweeps. The transcript test is one
+fixed appended prompt section, one target, and one same-seed empty-audio
+neutral control.
 
 ## Reopening criteria
 

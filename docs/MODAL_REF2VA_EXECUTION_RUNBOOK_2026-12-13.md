@@ -12,6 +12,10 @@ time-scale, or backend experiment. Reopen only for a new trained checkpoint,
 matching trained audio adapter, new learned conditioning objective, or an
 explicitly new model path.
 
+The sole planned current-weight exception is the one timestamped-transcript
+prompt experiment in `REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`.
+It has not been run; this runbook does not authorize it by itself.
+
 ## Validated Modal runtime
 
 The successful path reused the existing pre-populated Volume and private

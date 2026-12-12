@@ -19,6 +19,10 @@ Do not reopen current-weight score, gate, routing, reference, residual,
 strength, block, time-scale, or backend sweeps. A material improvement requires
 new learned conditioning, a matching trained audio adapter/checkpoint, or a new
 model path.
+The only planned exception is one fixed, timestamped-transcript prompt test,
+documented in
+[`docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`](docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md).
+It has not been run and does not reopen any score/gate/routing sweep.
 
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 

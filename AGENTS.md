@@ -6,6 +6,7 @@ Read these before changing the H3 lipsync node or proposing a render:
 2. `docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md`
 3. `docs/REF2VA_LIP_SYNC_AGENT_INSTRUCTIONS_2026-12-13.md`
 4. `docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`
+5. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
 
 ## Current decision
 
@@ -13,7 +14,10 @@ The current-weight MiniMax H3 Ref2VA lipsync heuristic investigation is
 closed. The dense accepted Ref2VA workflow remains the production default.
 The fixed native time-local audio-key score-bias test was negative on Titanic
 and only a narrow source-specific positive on Hemsworth + DemoDay15. It is not
-a global replacement.
+a global replacement. One explicitly authorized text-conditioning experiment
+remains planned: append a verified timestamped transcript to the historical
+prompt and test it once with target plus same-seed empty-audio neutral. It has
+not been run; the transcript experiment document is the only authority for it.
 
 The validated Modal contract is fixed at Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
@@ -30,11 +34,17 @@ strength, block, time-scale, sampler, VAE, LoRA, crop, resolution, mask, or
 backend variants. Do not infer a new mechanism from a plausible frame,
 filename, tensor shape, equal file size, or aggregate MAE.
 
+Do not run the timestamped-transcript experiment until the exact WAV transcript
+has been independently verified, the dated run root is prepared, and the
+Modal preflight in the execution runbook passes. Do not run alternate prompt
+formats or transcript sweeps.
+
 ## Reopening the branch
 
 Only reopen for a new trained Ref2VA checkpoint, a matching trained audio
 adapter, a new learned conditioning/training objective, or a genuinely new
-model path. Any reopened experiment must preserve the accepted baseline, use a
-new dated run root, define one falsifiable tensor-level change, run target plus
-same-seed neutral controls, and record completed histories, outputs, exact-WAV
-event sheets, preservation metrics, and one final verdict.
+model path. The sole current-weight exception is the one planned timestamped
+transcript test described above. Any such experiment must preserve the
+accepted baseline, use a new dated run root, define one falsifiable change,
+run target plus same-seed neutral controls, and record completed histories,
+outputs, exact-WAV event sheets, preservation metrics, and one final verdict.
