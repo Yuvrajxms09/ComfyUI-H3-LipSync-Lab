@@ -411,9 +411,10 @@ class _AudioVideoReferenceAttention:
                     or cached_gate.shape[0] != video.shape[0]
                     or cached_gate.device != x.device
                 ):
-                    # The attention kernel uses [batch, heads, sequence, dim], while the
-                    # gate operates on packed tokens as [sequence, heads, dim].
-                    gate = _audio_energy_gate(v[0].transpose(0, 1), layout, video, audio).detach()
+                    # The gate operates on the packed value projection as
+                    # [sequence, heads, dim], before the attention kernel's
+                    # batch/head transpose.
+                    gate = _audio_energy_gate(v, layout, video, audio).detach()
                     transformer_options["h3_audio_energy_gate"] = {
                         "sigma": sigma_key,
                         "block_index": block_index,
