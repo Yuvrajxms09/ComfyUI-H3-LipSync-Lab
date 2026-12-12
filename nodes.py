@@ -374,14 +374,20 @@ class _AudioVideoReferenceAttention:
         layout = transformer_options.get("minimax_h3_layout")
         native_measurement = transformer_options.get("h3_native_attention_measurement")
         if layout is not None and native_measurement is not None:
-            native_measurement(
-                q=q,
-                k=k,
-                value=v,
-                segments=layout.segments,
-                transformer_options=transformer_options,
-                position_ids=layout.position_ids,
-            )
+            try:
+                native_measurement(
+                    q=q,
+                    k=k,
+                    value=v,
+                    segments=layout.segments,
+                    transformer_options=transformer_options,
+                    position_ids=layout.position_ids,
+                )
+            except Exception:
+                # Measurement is output-neutral diagnostics. A tensor/dtype
+                # mismatch must not abort the actual H3 render.
+                logging.exception("%s native attention measurement disabled after callback failure", LOG_PREFIX)
+                transformer_options["h3_native_attention_measurement"] = None
         full = optimized_attention(
             q, k, v, base.heads, preferred_attention=base.comfy_attention,
             mask=None, skip_reshape=True, transformer_options=transformer_options,
