@@ -45,6 +45,15 @@ cleaned run completed but was a near-tie in matched-frame review, so the result
 is a qualified music/rap preprocessing finding, not a universal model claim.
 MelBand runs separately; it is not part of the H3 graph.
 
+One operator-authorized resolution test is documented in
+[`docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md).
+The portable graph
+[`examples/ref2va_tom_holland_halfres_source_fit_api.json`](examples/ref2va_tom_holland_halfres_source_fit_api.json)
+adds the built-in ComfyUI `ImageScale` node before the source-preservation VAE
+and LipForcing branches, then generates a true `288x160` H3 canvas. This is a
+single controlled exception to the closed resolution branch, not permission
+for resolution or crop sweeps.
+
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 
 Its trace mode is output-neutral. The separate `MiniMax H3 Audio/Reference

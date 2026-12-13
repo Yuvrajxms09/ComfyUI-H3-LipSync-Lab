@@ -100,6 +100,31 @@ variant. The transcript-related branch is closed after the rejected V4-style
 probe; reopening requires an explicit scope change involving new learned
 conditioning or a new model path.
 
+## Operator-authorized resolution exception — 2026-12-14
+
+The operator has reopened exactly one narrow resolution question: test whether
+the accepted Ref2VA graph can generate a true lower-resolution output when the
+source-preservation and LipForcing branches are resized before VAE encoding.
+This is not permission to reopen generic resolution, crop, mask, VAE, sampler,
+strength, or backend sweeps.
+
+The required first test is the documented Tom Holland normal-speech case in
+[`docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md).
+Use the committed example graph
+[`examples/ref2va_tom_holland_halfres_source_fit_api.json`](examples/ref2va_tom_holland_halfres_source_fit_api.json).
+It adds built-in ComfyUI `ImageScale` before the existing source `VAEEncode`
+and `LipForcingMask`, sets the H3 canvas to `288x160`, and leaves the native
+reference-video conditioning at the original source tensor. It must run on the
+existing validated Modal Volume/image contract, with no score-bias behavior.
+
+The previous direct `MiniMaxH3ReferenceToVideo` width/height change is not a
+valid resize test because `SetLatentNoiseMask` does not resize samples and
+`LTXVConcatAVLatent` preserves the supplied video latent. Do not try RDJ first.
+Do not post-resize a high-resolution render and call it a lower-resolution H3
+test. Require completed target and same-seed neutral histories, exact output
+dimensions, and visual/event review before deciding whether this seam is useful.
+Record one verdict and exactly one next action in the test document.
+
 ## Reopening the branch
 
 Only reopen for a new trained Ref2VA checkpoint, a matching trained audio

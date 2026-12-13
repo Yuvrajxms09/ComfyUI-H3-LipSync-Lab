@@ -1,0 +1,145 @@
+# Ref2VA output-canvas test — Tom Holland half-resolution
+
+Status: **operator-authorized, isolated test; result pending at run start**
+
+This document records the one narrow resolution experiment reopened by the
+operator on 2026-12-14. It does not reopen the closed score, gate, routing,
+reference, residual, sampler, VAE, LoRA, transcript, or backend branches.
+
+## Question
+
+Can the native Ref2VA workflow generate a genuinely smaller video when the
+source-preservation latent and LipForcing mask are prepared at the requested
+H3 canvas, rather than merely changing the width/height fields of
+`MiniMaxH3ReferenceToVideo` while feeding the sampler a VAE latent encoded from
+the untouched source video?
+
+## Pre-run hypothesis
+
+If the source frame tensor is resized to the requested H3 canvas before both
+`VAEEncode` and `LipForcingMask`, the sampler should receive a video latent at
+that canvas and the decoded MP4 should have the requested dimensions. The
+audio clock, native Ref2VA conditioning, identity reference, LipForcing mask
+semantics, and accepted coupling remain unchanged. The test passes only if the
+smaller output also retains recognizable identity and event-localized mouth
+motion without broad neutral motion or obvious lip/teeth texture damage.
+
+The single changed behavior is the source-preservation/mask branch:
+
+```text
+GetVideoComponents(native source)
+  -> ImageScale(288x160, lanczos, crop disabled)
+  -> VAEEncode -> SetLatentNoiseMask -> LTXVConcatAVLatent
+  -> ExactAudioLock -> native Ref2VA sampler
+
+The same resized frame batch -> LipForcingMask -> MVEx_MaskToLatentSpace.
+```
+
+The native reference-video input remains the original source frame batch. It is
+conditioning for `MiniMaxH3ReferenceToVideo`; it is not the sampler's video
+latent. This keeps the experiment focused on the source-preservation canvas
+instead of changing reference identity conditioning at the same time.
+
+## Why the previous direct width/height attempt was insufficient
+
+The RDJ graph set `MiniMaxH3ReferenceToVideo` width/height to `960x544`, but
+the sampler's video latent came from:
+
+```text
+LoadVideo(1920x1080)
+-> GetVideoComponents
+-> VAEEncode
+-> SetLatentNoiseMask
+-> LTXVConcatAVLatent
+-> Sampler
+```
+
+`SetLatentNoiseMask` copies the latent dictionary and attaches `noise_mask`; it
+does not resize `samples`. `LTXVConcatAVLatent` preserves the supplied
+`video_samples` and only fits the audio stream. The H3 VAE then crops pixel
+dimensions to multiples of its 16x spatial compression. That is why the actual
+decoded output was `1920x1072`, not `960x544`.
+
+## Official ComfyUI evidence
+
+The local official ComfyUI v0.39.0 checkout is the source of truth for this
+test:
+
+- `ComfyUI/nodes.py:1892-1922` implements `ImageScale` and returns a resized
+  `IMAGE` tensor. `ImageScale` is registered as a built-in node.
+- `ComfyUI/nodes.py:1567-1579` implements `SetLatentNoiseMask`; it changes only
+  the latent dictionary's `noise_mask` field.
+- `ComfyUI/comfy_extras/nodes_lt.py:949-975` implements
+  `LTXVConcatAVLatent`; it preserves the input video samples and fits/swaps
+  the audio stream.
+- `ComfyUI/comfy/sd.py:1090-1096` defines the H3 video VAE as 24 channels with
+  16x spatial compression.
+- `ComfyUI/comfy/sd.py:1257-1266` crops VAE input dimensions to the spatial
+  compression grid.
+- `ComfyUI/comfy_extras/nodes_minimax_h3.py:472-520` is the official H3 Fun
+  control path. It derives pixel dimensions from the target latent shape,
+  resizes control/source frames, VAE-encodes them, and checks the resulting
+  tensor shape. This confirms that shape-aware lower-resolution H3 processing
+  is a supported implementation pattern.
+
+The production graph does not use the Fun ControlNet path, so this test uses
+the smallest equivalent change in the existing accepted graph: an explicit
+`ImageScale` before the existing VAE/mask nodes.
+
+## Fixed source, audio, and model contract
+
+- Source: `tom_holland_576x320_107f.mp4`, 576x320, 24 fps, 107 frames,
+  4.458008 seconds.
+- Speech audio: `tom_cruise_4p45s_32k_mono.wav`, PCM16 mono, 32 kHz,
+  4.450000 seconds. This is the existing normal-speech Tom Holland/Tom Cruise
+  pair, not a singing case.
+- Requested generated canvas: `288x160`, exactly half of the source and both
+  dimensions valid for the H3 16x VAE grid and the project 32-aligned canvas
+  convention.
+- Checkpoint: `minimax_h3_ref2va_pruned_int8_convrot.safetensors`.
+- Video VAE: `minimax_h3_video_vae_fp16.safetensors`.
+- Audio VAE: `minimax_h3_audio_vae_fp32.safetensors`.
+- Attention: dense/default.
+- Sampling: 25 steps, `res_multistep`, `simple`, denoise 1.0, seed 424242.
+- LipForcing and exact audio lock remain enabled.
+- Coupling remains audio `.05`, reference `.15`, blocks `25..49`, normalized
+  residuals, energy gate enabled, reference subtraction steps `0..100`.
+- No LoRA, score bias, audio cleanup, prompt change, or checkpoint change.
+
+The experiment runs target and same-seed neutral arms because this is a
+behavior-changing graph test. The neutral arm is required to distinguish
+preserved speech articulation from generic low-resolution mouth motion; it is
+not a routine output requirement.
+
+## Workflow artifact
+
+The portable API graph is:
+
+[`examples/ref2va_tom_holland_halfres_source_fit_api.json`](../examples/ref2va_tom_holland_halfres_source_fit_api.json)
+
+Compared with the accepted Tom Holland graph, it adds one built-in
+`ImageScale` node and changes only the two canvas values plus the two source
+preservation/mask inputs. The score-bias Modal transport is run with an
+explicit no-op implementation so its diagnostic hook cannot change attention
+output during this resolution test.
+
+## Acceptance and failure gates
+
+Pass requires all of the following:
+
+1. Live Modal `/system_stats`, `/queue`, and `/object_info` checks complete;
+2. target and neutral histories complete and download successfully;
+3. target and neutral MP4s are actually `288x160`, 24 fps, and 107 frames;
+4. target retains identity/framing and has mouth changes localized to the
+   supplied speech events;
+5. neutral remains close to source and does not develop the same broad mouth
+   motion;
+6. upper-face/background drift and mouth texture remain acceptable.
+
+Failure of the graph to produce `288x160`, or a mismatch between the resized
+latent and mask shapes, is an implementation failure. Correct dimensions with
+generic motion, identity loss, or damaged mouth texture is a quality rejection.
+
+The exact completed Modal history, output paths, ffprobe results, event sheets,
+and visual verdict must be appended here after the run. The result must not be
+generalized to RDJ until this Tom Holland control is accepted.
