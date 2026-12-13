@@ -7,9 +7,10 @@ Read these before changing the H3 lipsync node or proposing a render:
 3. `docs/REF2VA_LIP_SYNC_AGENT_INSTRUCTIONS_2026-12-13.md`
 4. `docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`
 5. `docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`
-6. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
-7. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
-8. `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`
+6. `docs/REF2VA_FINAL_BASELINE_MODAL_RUNBOOK_2026-12-13.md`
+7. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
+8. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
+9. `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`
 
 ## Current decision
 
@@ -24,13 +25,16 @@ replacement. Keep the dense accepted Ref2VA workflow as the production
 default. The RDJ native 960x544 pair timed out during step 4/25 before output;
 do not substitute a lower-resolution render or treat that case as a quality
 result.
-The fixed native time-local audio-key score-bias test was negative on Titanic
-and only a narrow source-specific positive on Hemsworth + DemoDay15. It is not
-a global replacement. The transcript-related branch is also closed. The
-manually timestamped V4-style prompt probe was completed using the correct
-transcript for the exact input audio and rejected because it did not improve
-lipsync and added generic motion/regression risk. No new transcript render is
-authorized; do not reopen the branch. See
+The completed cross-video selection did not reproduce a score-bias improvement:
+Hemsworth was effectively tied, Titanic was effectively tied, and the two Tom
+Holland singing/rap cases favored the baseline because score-bias changes were
+broader rather than event-localized. It is not a global replacement. The RDJ
+960x544 case timed out before output and is not a quality result. The
+transcript-related branch is also closed. The manually timestamped V4-style
+prompt probe was completed using the correct transcript for the exact input
+audio and rejected because it did not improve lipsync and added generic
+motion/regression risk. No new transcript render is authorized; do not reopen
+the branch. See
 `docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
 Do not promote or repeat that output.
 
