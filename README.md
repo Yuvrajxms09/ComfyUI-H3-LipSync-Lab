@@ -53,6 +53,10 @@ adds the built-in ComfyUI `ImageScale` node before the source-preservation VAE
 and LipForcing branches, then generates a true `288x160` H3 canvas. This is a
 single controlled exception to the closed resolution branch, not permission
 for resolution or crop sweeps.
+The RDJ follow-up completed successfully at `960x544` with native face
+alignment and a resized mask; the operator judged it better than the earlier
+higher-resolution RDJ Despacito output. Its portable graph is
+[`examples/ref2va_rdj_halfres_source_fit_api.json`](examples/ref2va_rdj_halfres_source_fit_api.json).
 
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 

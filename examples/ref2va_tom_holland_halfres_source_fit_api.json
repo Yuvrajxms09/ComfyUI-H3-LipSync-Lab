@@ -403,7 +403,7 @@
     "class_type": "LipForcingMask",
     "inputs": {
       "images": [
-        "resolution_source_frames",
+        "r2v_input_video_components",
         0
       ],
       "onnx_provider": "CPUExecutionProvider",
@@ -418,7 +418,7 @@
     "class_type": "MVEx_MaskToLatentSpace",
     "inputs": {
       "masks": [
-        "lipforcing_mask",
+        "resolution_lip_mask",
         1
       ],
       "compression": "auto",
@@ -466,6 +466,23 @@
     },
     "_meta": {
       "title": "Resize source preservation and LipForcing branch to H3 canvas"
+    }
+  },
+  "resolution_lip_mask": {
+    "class_type": "ResizeImageMaskNode",
+    "inputs": {
+      "input": [
+        "lipforcing_mask",
+        1
+      ],
+      "resize_type": "scale dimensions",
+      "resize_type.width": 288,
+      "resize_type.height": 160,
+      "resize_type.crop": "disabled",
+      "scale_method": "nearest-exact"
+    },
+    "_meta": {
+      "title": "Resize native LipForcing mask to H3 canvas"
     }
   },
   "r2v_base_av_split": {

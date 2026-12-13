@@ -1,6 +1,6 @@
-# Ref2VA output-canvas test — Tom Holland half-resolution
+# Ref2VA output-canvas test — Tom Holland smoke and RDJ half-resolution
 
-Status: **operator-authorized, isolated test; result pending at run start**
+Status: **Tom Holland smoke stopped before denoising; RDJ half-resolution target completed successfully**
 
 This document records the one narrow resolution experiment reopened by the
 operator on 2026-12-14. It does not reopen the closed score, gate, routing,
@@ -32,7 +32,8 @@ GetVideoComponents(native source)
   -> VAEEncode -> SetLatentNoiseMask -> LTXVConcatAVLatent
   -> ExactAudioLock -> native Ref2VA sampler
 
-The same resized frame batch -> LipForcingMask -> MVEx_MaskToLatentSpace.
+Native source -> LipForcingMask -> ResizeImageMaskNode(288x160, nearest-exact)
+  -> MVEx_MaskToLatentSpace.
 ```
 
 The native reference-video input remains the original source frame batch. It is
@@ -86,6 +87,56 @@ The production graph does not use the Fun ControlNet path, so this test uses
 the smallest equivalent change in the existing accepted graph: an explicit
 `ImageScale` before the existing VAE/mask nodes.
 
+### First smoke result and correction
+
+The first target smoke used the resized frames as the direct input to
+`LipForcingMask`. The existing deployed runtime completed startup and schema
+checks, then failed before denoising at source frame 90:
+
+```text
+LipForcing face alignment failed at source frame 90: Face not detected
+```
+
+This is an implementation failure, not a quality result. The correction keeps
+face alignment at the native `576x320` source resolution and resizes only the
+returned `MASK` to `288x160`. Official ComfyUI v0.39.0 provides
+`ResizeImageMaskNode`, a dynamic IMAGE/MASK node; its source is
+`ComfyUI/comfy_extras/nodes_post_processing.py:434-540`. The corrected graph
+uses its exact-dimension mode with `nearest-exact` interpolation so mask
+membership is not softened before `MVEx_MaskToLatentSpace`.
+
+The operator then stopped the Tom Holland branch and moved the same question to
+the higher-quality RDJ source. The RDJ workflow keeps face alignment on the
+native source frames, resizes the source-preservation branch before VAE
+encoding, and uses the official `MaskToImage` / `ImageScale` / `ImageToMask`
+path to resize the resulting mask to the target canvas:
+
+[`examples/ref2va_rdj_halfres_source_fit_api.json`](../examples/ref2va_rdj_halfres_source_fit_api.json)
+
+This native-detector arrangement is why the RDJ run can use a true `960x544`
+output without asking the face detector to operate on the smaller canvas.
+
+## Completed RDJ result
+
+The exact RDJ run is recorded locally under
+`runs/ref2va_resolution_rdj_halfres_20261214/deployed_existing_function/`.
+It used the existing deployed function `fu-EQPoaxiarPJVdinzaI7eY3` in app
+`ap-uuYMGbTZlxjjhnc2Sue7k8`, not a new image or a new worker profile. Live
+startup, queue, and object-schema checks completed before submission. The
+completed history prompt id was `97072dae-c201-4ade-8534-9ab39616f032`.
+
+It used the correct RDJ source and the cleaned Despacito vocal beginning at
+3 seconds. `ffprobe` confirmed the generated MP4 is H.264 `960x544`, 24 fps,
+107 frames, 4.458333 seconds, with the expected 32-kHz soundtrack. The exact
+WAV event frames were `10, 18, 43, 59, 76`; event sheets are under
+`event_sheets/`. The operator assessed the `960x544` output as better than the
+higher-resolution RDJ Despacito output. Record this as a positive visual
+reference for the new workflow, not as a general resolution sweep or a
+phoneme score.
+
+The RDJ run was target-only because the operator requested the output after
+stopping the Tom Holland attempt; no neutral-control claim is attached to it.
+
 ## Fixed source, audio, and model contract
 
 - Source: `tom_holland_576x320_107f.mp4`, 576x320, 24 fps, 107 frames,
@@ -113,7 +164,7 @@ not a routine output requirement.
 
 ## Workflow artifact
 
-The portable API graph is:
+The portable Tom Holland API graph is:
 
 [`examples/ref2va_tom_holland_halfres_source_fit_api.json`](../examples/ref2va_tom_holland_halfres_source_fit_api.json)
 
@@ -122,6 +173,13 @@ Compared with the accepted Tom Holland graph, it adds one built-in
 preservation/mask inputs. The score-bias Modal transport is run with an
 explicit no-op implementation so its diagnostic hook cannot change attention
 output during this resolution test.
+
+The executed RDJ API graph is:
+
+[`examples/ref2va_rdj_halfres_source_fit_api.json`](../examples/ref2va_rdj_halfres_source_fit_api.json)
+
+It uses the same accepted model path and adds only the source-canvas
+`ImageScale` plus native-mask conversion nodes described above.
 
 ## Acceptance and failure gates
 
@@ -140,6 +198,6 @@ Failure of the graph to produce `288x160`, or a mismatch between the resized
 latent and mask shapes, is an implementation failure. Correct dimensions with
 generic motion, identity loss, or damaged mouth texture is a quality rejection.
 
-The exact completed Modal history, output paths, ffprobe results, event sheets,
-and visual verdict must be appended here after the run. The result must not be
-generalized to RDJ until this Tom Holland control is accepted.
+The Tom Holland history and the RDJ history, output paths, ffprobe results,
+event sheets, and visual verdict are recorded above. The RDJ result does not
+authorize a resolution sweep; it is one successful `960x544` target render.

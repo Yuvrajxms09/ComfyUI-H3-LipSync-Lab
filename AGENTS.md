@@ -119,11 +119,33 @@ existing validated Modal Volume/image contract, with no score-bias behavior.
 
 The previous direct `MiniMaxH3ReferenceToVideo` width/height change is not a
 valid resize test because `SetLatentNoiseMask` does not resize samples and
-`LTXVConcatAVLatent` preserves the supplied video latent. Do not try RDJ first.
+`LTXVConcatAVLatent` preserves the supplied video latent. The original plan to
+try Tom Holland first was explicitly superseded after its detector failure;
+the completed RDJ result below is the only authorized resolution result.
 Do not post-resize a high-resolution render and call it a lower-resolution H3
 test. Require completed target and same-seed neutral histories, exact output
 dimensions, and visual/event review before deciding whether this seam is useful.
 Record one verdict and exactly one next action in the test document.
+
+### Resolution result — 2026-12-14
+
+The operator stopped the first Tom Holland smoke after the deployed runtime
+failed before denoising at `LipForcingMask` frame 90 when the detector was fed
+`288x160` frames. The failure was `Face not detected`; it was not a model
+quality result and produced no video. The safe graph pattern is native face
+alignment followed by resizing only the returned mask, while the source
+preservation frames are resized before VAE encoding.
+
+The operator then authorized the higher-quality RDJ source. The committed
+workflow `examples/ref2va_rdj_halfres_source_fit_api.json` completed on the
+existing deployed pinned function and produced `960x544`, 24-fps, 107-frame
+output with the cleaned Despacito-after-3s audio. The operator judged this
+lower-resolution output better than the earlier higher-resolution RDJ
+Despacito output. Preserve it as a positive reference for this workflow. Do
+not infer that every resolution or source will improve; do not start a sweep.
+The exact history, output, event sheets, and visual assessment are in
+`docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md` and the dated local
+run directory.
 
 ## Reopening the branch
 
