@@ -37,6 +37,14 @@ record is in
 [`docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`](docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md).
 It does not reopen any score/gate/routing sweep.
 
+An optional standalone MelBandRoFormer audio-preprocessing path is documented
+in [`docs/REF2VA_MELBAND_AUDIO_PREPROCESSING_2026-12-13.md`](docs/REF2VA_MELBAND_AUDIO_PREPROCESSING_2026-12-13.md).
+It produced a clear visual win on the Tom Holland + Rap God case by cleaning
+the vocal input before the unchanged Ref2VA baseline. The Hemsworth + DemoDay15
+cleaned run completed but was a near-tie in matched-frame review, so the result
+is a qualified music/rap preprocessing finding, not a universal model claim.
+MelBand runs separately; it is not part of the H3 graph.
+
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 
 Its trace mode is output-neutral. The separate `MiniMax H3 Audio/Reference

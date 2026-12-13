@@ -53,6 +53,26 @@ available. The specifically authorized five-pair selection matrix is an
 exception: it uses exactly ten target renders, baseline plus score bias for
 each pair, and no neutral controls.
 
+## Audio preprocessing finding — 2026-12-13
+
+Read `docs/REF2VA_MELBAND_AUDIO_PREPROCESSING_2026-12-13.md` before using
+MelBandRoFormer. It is a separate audio-only preprocessing job, never a node
+inside the native H3 graph. The cleaned-vocal baseline was visibly better than
+raw audio on Tom Holland + Rap God: mouth closures and aperture transitions
+were cleaner without identity or texture regression. Hemsworth + DemoDay15 was
+also completed with cleaned audio, but the matched-frame review was a near-tie.
+Therefore the established claim is **confirmed benefit for the Rap God case and
+a qualified music/rap hypothesis**, not “MelBand always improves lipsync.”
+
+When testing a new music/rap case, retain the raw baseline, run the standalone
+MelBand job once, convert its 44.1 kHz stereo result to mono PCM16 32 kHz, and
+trim after resampling to the exact H3 timeline. For a 4.45-second graph this is
+142,400 samples. Preserve the start; only trailing padding is allowed. Keep
+the H3 graph, checkpoint, VAE, sampler, mask, seed, and coupling unchanged.
+Do not add MelBand nodes to the production workflow, run score-bias sweeps, or
+claim an improvement from audio cleanup without a direct raw-versus-cleaned
+review.
+
 The validated Modal contract is fixed at Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
 `3.12.10`, Torch `2.10.0+cu130`, and dense/default attention. The correct

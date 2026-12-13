@@ -76,6 +76,22 @@ source/audio matrix or strength/prompt sweep merely because these assets are
 catalogued. Keep every singing/rap verdict separate from the ordinary-speech
 baseline and from the rejected V4 prompt probe.
 
+### MelBandRoFormer preprocessing result
+
+The standalone audio-cleaning result is recorded in
+[`REF2VA_MELBAND_AUDIO_PREPROCESSING_2026-12-13.md`](REF2VA_MELBAND_AUDIO_PREPROCESSING_2026-12-13.md).
+Tom Holland + Rap God is the first confirmed positive: the cleaned-vocal
+baseline was visually preferred to the raw-audio baseline with the native H3
+workflow fixed. Hemsworth + DemoDay15 completed as a second cleaned-audio
+target, but its matched-frame review was a near-tie. Future agents must use
+the qualified statement “MelBand can improve usable vocal conditioning on
+music/rap inputs,” not a universal claim.
+
+The preprocessor runs separately from H3. Its output must be resampled to
+32 kHz mono PCM16 and fitted after resampling to the exact H3 target timeline;
+for the 4.45-second contract, use exactly 142,400 samples. Keep the raw input,
+cleaned stem, graph, and both output paths together in the dated run root.
+
 ## Canonical historical speech-audio pool
 
 These are the already-used regression and acceptance audio assets. They are
