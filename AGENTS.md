@@ -17,9 +17,11 @@ and only a narrow source-specific positive on Hemsworth + DemoDay15. It is not
 a global replacement. One explicitly authorized text-conditioning experiment
 remains conditional: append a correctly verified timestamped transcript to the
 historical prompt and test it once with target plus same-seed empty-audio
-neutral. A manually timed V4-style prompt probe was completed, but its timing
-did not match the exact WAV and it did not improve lipsync; see
+neutral. A manually timed V4-style prompt probe was completed and rejected: its
+timing did not match the exact WAV, it did not improve lipsync, and it added
+generic motion/regression risk; see
 `docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
+Do not promote or repeat that output.
 
 The validated Modal contract is fixed at Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python

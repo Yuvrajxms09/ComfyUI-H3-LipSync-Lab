@@ -2,9 +2,11 @@
 
 Date: 2026-12-13
 
-Status: completed visual probe; **not accepted as the corrected timestamped-
-transcript experiment** because the prompt timings were not verified against
-the exact WAV before inference.
+Status: **REJECTED**. The enhanced outputs are not production improvements:
+they add generic mouth motion without better audio-conditioned timing and show
+regression risk versus the accepted dense baseline. They are also not accepted
+as the corrected timestamped-transcript experiment because the prompt timings
+were not verified against the exact WAV before inference.
 
 ## Purpose
 
@@ -123,12 +125,16 @@ the absence of improved audio-conditioned timing.
 
 ## Verdict
 
-The V4-style prompt did **not** produce a demonstrated lipsync improvement.
-The DemoDay output has more generic mouth motion; Tom Cruise has no meaningful
-change. Because the supplied prompt timings were wrong relative to the exact
-WAV, this is not the final verdict on a correctly verified transcript. It is
-already sufficient to reject the manually timed prompt wording as a production
-improvement.
+The V4-style enhanced output is **rejected**. It did not produce a demonstrated
+lipsync improvement. DemoDay15 has more generic mouth motion, and Tom Cruise
+has no meaningful improvement. The extra aperture is not supported by cleaner
+target-versus-neutral event timing and is therefore a regression risk, not a
+quality gain. The accepted dense baseline remains the production reference.
+
+Because the supplied prompt timings were wrong relative to the exact WAV, this
+does not settle the separate question of a correctly verified transcript. It
+does settle this artifact: the manually timed V4 prompt must not be promoted,
+used as the new baseline, or repeated.
 
 The only technically clean continuation would be one corrected prompt built
 from the verified intervals above, with the same fixed graph and a same-seed

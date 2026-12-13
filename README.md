@@ -23,9 +23,9 @@ The only conditional exception is one fixed, correctly timestamped-transcript pr
 documented in
 [`docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`](docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md).
 A manually timed V4-style prompt probe was run on the correct Hemsworth portrait
-with DemoDay15 and Tom Cruise audio. It did not demonstrate a lipsync
-improvement and had timing mismatches against the exact WAV; the complete
-record is in
+with DemoDay15 and Tom Cruise audio and is **rejected**: it did not demonstrate
+a lipsync improvement, added generic motion/regression risk, and had timing
+mismatches against the exact WAV. The complete record is in
 [`docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`](docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md).
 It does not reopen any score/gate/routing sweep.
 
