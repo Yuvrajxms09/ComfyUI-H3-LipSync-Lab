@@ -16,6 +16,11 @@ The sole planned current-weight exception is the one timestamped-transcript
 prompt experiment in `REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`.
 It has not been run; this runbook does not authorize it by itself.
 
+Routine user-requested target renders are covered by the more specific
+`REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`. They should use the
+target arm only. The target-plus-neutral protocol in this document remains for
+causal engineering tests and explicitly reopened experiments.
+
 ## Validated Modal runtime
 
 The successful path reused the existing pre-populated Volume and private

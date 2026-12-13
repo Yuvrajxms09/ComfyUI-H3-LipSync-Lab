@@ -63,3 +63,17 @@ model path. A reopened test must:
 
 The existing Hemsworth score-bias output may be retained as a case-specific
 experimental alternative, but it is not the production default.
+
+## Routine target-only output policy
+
+For ordinary user-requested renders and singing/rap characterization outputs,
+generate the target arm only. A neutral control is not a second production
+candidate and should not be run by default. Use the target-only Modal switch
+`H3_SCORE_BIAS_ARMS=target` from
+`REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`.
+
+Require `H3_SCORE_BIAS_ARMS=target,neutral` only for a behavior-changing code
+test, a causal/audio-specific engineering claim, or an explicit operator
+request. This exception does not reopen the rejected score-bias branch; it
+only determines whether a diagnostic control is needed for the authorized
+experiment.

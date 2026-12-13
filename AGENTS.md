@@ -6,8 +6,9 @@ Read these before changing the H3 lipsync node or proposing a render:
 2. `docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md`
 3. `docs/REF2VA_LIP_SYNC_AGENT_INSTRUCTIONS_2026-12-13.md`
 4. `docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`
-5. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
-6. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
+5. `docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`
+6. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
+7. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
 
 ## Current decision
 
@@ -26,9 +27,14 @@ Do not promote or repeat that output.
 
 The singing/rap inputs are catalogued separately in the workspace run package
 and are not ordinary-speech acceptance evidence. Before testing one, read the
-singing/rap catalog, normalize the source contract explicitly, and use one
-fixed source/audio target plus a same-seed neutral control. Do not launch a
-matrix or sweep because the assets are available.
+singing/rap catalog and normalize the source/audio contract explicitly. For a
+routine user-requested target render, run only the target arm; do not spend a
+second GPU pass on a neutral control. The target-only Modal switch is
+`H3_SCORE_BIAS_ARMS=target` and is documented in the target-only runbook. Use
+`H3_SCORE_BIAS_ARMS=target,neutral` only when making a causal/engineering
+claim, validating a behavior-changing patch, or when the operator explicitly
+asks for the control. Do not launch a matrix or sweep because the assets are
+available.
 
 The validated Modal contract is fixed at Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
