@@ -7,6 +7,7 @@ Read these before changing the H3 lipsync node or proposing a render:
 3. `docs/REF2VA_LIP_SYNC_AGENT_INSTRUCTIONS_2026-12-13.md`
 4. `docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`
 5. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
+6. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
 
 ## Current decision
 
@@ -22,6 +23,12 @@ timing did not match the exact WAV, it did not improve lipsync, and it added
 generic motion/regression risk; see
 `docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
 Do not promote or repeat that output.
+
+The singing/rap inputs are catalogued separately in the workspace run package
+and are not ordinary-speech acceptance evidence. Before testing one, read the
+singing/rap catalog, normalize the source contract explicitly, and use one
+fixed source/audio target plus a same-seed neutral control. Do not launch a
+matrix or sweep because the assets are available.
 
 The validated Modal contract is fixed at Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
