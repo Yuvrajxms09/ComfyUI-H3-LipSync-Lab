@@ -1,7 +1,12 @@
 # Ref2VA baseline vs score-bias cross-video selection test
 
 Date: 2026-12-13
-Status: **PLANNED — 10 target renders, no neutral controls**
+Status: **PLANNED — 10 target renders, no neutral controls; inputs prepared**
+
+The prepared local input package is
+`runs/ref2va_score_bias_selection_inputs_20261213/`. It contains fitted audio,
+native-resolution source copies, hashes, and no inference outputs. The operator
+has not authorized queueing these inputs.
 
 ## Objective
 
@@ -44,7 +49,7 @@ mask geometry, prompt format, or checkpoint in this test.
 | Chris Hemsworth portrait | `hemsworth_448x864_107f.mp4`, 448x864, 24 fps, 107 frames, 4.458 s | Ready | Existing DemoDay15 baseline/score-bias A/B is retained; this requested five-pair matrix includes Hemsworth/DemoDay15 as one of its five pairs |
 | Titanic Leo | `titanic_leo_576x576_107f.mp4`, 576x576, 24 fps, 107-frame acceptance source | Ready | Existing Tom Cruise baseline/score-bias A/B is retained; this matrix uses Titanic with `output (8)_extracted.wav` |
 | Tom Holland | `tom_holland_576x320_107f.mp4`, 576x320, 24 fps, 107 frames, 4.458 s | Ready | Accepted dense baseline and singing/rap characterization outputs exist; this matrix uses Holland with Rap God and `14s_love2.mp3` |
-| RDJ Iron Man quote | `rdj_iron_man_quote_5p68s_1080p.mp4`, 1920x1080, 29.97 fps, 5.679 s | Prepare first | Catalogued close-up only; normalize frame rate, duration, geometry, and audio-lock behavior before any H3 A/B |
+| RDJ Iron Man quote | `rdj_iron_man_quote_1920x1080_29p97.mp4`, 1920x1080, 29.97 fps, 171 frames, 5.679 s | Ready for graph setup | Native source is preserved; set only the graph output to `960x544` and use the native duration |
 
 The raw `/Users/yuvraj/Downloads/hemsworth-demoday15.mp4` file is a previously
 downloaded output/baseline artifact, not a new source-video contract. The old
@@ -61,7 +66,7 @@ total, not ten pairs. No neutral control is part of this matrix.
 |---|---|---|---|---|
 | 1 | Chris Hemsworth portrait | DemoDay15 first-4s WAV | Fit the 4.000-s speech file to the source timeline by preserving content and padding only trailing silence | 448x864, native source contract |
 | 2 | Titanic Leo | `output (8)_extracted.wav` | Fit the 5.178-s source to the exact prepared H3 timeline by trimming or trailing-silence padding as required; record the derivative and hash | 576x576, native source contract |
-| 3 | RDJ Iron Man quote | Despacito WAV | Prepare RDJ to the H3 frame/timeline contract, then fit the 10-s audio to that prepared timeline | 960x544 output; half of 1920x1080 rounded to the nearest 32-multiple |
+| 3 | RDJ Iron Man quote | Despacito WAV | Keep the native source unchanged; fit the 10-s audio to the native 5.679-s timeline and set output resolution in the graph | 960x544 output; half of 1920x1080 rounded to the nearest 32-multiple |
 | 4 | Tom Holland | Rap God MP3 | Fit the 4.041-s source audio to the 4.458-s Holland timeline with trailing silence only | 576x320, 107 frames |
 | 5 | Tom Holland | `14s_love2.mp3` | Trim the 14.446-s mono MP3 to the exact 4.458-s H3 timeline; never send the full file through Exact Audio Lock | 576x320, 107 frames |
 

@@ -53,10 +53,11 @@ The preferred RDJ candidate is:
 `lipsync/Iron Man： Truth is, I am Iron Man - Ace (1080p, h264).mp4`
 
 It is a 5.679-second, 1920x1080, 29.97-fps speaking close-up with embedded
-44.1-kHz stereo AAC. It is not yet normalized to the accepted 24-fps H3 source
-contract. A future RDJ run must explicitly prepare and record the crop,
-duration, frame count, and audio-lock behavior before Modal inference; do not
-silently substitute it into the Hemsworth graph.
+44.1-kHz stereo AAC. The source remains native and unmodified in the prepared
+selection package. The future graph sets only the output resolution to
+`960x544`; it must not resize, crop, or retime this source file before loading.
+The fitted Despacito audio and native source hash are recorded in
+`runs/ref2va_score_bias_selection_inputs_20261213/manifest.json`.
 
 ## Singing/rap evaluation boundary
 
