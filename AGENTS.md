@@ -13,13 +13,17 @@ Read these before changing the H3 lipsync node or proposing a render:
 
 ## Current decision
 
-The current-weight MiniMax H3 Ref2VA lipsync heuristic investigation is closed
-except for one operator-requested cross-video selection test documented in
-`docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`. That test
-compares the accepted baseline with the already-defined fixed score-bias arm on
-additional existing videos; it is not permission for parameter sweeps or new
-heuristics. The dense accepted Ref2VA workflow remains the production default
-until that comparison produces a stronger, repeatable winner.
+The current-weight MiniMax H3 Ref2VA lipsync heuristic investigation is closed.
+The authorized cross-video selection test is complete for four usable pairs and
+is recorded in
+`runs/ref2va_score_bias_selection_20261213/README.md`. It compared the accepted
+baseline with the already-defined fixed score-bias arm; it was not a sweep or a
+new heuristic search. The score-bias arm did not produce a repeatable
+event-localized lipsync improvement and is rejected as a production
+replacement. Keep the dense accepted Ref2VA workflow as the production
+default. The RDJ native 960x544 pair timed out during step 4/25 before output;
+do not substitute a lower-resolution render or treat that case as a quality
+result.
 The fixed native time-local audio-key score-bias test was negative on Titanic
 and only a narrow source-specific positive on Hemsworth + DemoDay15. It is not
 a global replacement. The transcript-related branch is also closed. The
