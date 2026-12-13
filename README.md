@@ -21,6 +21,8 @@ Do not reopen current-weight score, gate, routing, reference, residual,
 strength, block, time-scale, or backend sweeps outside that one comparison. The
 comparison contract is in
 [`docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`](docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md).
+The confirmed scope is five source/audio pairs, baseline plus score bias for
+each: ten target renders total and no neutral controls.
 A material improvement requires
 new learned conditioning, a matching trained audio adapter/checkpoint, or a new
 model path.

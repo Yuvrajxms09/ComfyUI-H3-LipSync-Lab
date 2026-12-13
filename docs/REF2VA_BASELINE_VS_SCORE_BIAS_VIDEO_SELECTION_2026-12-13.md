@@ -1,7 +1,7 @@
 # Ref2VA baseline vs score-bias cross-video selection test
 
 Date: 2026-12-13
-Status: **PLANNED — the operator's only remaining current-weight comparison**
+Status: **PLANNED — 10 target renders, no neutral controls**
 
 ## Objective
 
@@ -41,9 +41,9 @@ mask geometry, prompt format, or checkpoint in this test.
 
 | Source | Contract | Readiness | Existing evidence |
 |---|---|---|---|
-| Chris Hemsworth portrait | `hemsworth_448x864_107f.mp4`, 448x864, 24 fps, 107 frames, 4.458 s | Ready | Baseline and score-bias A/B already completed with DemoDay15; bias is only conditionally positive and source-specific |
-| Titanic Leo | `titanic_leo_576x576_107f.mp4`, 576x576, 24 fps, 107-frame acceptance source | Ready | Baseline and score-bias A/B already completed with Tom Cruise; score bias was negative |
-| Tom Holland | `tom_holland_576x320_107f.mp4`, 576x320, 24 fps, 107 frames, 4.458 s | Ready | Accepted dense baseline and singing/rap characterization outputs exist; no comparable score-bias selection run is recorded |
+| Chris Hemsworth portrait | `hemsworth_448x864_107f.mp4`, 448x864, 24 fps, 107 frames, 4.458 s | Ready | Existing DemoDay15 baseline/score-bias A/B is retained; this requested five-pair matrix includes Hemsworth/DemoDay15 as one of its five pairs |
+| Titanic Leo | `titanic_leo_576x576_107f.mp4`, 576x576, 24 fps, 107-frame acceptance source | Ready | Existing Tom Cruise baseline/score-bias A/B is retained; this matrix uses Titanic with `output (8)_extracted.wav` |
+| Tom Holland | `tom_holland_576x320_107f.mp4`, 576x320, 24 fps, 107 frames, 4.458 s | Ready | Accepted dense baseline and singing/rap characterization outputs exist; this matrix uses Holland with Rap God and `14s_love2.mp3` |
 | RDJ Iron Man quote | `rdj_iron_man_quote_5p68s_1080p.mp4`, 1920x1080, 29.97 fps, 5.679 s | Prepare first | Catalogued close-up only; normalize frame rate, duration, geometry, and audio-lock behavior before any H3 A/B |
 
 The raw `/Users/yuvraj/Downloads/hemsworth-demoday15.mp4` file is a previously
@@ -51,22 +51,25 @@ downloaded output/baseline artifact, not a new source-video contract. The old
 Hemsworth 576x320 derivative and the 224x416 FL2VA diagnostic are not valid
 substitutes for the accepted 448x864 Ref2VA source.
 
-## Recommended comparison set
+## Requested five-pair matrix
 
-Use the completed Hemsworth/DemoDay15 and Titanic/Tom Cruise A/B artifacts as
-the first two fixed reference cases; do not rerun them merely to create more
-files. Add the following target-only comparisons sequentially on the same
-working Modal image and Volume:
+The operator confirmed five source/audio pairs. Each pair has exactly two
+target renders: one baseline and one score-bias arm. That is ten target renders
+total, not ten pairs. No neutral control is part of this matrix.
 
-1. Tom Holland + Chris Evans speech WAV.
-2. Tom Holland + Tom Cruise speech WAV.
-3. Only after the first three ready-source decisions are recorded, prepare RDJ
-   and run one fixed speech pair if a fourth source is still needed.
+| Pair | Source | Audio | Audio handling | Output contract |
+|---|---|---|---|---|
+| 1 | Chris Hemsworth portrait | DemoDay15 first-4s WAV | Use the existing exact speech WAV and source contract | 448x864, native source contract |
+| 2 | Titanic Leo | `output (8)_extracted.wav` | Fit the 5.178-s source to the exact prepared H3 timeline; record the fit derivative and hash | 576x576, native source contract |
+| 3 | RDJ Iron Man quote | Despacito WAV | Prepare RDJ to the H3 frame/timeline contract; fit the 10-s audio to that prepared timeline | 960x544 output; half of 1920x1080 rounded to the nearest 32-multiple |
+| 4 | Tom Holland | Rap God MP3 | Use the existing 4.041-s source audio behavior against the 4.458-s Holland contract | 576x320, 107 frames |
+| 5 | Tom Holland | `14s_love2.mp3` | Fit the 14.446-s mono MP3 to the exact 4.458-s H3 timeline; never send the full file through Exact Audio Lock | 576x320, 107 frames |
 
-The four singing/rap audios are already documented as Tom Holland baseline
-characterization cases. They are stress cases, not ordinary-speech winner
-cases; do not mix their rhythmic/open-mouth behavior into the primary winner
-unless the operator explicitly expands the selection scope.
+The existing Hemsworth/DemoDay15 and Titanic/Tom Cruise A/B artifacts remain
+historical evidence. They do not alter the requested count: the requested
+matrix is five pairs, baseline plus score bias for each, ten planned target
+renders. The four singing/rap cases already run on Tom Holland remain separate
+characterization evidence and are not silently substituted for this matrix.
 
 ## Execution contract
 
@@ -79,20 +82,20 @@ For each new pair:
 - use 25 steps, `res_multistep`, `simple`, denoise 1.0, seed `424242`;
 - use LipForcing, exact audio lock, coupling audio `.05`, reference `.15`,
   blocks `25..49`, energy gate on, global routing, reference subtraction `0..100`;
-- run baseline and score-bias target arms sequentially with target-only output;
+- run exactly one baseline target arm and one score-bias target arm per pair;
+- do not run any neutral arm for this matrix;
 - verify live `/system_stats`, `/queue`, and `/object_info` before queuing;
 - require completed histories, downloaded outputs, exact WAV event sheets, and
   a labeled baseline-vs-score-bias side-by-side for every pair.
 
-The baseline arm is the direct control for this selection comparison. Do not
-spend a second neutral GPU pass on every routine pair. Add a neutral only if a
-case becomes ambiguous enough that generic motion cannot be judged from the
-matched baseline, or if the operator explicitly requests causal neutral proof.
+The baseline arm is the direct control for this selection comparison. A neutral
+control is intentionally excluded by the operator from this ten-render matrix.
+Do not add one unless the operator explicitly changes the scope.
 
 ## Winner rule
 
 Score bias is promoted only if it improves event-localized mouth articulation
-over baseline on at least three ready source/audio pairs, while preserving
+over baseline on at least three of the five source/audio pairs, while preserving
 identity, framing, eyes, upper face, background, jaw/teeth/lip texture, and
 source-like neutral behavior. A single positive case is not enough.
 

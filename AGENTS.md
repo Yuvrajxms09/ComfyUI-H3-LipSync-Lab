@@ -39,7 +39,9 @@ second GPU pass on a neutral control. The target-only Modal switch is
 `H3_SCORE_BIAS_ARMS=target,neutral` only when making a causal/engineering
 claim, validating a behavior-changing patch, or when the operator explicitly
 asks for the control. Do not launch a matrix or sweep because the assets are
-available.
+available. The specifically authorized five-pair selection matrix is an
+exception: it uses exactly ten target renders, baseline plus score bias for
+each pair, and no neutral controls.
 
 The validated Modal contract is fixed at Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
@@ -68,6 +70,8 @@ conditioning or a new model path.
 Only reopen for a new trained Ref2VA checkpoint, a matching trained audio
 adapter, a new learned conditioning/training objective, or a genuinely new
 model path. Any such experiment must preserve the accepted baseline, use a new
-dated run root, define one falsifiable change, run target plus same-seed neutral
-controls, and record completed histories, outputs, exact-WAV event sheets,
-preservation metrics, and one final verdict.
+dated run root, define one falsifiable change, run the explicitly authorized
+target arms, and record completed histories, outputs, exact-WAV event sheets,
+preservation metrics, and one final verdict. The current five-pair selection
+matrix uses baseline plus score-bias targets only; it does not include neutral
+controls.

@@ -16,6 +16,8 @@ It contains byte-preserving copies of:
 - `output (8)_extracted.wav`;
 - `rap_goddd.mp3`;
 - `umbrella_00m20_00m25.wav`.
+- the newly requested `14s_love2.mp3` source, which remains at its original
+  workspace path and is recorded below for the planned 10-render matrix.
 
 The local catalog `README.md` and `manifest.json` record the original paths,
 copy paths, SHA256 hashes, duration, resolution, frame rate, sample rate, and
@@ -42,6 +44,7 @@ video/audio binaries. The canonical workspace copies and hashes are:
 | Extracted output 8 | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/audios/output_8_extracted.wav` | PCM16 stereo, 44.1 kHz, 5.178 s | `b5261dad65ec17fb65593d9d4a0753550bd6bd43867ebc043ab8f50542670c58` |
 | Rap God | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/audios/rap_goddd.mp3` | MP3 stereo, 48 kHz, 4.041 s | `c82ea3bd7bb5a58e9db8e2c87bfff908c33befa9c86aff89b658131c8b9f07fc` |
 | Umbrella excerpt | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/audios/umbrella_00m20_00m25.wav` | PCM16 stereo, 48 kHz, 5.000 s | `6e2d8b37120e5e87a5dd6a3f20e6c990ed3dfbcf95337e308bf66364bfd90979` |
+| 14s Love2 | `lipsync/14s_love2.mp3` | MP3 mono, 44.1 kHz, 14.446 s; original workspace path, not duplicated into the catalog package | `dde99f526b0bd9b36ce25ffe029b2ff7e859aca43c0587ce25620ca0af6a034e` |
 
 ## RDJ source
 
@@ -127,6 +130,16 @@ as a new production-quality acceptance reference from MAE alone.
 Full run provenance, event sheets, metrics, hashes, audio-duration handling,
 and the failed overlong-input diagnostic are in the workspace run README:
 `runs/ref2va_tom_holland_singing_baseline_20261213/README.md`.
+
+## Planned 10-render baseline/score-bias matrix
+
+The operator confirmed five source/audio pairs for the only remaining
+current-weight comparison. Each pair receives exactly two target renders: the
+accepted baseline and the fixed score-bias arm, for ten target renders total.
+No neutral controls are included. The exact pair mapping, RDJ `960x544`
+32-multiple preparation, audio fitting rules, fixed Modal contract, and winner
+rule are in
+`docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`.
 
 ## Neutral-control policy after this set
 
