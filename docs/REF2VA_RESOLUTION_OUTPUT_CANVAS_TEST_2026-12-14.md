@@ -145,6 +145,22 @@ shorter source by adding trailing silence only to the exact 4.450-second H3
 audio contract. No deeper quality verdict was recorded for this second target
 because the operator requested the output and not another assessment.
 
+## Modal execution record
+
+The successful runs used the already deployed `h3-native-audio-key-bias-check`
+function `fu-EQPoaxiarPJVdinzaI7eY3` in app
+`ap-uuYMGbTZlxjjhnc2Sue7k8`, with Volume `hf-hub-cache-ref2va-lipsync`,
+RTX-PRO-6000, ComfyUI 0.39.0, and Torch 2.10.0+cu130. The existing transport
+was used only to submit the API graph and download the completed history output;
+the injected score-bias implementation was an explicit no-op.
+
+Do not use the system Python for this runner: it lacks the repository's Modal
+and FastAPI dependencies. Do not launch the local `modal run` image definition
+without the pinned profile: its default is ComfyUI latest and it attempted a
+different Torch/CUDA stack and a broad plugin rebuild. Those attempts were
+stopped before GPU inference. Future Ref2VA runs must reuse the deployed pinned
+function or an explicitly verified equivalent with live schema proof.
+
 ## Fixed source, audio, and model contract
 
 - Source: `tom_holland_576x320_107f.mp4`, 576x320, 24 fps, 107 frames,
