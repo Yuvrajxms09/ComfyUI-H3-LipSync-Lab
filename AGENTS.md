@@ -52,6 +52,11 @@ Modal worker or create a fresh CUDA image to work around a mismatch. Require
 live `/system_stats`, `/queue`, and `/object_info` proof before any explicitly
 authorized future run.
 
+For the planned matrix, the prepared audio and prepared source-video timeline
+must have matching effective durations. Trim overlong audio at the H3 boundary;
+pad short audio only with trailing silence; never time-stretch, loop, or send a
+longer original file through Exact Audio Lock. Record each fitted-audio hash.
+
 Do not start Modal, Colab, Chrome, or another GPU render for current-weight
 score-bias, reference-key competition, energy-gate, routing, residual,
 strength, block, time-scale, sampler, VAE, LoRA, crop, resolution, mask, or

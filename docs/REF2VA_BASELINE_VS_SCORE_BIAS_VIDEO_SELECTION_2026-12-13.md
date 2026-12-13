@@ -59,11 +59,27 @@ total, not ten pairs. No neutral control is part of this matrix.
 
 | Pair | Source | Audio | Audio handling | Output contract |
 |---|---|---|---|---|
-| 1 | Chris Hemsworth portrait | DemoDay15 first-4s WAV | Use the existing exact speech WAV and source contract | 448x864, native source contract |
-| 2 | Titanic Leo | `output (8)_extracted.wav` | Fit the 5.178-s source to the exact prepared H3 timeline; record the fit derivative and hash | 576x576, native source contract |
-| 3 | RDJ Iron Man quote | Despacito WAV | Prepare RDJ to the H3 frame/timeline contract; fit the 10-s audio to that prepared timeline | 960x544 output; half of 1920x1080 rounded to the nearest 32-multiple |
-| 4 | Tom Holland | Rap God MP3 | Use the existing 4.041-s source audio behavior against the 4.458-s Holland contract | 576x320, 107 frames |
-| 5 | Tom Holland | `14s_love2.mp3` | Fit the 14.446-s mono MP3 to the exact 4.458-s H3 timeline; never send the full file through Exact Audio Lock | 576x320, 107 frames |
+| 1 | Chris Hemsworth portrait | DemoDay15 first-4s WAV | Fit the 4.000-s speech file to the source timeline by preserving content and padding only trailing silence | 448x864, native source contract |
+| 2 | Titanic Leo | `output (8)_extracted.wav` | Fit the 5.178-s source to the exact prepared H3 timeline by trimming or trailing-silence padding as required; record the derivative and hash | 576x576, native source contract |
+| 3 | RDJ Iron Man quote | Despacito WAV | Prepare RDJ to the H3 frame/timeline contract, then fit the 10-s audio to that prepared timeline | 960x544 output; half of 1920x1080 rounded to the nearest 32-multiple |
+| 4 | Tom Holland | Rap God MP3 | Fit the 4.041-s source audio to the 4.458-s Holland timeline with trailing silence only | 576x320, 107 frames |
+| 5 | Tom Holland | `14s_love2.mp3` | Trim the 14.446-s mono MP3 to the exact 4.458-s H3 timeline; never send the full file through Exact Audio Lock | 576x320, 107 frames |
+
+## Exact duration rule
+
+Each inference must use matching **effective** durations: the prepared source
+video timeline and the prepared target audio must end at the same H3 timeline.
+The container's nominal duration is not sufficient; use the actual frame count
+and graph contract.
+
+- If audio is longer than the effective video timeline, trim it at the timeline
+  boundary. Do not time-stretch it.
+- If audio is shorter, preserve it unchanged and append trailing digital silence
+  until the effective video timeline ends. Do not loop or invent audio.
+- Save the fitted audio beside the run, record its duration and SHA256, and keep
+  the original source file unchanged.
+- The supplied audio remains the only target soundtrack; source-video embedded
+  audio must not silently replace it.
 
 The existing Hemsworth/DemoDay15 and Titanic/Tom Cruise A/B artifacts remain
 historical evidence. They do not alter the requested count: the requested
