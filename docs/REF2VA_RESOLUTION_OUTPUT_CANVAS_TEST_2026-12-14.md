@@ -137,6 +137,14 @@ phoneme score.
 The RDJ run was target-only because the operator requested the output after
 stopping the Tom Holland attempt; no neutral-control claim is attached to it.
 
+The same workflow was then run on the cleaned Rap God vocal with the RDJ
+source, again at `960x544`. Completed history prompt id:
+`931b2782-50ca-4126-8ff2-a583f6a1cb13`. `ffprobe` confirmed H.264 `960x544`,
+24 fps, 107 frames, 4.458333 seconds. The cleaned vocal was fitted from its
+shorter source by adding trailing silence only to the exact 4.450-second H3
+audio contract. No deeper quality verdict was recorded for this second target
+because the operator requested the output and not another assessment.
+
 ## Fixed source, audio, and model contract
 
 - Source: `tom_holland_576x320_107f.mp4`, 576x320, 24 fps, 107 frames,

@@ -147,6 +147,14 @@ The exact history, output, event sheets, and visual assessment are in
 `docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md` and the dated local
 run directory.
 
+The same workflow also completed on the RDJ source with the cleaned Rap God
+vocal at `960x544`, prompt id
+`931b2782-50ca-4126-8ff2-a583f6a1cb13`. Its MP4 is recorded under
+`runs/ref2va_resolution_rdj_halfres_rapgod_20261214/`. The shorter cleaned
+vocal was fitted to the exact H3 duration with trailing silence only. This is
+an output/provenance record, not a new quality verdict or permission to start
+an audio/resolution matrix.
+
 ## Reopening the branch
 
 Only reopen for a new trained Ref2VA checkpoint, a matching trained audio

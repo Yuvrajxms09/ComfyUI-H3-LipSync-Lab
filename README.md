@@ -57,6 +57,8 @@ The RDJ follow-up completed successfully at `960x544` with native face
 alignment and a resized mask; the operator judged it better than the earlier
 higher-resolution RDJ Despacito output. Its portable graph is
 [`examples/ref2va_rdj_halfres_source_fit_api.json`](examples/ref2va_rdj_halfres_source_fit_api.json).
+The same graph also completed on the cleaned Rap God vocal at `960x544`; the
+dated local run ledger records its exact fitted-audio and Modal provenance.
 
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 
