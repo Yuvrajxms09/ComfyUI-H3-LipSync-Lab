@@ -59,6 +59,13 @@ higher-resolution RDJ Despacito output. Its portable graph is
 [`examples/ref2va_rdj_halfres_source_fit_api.json`](examples/ref2va_rdj_halfres_source_fit_api.json).
 The same graph also completed on the cleaned Rap God vocal at `960x544`; the
 dated local run ledger records its exact fitted-audio and Modal provenance.
+The `960x544` graph uses `ImageScale(crop=disabled)` on the full `1920x1080`
+source before VAE encoding, so it preserves all source content rather than
+cropping. It is not mathematically exact 16:9: `544` is the next 32-aligned
+height above exact half-height `540`, producing only about `0.74%` vertical
+stretch. The full geometry audit and the old `1920x1072` VAE-crop distinction
+are documented in
+[`docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md).
 
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 

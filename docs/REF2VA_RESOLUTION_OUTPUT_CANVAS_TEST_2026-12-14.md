@@ -87,6 +87,76 @@ The production graph does not use the Fun ControlNet path, so this test uses
 the smallest equivalent change in the existing accepted graph: an explicit
 `ImageScale` before the existing VAE/mask nodes.
 
+## Aspect-ratio and crop audit
+
+The completed RDJ workflow preserves the full source frame; it does not crop
+the source video to create the `960x544` output. The committed graph proves
+this in both image branches:
+
+- `resolution_source_frames` is the built-in ComfyUI `ImageScale` with
+  `upscale_method=lanczos`, `width=960`, `height=544`, and `crop=disabled`.
+  Its input is the complete `1920x1080` `GetVideoComponents` frame batch.
+- `resolution_lip_mask_image_scaled` uses the built-in `ImageScale` with
+  `upscale_method=nearest-exact`, `width=960`, `height=544`, and
+  `crop=disabled`. It resizes the native-resolution detector mask; it does not
+  change which source pixels are selected for the video.
+- `trace_source_video_latent` VAE-encodes `resolution_source_frames`, so the
+  sampler receives a genuinely lower-resolution video latent. This is not a
+  high-resolution render that was resized after decoding.
+- `lipforcing_mask` still consumes the native source frames for reliable face
+  alignment. The native `ref_video_0` branch also remains the original source
+  batch for identity/reference conditioning. Neither fact causes a crop of the
+  output branch.
+
+There is one precise caveat: `960x544` is not an exact 16:9 canvas. Exact half
+of `1920x1080` is `960x540`, but `540` is not divisible by 32. The selected
+`544` height is the next 32-aligned height. Therefore the graph maps the full
+`1920x1080` image to `960x544` with a small uniform vertical stretch:
+
+```text
+source aspect       = 1920 / 1080 = 1.7777778
+output aspect       = 960 / 544   = 1.7647059
+height vs exact half = 544 / 540   = 1.0074074  (~0.74% taller)
+```
+
+This is full-content preservation with a negligible grid-constrained aspect
+adjustment, not a smaller crop. The graph does not claim mathematically exact
+aspect preservation. A future graph must choose explicitly between this tiny
+stretch, an explicit letterbox/pad strategy, or an explicit crop; it must not
+silently change that policy.
+
+The local official implementation supports this conclusion. `ComfyUI/nodes.py`
+defines `ImageScale` with `crop` values `disabled` and `center`, and passes the
+chosen value to `comfy.utils.common_upscale`. In
+`ComfyUI/comfy/utils.py:1140-1166`, only `crop == "center"` narrows the input
+tensor before interpolation; every other value leaves the full tensor intact
+and interpolates it directly to `(height, width)`. The executed graph uses
+`disabled`.
+
+The older native-resolution path is a different issue. Its `1920x1080` input
+went into the H3 VAE without an explicit pixel-space resize, and the VAE
+cropped the spatial dimensions to its compression grid, yielding the observed
+`1920x1072` decode. In the new path, `960` and `544` are already valid for the
+H3 spatial grid, so the VAE does not introduce another spatial crop after the
+explicit resize. The old `1920x1072` behavior must not be attributed to the
+new `960x544` workflow.
+
+### Geometry evidence from completed outputs
+
+The source used by the completed RDJ half-resolution run is `1920x1080`, 24
+fps, 107 frames. Both completed half-resolution outputs were verified with
+`ffprobe` as `960x544`, 24 fps, 107 frames, and 4.458333 seconds:
+
+- cleaned Despacito after the 3-second offset:
+  `runs/ref2va_resolution_rdj_halfres_20261214/deployed_existing_function/target.mp4`
+- cleaned Rap God:
+  `runs/ref2va_resolution_rdj_halfres_rapgod_20261214/deployed_existing_function/target.mp4`
+
+The equal frame count and duration confirm that this workflow changes the
+spatial canvas only. The `960x544` result is therefore a real lower-resolution
+H3 render with the whole source image retained, subject only to the documented
+`544`-versus-`540` grid adjustment.
+
 ### First smoke result and correction
 
 The first target smoke used the resized frames as the direct input to

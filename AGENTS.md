@@ -155,6 +155,34 @@ vocal was fitted to the exact H3 duration with trailing silence only. This is
 an output/provenance record, not a new quality verdict or permission to start
 an audio/resolution matrix.
 
+### Resolution/crop invariant — 2026-12-14
+
+The RDJ half-resolution graph preserves the full source frame; it does not
+crop the video. `resolution_source_frames` uses built-in ComfyUI `ImageScale`
+with `crop=disabled`, `lanczos`, and an explicit `960x544` canvas before
+`VAEEncode`. The LipForcing detector still runs on native source frames for
+face-alignment reliability; only its returned mask is resized with
+`nearest-exact` and `crop=disabled`. The native reference-video branch remains
+the original source tensor. These branches are intentionally separate from the
+lower-resolution sampler input.
+
+Do not describe this as exact aspect-ratio preservation. The source is
+`1920x1080` (16:9); exact half would be `960x540`, but `540` is not divisible
+by 32. `960x544` is the next 32-aligned height, so the full frame is uniformly
+stretched vertically by `544/540 = 1.007407` (about `0.74%`). No source pixels
+are removed. This is the accepted full-content, grid-constrained canvas, not a
+crop. The older `1920x1072` output came from feeding `1920x1080` directly into
+the H3 VAE, whose spatial-grid preparation removed 8 vertical pixels; that is
+not what happens after the explicit `ImageScale` in the new workflow.
+
+The local implementation proof is `ComfyUI/nodes.py:1892-1922` plus
+`ComfyUI/comfy/utils.py:1140-1166`: only `crop="center"` narrows the input;
+`crop="disabled"` interpolates the complete input directly to the requested
+width and height. Future resolution changes must state explicitly whether they
+accept grid-constrained stretch, implement letterbox/padding, or intentionally
+crop. Never silently resize or crop the source, and never claim exact aspect
+preservation for `960x544`.
+
 ## Reopening the branch
 
 Only reopen for a new trained Ref2VA checkpoint, a matching trained audio
