@@ -291,4 +291,6 @@ The separate mild color/brightness shift is documented in
 `runs/color_brightness_analysis_20261213/README.md`. It has not been fixed in
 the production baseline. The next color action, if explicitly authorized, is
 metadata-only BT.709 retagging; do not alter the H3 lipsync settings to solve
-it.
+it. A pixel-neutral Hemsworth retag derivative was created locally as
+`hemsworth_baseline_bt709_retagged.mp4`; it is not promoted until it is checked
+in the same player that showed the original mismatch.
