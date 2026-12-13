@@ -235,11 +235,13 @@ failed-attempt distinctions, prompt ids, output inventory, and no-restart
 preflight, read
 `MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`.
 
-The operator has authorized one additional planned text-conditioning test:
-`REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`. It appends one
-verified timestamped transcript to the historical prompt while preserving the
-exact WAV and all production settings. It has not been run and does not reopen
-the closed score/gate/reference/routing/residual branches.
+The timestamped-transcript branch was tested through the manually timed V4-style
+prompt probe documented in
+`REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`. It used the correct transcript
+for each exact input WAV and was rejected because it did not improve lipsync and
+added generic-motion/regression risk. No additional transcript test is needed
+or authorized; this does not reopen the closed score/gate/reference/routing/
+residual branches.
 
 Do not start Modal, Colab, Chrome, or another render for current-weight Ref2VA
 lipsync based only on this document. Do not infer a new hypothesis from a

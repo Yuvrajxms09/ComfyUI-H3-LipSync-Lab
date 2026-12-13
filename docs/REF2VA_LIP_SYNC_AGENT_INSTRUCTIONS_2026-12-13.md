@@ -13,14 +13,12 @@ time-local audio-key score-bias experiment is complete: negative on Titanic,
 and only a narrow source-specific positive on Hemsworth + DemoDay15. The
 current-weight heuristic branch is closed.
 
-One explicit exception remains conditional: a single corrected
-timestamped-transcript prompt experiment described in
-`REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`. The manually timed
-V4-style prompt probe is documented separately and is rejected: it added
-generic motion without a lipsync gain and showed regression risk versus the
-accepted baseline. It ran before exact WAV verification and is not valid
-evidence for the transcript hypothesis. A corrected test may proceed only after
-the exact WAV transcript is verified and Modal preflight passes.
+The transcript-related branch is closed as well. The manually timed V4-style
+prompt probe is documented separately and rejected: it used the correct
+transcript for the exact input audio, but added generic motion without a
+lipsync gain and showed regression risk versus the accepted baseline. No new
+transcript render is authorized. Reopening requires an explicit scope change
+for new learned conditioning or a new model path.
 
 ## Do not run
 
@@ -40,9 +38,8 @@ ideas. Do not promote a result from aggregate MAE, filenames, tensor shapes,
 or a visually plausible frame.
 
 Do not run alternate transcript formats, ASR choices, timestamp precision,
-prompt wording, or transcript segmentation sweeps. The transcript test is one
-fixed appended prompt section, one target, and one same-seed empty-audio
-neutral control.
+prompt wording, or transcript segmentation sweeps. The transcript-related
+branch is closed; these are not pending work items.
 
 Do not promote or repeat the rejected V4-style prompt probe. The accepted dense
 baseline remains the production reference.

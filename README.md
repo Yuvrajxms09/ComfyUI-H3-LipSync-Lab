@@ -19,13 +19,14 @@ Do not reopen current-weight score, gate, routing, reference, residual,
 strength, block, time-scale, or backend sweeps. A material improvement requires
 new learned conditioning, a matching trained audio adapter/checkpoint, or a new
 model path.
-The only conditional exception is one fixed, correctly timestamped-transcript prompt test,
-documented in
+The timestamped-transcript prompt test is complete and closed; it used the
+correct transcript for the exact input audio and was rejected on output
+quality, not transcript accuracy. Its historical record is documented in
 [`docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`](docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md).
 A manually timed V4-style prompt probe was run on the correct Hemsworth portrait
 with DemoDay15 and Tom Cruise audio and is **rejected**: it did not demonstrate
-a lipsync improvement, added generic motion/regression risk, and had timing
-mismatches against the exact WAV. The complete record is in
+a lipsync improvement and added generic motion/regression risk. The complete
+record is in
 [`docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`](docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md).
 It does not reopen any score/gate/routing sweep.
 

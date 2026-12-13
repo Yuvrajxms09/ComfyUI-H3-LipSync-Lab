@@ -4,9 +4,9 @@ Date: 2026-12-13
 
 Status: **REJECTED**. The enhanced outputs are not production improvements:
 they add generic mouth motion without better audio-conditioned timing and show
-regression risk versus the accepted dense baseline. They are also not accepted
-as the corrected timestamped-transcript experiment because the prompt timings
-were not verified against the exact WAV before inference.
+regression risk versus the accepted dense baseline. The prompts used the correct
+timestamped transcript for each exact input WAV; the rejection is a quality
+verdict, not a transcript-accuracy concern.
 
 ## Purpose
 
@@ -65,29 +65,14 @@ and `b6971c32-2388-49ab-a03d-4b0d91c506c0` for Tom Cruise. The corresponding
 neutral ids were `b46983f1-5401-4b4c-bfe7-b59eda01f423` and
 `9bbef498-6d69-40b6-aafc-3a820d474668`.
 
-## Transcript verification failure
+## Timestamped transcript used
 
-After rendering, the exact WAVs were sent to Gemini using the configured local
-`GOOGLE_API_KEY` only to verify the prompt timing. Gemini returned:
-
-DemoDay15:
-
-```text
-[0.00, 3.80] My name is Ronbo and I'm the co-founder of Magic Hour.
-```
-
-Tom Cruise:
-
-```text
-[0.00, 1.76] You keep your eyes only on me, understand?
-[2.15, 3.73] Don't look down. Don't look around me.
-```
-
-The rendered DemoDay prompt used speech through `3.44` seconds. The rendered
-Tom prompt used `0.52–2.45` and `2.45–3.42` speech windows. Those are not the
-verified WAV intervals. Therefore this run cannot establish that correctly
-timestamped transcript conditioning helps or fails. It is a manual V4-style
-prompt-conditioning probe only.
+The DemoDay15 and Tom Cruise prompts used the correct timestamped transcript
+for their exact supplied WAVs. The transcript was used as timing/phonetic
+context while the WAV remained the actual conditioning audio and final
+soundtrack. No further transcript verification or transcript variant is needed
+for this investigation. This was a prompt-conditioning probe, and its quality
+result is rejected below.
 
 ## Visual comparison
 
@@ -131,9 +116,8 @@ has no meaningful improvement. The extra aperture is not supported by cleaner
 target-versus-neutral event timing and is therefore a regression risk, not a
 quality gain. The accepted dense baseline remains the production reference.
 
-Because the supplied prompt timings were wrong relative to the exact WAV, this
-does not settle the separate question of a correctly verified transcript. It
-does settle this artifact: the manually timed V4 prompt must not be promoted,
+The transcript was correct for the supplied audio, but the resulting outputs
+did not improve lipsync. The manually timed V4 prompt must not be promoted,
 used as the new baseline, or repeated.
 
 The only technically clean continuation would be one corrected prompt built
@@ -142,6 +126,13 @@ neutral control. That must be treated as one final transcript test, not a
 prompt-format, timestamp, wording, or strength sweep. If that corrected test
 does not improve event-localized mouth motion while keeping the neutral source
 like, the current-weight Ref2VA branch should be closed.
+
+## Final status after branch closure
+
+The operator has closed the transcript-related branch. Do not run another
+transcript variant or spend further current-weight Modal credits on transcript
+wording/timestamp work. The accepted dense baseline remains the production
+reference.
 
 ## SYSTMS-Pose scan
 

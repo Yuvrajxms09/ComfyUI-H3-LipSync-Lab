@@ -22,6 +22,27 @@ copy paths, SHA256 hashes, duration, resolution, frame rate, sample rate, and
 channels. The catalog copies were verified byte-for-byte against the original
 workspace assets.
 
+The remote repository stores this inventory and provenance, not the large
+video/audio binaries. The canonical workspace copies and hashes are:
+
+### Video inputs
+
+| Label | Workspace catalog copy | Geometry / duration | SHA256 |
+|---|---|---|---|
+| RDJ Iron Man quote | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/videos/rdj_iron_man_quote_5p68s_1080p.mp4` | 1920x1080, 29.97 fps, 5.679 s, embedded AAC stereo | `a53407eb9d617ceeba272a0a789eb52ad3ec8be558ab6156c853305da9e83a24` |
+| Hemsworth portrait | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/videos/hemsworth_448x864_107f.mp4` | 448x864, 24 fps, 107 frames, 4.458 s, silent | `821c5b4dd7165bf55333545a24d3391d2394cacd5615aebea14cde183b2f5a3b` |
+| Titanic Leo | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/videos/titanic_leo_576x576_107f.mp4` | 576x576, 24 fps, 4.500 s, embedded AAC | `26341246f805edbd1d73dbcdfb6f3e0e101c21fdb91cbd9d7eac0347697b9455` |
+| Tom Holland | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/videos/tom_holland_576x320_107f.mp4` | 576x320, 24 fps, 107 frames, 4.458 s, silent | `63494db70d2b691e88f4be1b454501a5d28f5f8a503f5a385fa494beb8b4ba74` |
+
+### Singing/rap audio inputs
+
+| Label | Workspace catalog copy | Format / duration | SHA256 |
+|---|---|---|---|
+| Despacito | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/audios/dspacito.wav` | PCM16 stereo, 44.1 kHz, 10.000 s | `e34faa99a15002d3b9744c16168834fad87e65d9b23dd0bd1fc90cf179feff10` |
+| Extracted output 8 | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/audios/output_8_extracted.wav` | PCM16 stereo, 44.1 kHz, 5.178 s | `b5261dad65ec17fb65593d9d4a0753550bd6bd43867ebc043ab8f50542670c58` |
+| Rap God | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/audios/rap_goddd.mp3` | MP3 stereo, 48 kHz, 4.041 s | `c82ea3bd7bb5a58e9db8e2c87bfff908c33befa9c86aff89b658131c8b9f07fc` |
+| Umbrella excerpt | `runs/ref2va_singing_audio_source_catalog_20261213/inputs/audios/umbrella_00m20_00m25.wav` | PCM16 stereo, 48 kHz, 5.000 s | `6e2d8b37120e5e87a5dd6a3f20e6c990ed3dfbcf95337e308bf66364bfd90979` |
+
 ## RDJ source
 
 The preferred RDJ candidate is:
@@ -42,14 +63,32 @@ syllables, consonant timing, instrumental gaps, mouth aperture, jaw motion,
 teeth/tongue, beard or cheek preservation, and dark-mouth texture separately.
 Large rhythmic mouth openings alone are not evidence of better lipsync.
 
-The first authorized singing test should use one fixed source and one fixed
-audio, the accepted dense Ref2VA settings, and the existing exact-audio
-event-sheet protocol. For routine target generation, use target only; add a
-same-seed neutral control only when making a causal/engineering claim or when
-explicitly requested. Do not launch a full source/audio matrix or
-strength/prompt sweep merely because these assets are catalogued. Keep every
-singing/rap verdict separate from the ordinary-speech baseline and from the
-rejected V4 prompt probe.
+The first characterization set is complete: one fixed Tom Holland source was
+run with each of the four audios under the accepted dense Ref2VA settings and
+the existing exact-audio event-sheet protocol. For routine target generation,
+use target only; add a same-seed neutral control only when making a
+causal/engineering claim or when explicitly requested. Do not launch a full
+source/audio matrix or strength/prompt sweep merely because these assets are
+catalogued. Keep every singing/rap verdict separate from the ordinary-speech
+baseline and from the rejected V4 prompt probe.
+
+## Canonical historical speech-audio pool
+
+These are the already-used regression and acceptance audio assets. They are
+distinct from the four new singing/rap files and must not be mixed into a
+singing-case verdict.
+
+| Label | Workspace input | Format / duration | SHA256 |
+|---|---|---|---|
+| DemoDay15 | `runs/cloud_h3_hemsworth_high_quality_audio_batch_20261211/inputs/demoday15_first4s_32k_mono.wav` | PCM16 mono, 32 kHz, 4.000 s | `3803118cde9c77ef16277729e3b98b05eb55144cc8d641fbd05bd6c43de473a0` |
+| Chris Evans | `runs/cloud_h3_hemsworth_high_quality_audio_batch_20261211/inputs/chris_evans_first4s_32k_mono.wav` | PCM16 mono, 32 kHz, 4.000 s | `2dd99c69f6a6462004bf6a804141f69206d5a6787093ac2fbb208f3333f1028d` |
+| Tom Cruise | `runs/cloud_h3_hemsworth_high_quality_audio_batch_20261211/inputs/tom_cruise_first4s_32k_mono.wav` | PCM16 mono, 32 kHz, 4.000 s | `2c1f1ac9a31f4d723b50bf97741543466a5830bbb1ff979f935ea7f6d2f50580` |
+| Emily Rap God H3-fit | `runs/cloud_h3_hemsworth_halfres_emily_rap_20261211/inputs/emily_rap_god_4s_32k_mono_h3fit.wav` | PCM16 mono, 32 kHz, 4.450 s | `5acfa19024153b62e7567981e94fbd745b66ae050eb1bb1f33f98bf0f0f66a90` |
+
+The same DemoDay15, Chris Evans, and Tom Cruise bytes also appear under the
+Titanic 4-second input package with different filenames. They are duplicate
+content, not new audio performances; verify hashes before treating a file as a
+new case.
 
 ## Completed Tom Holland baseline set
 

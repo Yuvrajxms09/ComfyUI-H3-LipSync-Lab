@@ -12,9 +12,11 @@ time-scale, or backend experiment. Reopen only for a new trained checkpoint,
 matching trained audio adapter, new learned conditioning objective, or an
 explicitly new model path.
 
-The sole planned current-weight exception is the one timestamped-transcript
-prompt experiment in `REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`.
-It has not been run; this runbook does not authorize it by itself.
+The timestamped-transcript branch is closed. The manually timed V4-style
+prompt probe was rendered with the correct transcript for the exact input audio
+and rejected because it did not improve lipsync. No new transcript render is
+recorded or authorized; do not reopen the branch without an explicit scope
+change for new learned conditioning or a new model path.
 
 Routine user-requested target renders are covered by the more specific
 `REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`. They should use the

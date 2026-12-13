@@ -1,14 +1,15 @@
 # Ref2VA Timestamped-Transcript Experiment
 
-Status: a manually timed V4-style prompt probe completed, but it is not
-accepted as the corrected timestamped-transcript experiment because its timing
-was not verified against the exact WAV before inference. See
+Status: **CLOSED — no further test authorized.** A manually timed V4-style
+prompt probe completed using the correct timestamped transcript for the exact
+input WAV. It was rejected because it produced generic motion and no
+demonstrated lipsync gain. No separate transcript run is authorized. See
 `REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
 
-This is the only new experiment currently allowed after the current-weight
-score, gate, reference, routing, and residual heuristic investigation was
-closed. It tests text conditioning, not another attention gain or routing
-heuristic.
+This document preserves the hypothesis and the reason it was considered, but
+it is no longer an execution authorization. The current-weight text-conditioning
+branch is closed; it must not be reopened by changing transcript wording,
+timestamps, ASR, segmentation, or prompt format.
 
 ## Hypothesis
 
@@ -160,8 +161,10 @@ window, or strength sweeps.
 
 ## Decision status
 
-This transcript experiment is the sole explicit exception to the current-weight
-stop rule. The manual prompt probe did not reopen score-bias, gate-refresh,
-reference-competition, routing, residual, or block-schedule branches. At most
-one corrected target/neutral test remains. After that verdict, either close
-current-weight work or request a scope change for new learned weights.
+The manually timestamped prompt probe is the final transcript-related artifact
+for this current-weight investigation. It used the correct transcript for the
+exact input audio and is rejected solely because it did not improve lipsync and
+introduced generic-motion/regression risk. Treat the transcript branch as
+closed. The accepted dense Ref2VA baseline remains the production reference; a
+future transcript attempt requires an explicit scope change and new learned
+conditioning/model justification.

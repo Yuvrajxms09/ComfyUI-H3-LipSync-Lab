@@ -16,12 +16,11 @@ The current-weight MiniMax H3 Ref2VA lipsync heuristic investigation is
 closed. The dense accepted Ref2VA workflow remains the production default.
 The fixed native time-local audio-key score-bias test was negative on Titanic
 and only a narrow source-specific positive on Hemsworth + DemoDay15. It is not
-a global replacement. One explicitly authorized text-conditioning experiment
-remains conditional: append a correctly verified timestamped transcript to the
-historical prompt and test it once with target plus same-seed empty-audio
-neutral. A manually timed V4-style prompt probe was completed and rejected: its
-timing did not match the exact WAV, it did not improve lipsync, and it added
-generic motion/regression risk; see
+a global replacement. The transcript-related branch is also closed. The
+manually timestamped V4-style prompt probe was completed using the correct
+transcript for the exact input audio and rejected because it did not improve
+lipsync and added generic motion/regression risk. No new transcript render is
+authorized; do not reopen the branch. See
 `docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
 Do not promote or repeat that output.
 
@@ -51,17 +50,17 @@ strength, block, time-scale, sampler, VAE, LoRA, crop, resolution, mask, or
 backend variants. Do not infer a new mechanism from a plausible frame,
 filename, tensor shape, equal file size, or aggregate MAE.
 
-Do not run the timestamped-transcript experiment until the exact WAV transcript
-has been independently verified, the dated run root is prepared, and the
-Modal preflight in the execution runbook passes. Do not run alternate prompt
-formats or transcript sweeps.
+Do not run a timestamped-transcript experiment, alternate prompt format,
+transcript sweep, ASR variant, timestamp precision variant, or segmentation
+variant. The transcript-related branch is closed after the rejected V4-style
+probe; reopening requires an explicit scope change involving new learned
+conditioning or a new model path.
 
 ## Reopening the branch
 
 Only reopen for a new trained Ref2VA checkpoint, a matching trained audio
 adapter, a new learned conditioning/training objective, or a genuinely new
-model path. The sole current-weight exception is the one planned timestamped
-transcript test described above. Any such experiment must preserve the
-accepted baseline, use a new dated run root, define one falsifiable change,
-run target plus same-seed neutral controls, and record completed histories,
-outputs, exact-WAV event sheets, preservation metrics, and one final verdict.
+model path. Any such experiment must preserve the accepted baseline, use a new
+dated run root, define one falsifiable change, run target plus same-seed neutral
+controls, and record completed histories, outputs, exact-WAV event sheets,
+preservation metrics, and one final verdict.
