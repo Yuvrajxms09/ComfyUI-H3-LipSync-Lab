@@ -244,8 +244,13 @@ or authorized; this does not reopen the closed score/gate/reference/routing/
 residual branches.
 
 Do not start Modal, Colab, Chrome, or another render for current-weight Ref2VA
-lipsync based only on this document. Do not infer a new hypothesis from a
-plausible frame or aggregate MAE. The current-weight branch is closed.
+lipsync based only on this document. The operator has authorized one fixed
+cross-video baseline-vs-score-bias selection test, documented in
+`REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`; it is not a
+permission for score-scale, time-window, routing, gate, reference, transcript,
+or other heuristic sweeps. Do not infer a new hypothesis from a plausible frame
+or aggregate MAE. After that selection test, the current-weight branch is
+closed again.
 
 Reopen only if the scope changes to one of the following:
 

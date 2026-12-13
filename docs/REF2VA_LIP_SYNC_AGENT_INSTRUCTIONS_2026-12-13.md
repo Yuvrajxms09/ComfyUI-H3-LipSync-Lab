@@ -8,10 +8,13 @@ Torch/CUDA versions, schema preflight, and no-restart rule.
 
 ## Current status
 
-The accepted dense Ref2VA path is the production default. The native
+The accepted dense Ref2VA path is the production default. One operator-requested
+cross-video baseline-vs-score-bias selection test remains; its exact fixed
+contract and winner rule are in
+`REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`. The native
 time-local audio-key score-bias experiment is complete: negative on Titanic,
 and only a narrow source-specific positive on Hemsworth + DemoDay15. The
-current-weight heuristic branch is closed.
+current-weight heuristic branch remains closed outside that comparison.
 
 The transcript-related branch is closed as well. The manually timed V4-style
 prompt probe is documented separately and rejected: it used the correct
@@ -22,7 +25,7 @@ for new learned conditioning or a new model path.
 
 ## Do not run
 
-Without an explicit scope change, do not run:
+Outside the one fixed cross-video comparison, do not run:
 
 - score-bias amplitude, time-scale, or window sweeps;
 - reference-key competition controls;
@@ -53,7 +56,9 @@ model path. A reopened test must:
 1. create a new dated run root;
 2. preserve the accepted dense baseline;
 3. use one falsifiable tensor-level change;
-4. run target plus same-seed neutral controls;
+4. for the authorized cross-video selection test, run matched baseline and
+   score-bias target arms; add neutral only for an ambiguous case or explicit
+   causal-control request;
 5. require completed histories, downloaded outputs, exact-WAV event sheets,
    normal-speed review, and upper-face/background preservation;
 6. record one verdict and one next action only.
@@ -70,7 +75,6 @@ candidate and should not be run by default. Use the target-only Modal switch
 `REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`.
 
 Require `H3_SCORE_BIAS_ARMS=target,neutral` only for a behavior-changing code
-test, a causal/audio-specific engineering claim, or an explicit operator
-request. This exception does not reopen the rejected score-bias branch; it
-only determines whether a diagnostic control is needed for the authorized
-experiment.
+test, an ambiguous case in the authorized selection comparison, or an explicit
+operator request. This exception does not authorize another score-bias
+variant; it only determines whether a diagnostic control is needed.

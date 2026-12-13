@@ -2,7 +2,9 @@
 
 ## Ref2VA lipsync investigation status
 
-The current-weight Ref2VA lipsync investigation is closed. The complete
+The current-weight Ref2VA lipsync investigation is closed except for one
+operator-requested fixed baseline-vs-score-bias comparison across additional
+existing source videos. The complete
 hypothesis ledger, native tensor-path findings, Modal provenance, Titanic and
 Hemsworth score-bias results, final comparison media, and future-agent stop
 rule are documented in
@@ -16,7 +18,10 @@ The dense accepted Ref2VA workflow remains the production default. The fixed
 native score-bias test was negative on Titanic and only a narrow,
 source-specific positive on the correct Hemsworth portrait + DemoDay15 case.
 Do not reopen current-weight score, gate, routing, reference, residual,
-strength, block, time-scale, or backend sweeps. A material improvement requires
+strength, block, time-scale, or backend sweeps outside that one comparison. The
+comparison contract is in
+[`docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`](docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md).
+A material improvement requires
 new learned conditioning, a matching trained audio adapter/checkpoint, or a new
 model path.
 The timestamped-transcript prompt test is complete and closed; it used the

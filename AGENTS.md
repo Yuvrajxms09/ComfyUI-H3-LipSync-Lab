@@ -9,11 +9,17 @@ Read these before changing the H3 lipsync node or proposing a render:
 5. `docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`
 6. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
 7. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
+8. `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`
 
 ## Current decision
 
-The current-weight MiniMax H3 Ref2VA lipsync heuristic investigation is
-closed. The dense accepted Ref2VA workflow remains the production default.
+The current-weight MiniMax H3 Ref2VA lipsync heuristic investigation is closed
+except for one operator-requested cross-video selection test documented in
+`docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`. That test
+compares the accepted baseline with the already-defined fixed score-bias arm on
+additional existing videos; it is not permission for parameter sweeps or new
+heuristics. The dense accepted Ref2VA workflow remains the production default
+until that comparison produces a stronger, repeatable winner.
 The fixed native time-local audio-key score-bias test was negative on Titanic
 and only a narrow source-specific positive on Hemsworth + DemoDay15. It is not
 a global replacement. The transcript-related branch is also closed. The
@@ -47,8 +53,9 @@ authorized future run.
 Do not start Modal, Colab, Chrome, or another GPU render for current-weight
 score-bias, reference-key competition, energy-gate, routing, residual,
 strength, block, time-scale, sampler, VAE, LoRA, crop, resolution, mask, or
-backend variants. Do not infer a new mechanism from a plausible frame,
-filename, tensor shape, equal file size, or aggregate MAE.
+backend variants outside the single fixed cross-video baseline-vs-score-bias
+selection test. Do not infer a new mechanism from a plausible frame, filename,
+tensor shape, equal file size, or aggregate MAE.
 
 Do not run a timestamped-transcript experiment, alternate prompt format,
 transcript sweep, ASR variant, timestamp precision variant, or segmentation
