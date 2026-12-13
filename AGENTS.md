@@ -24,7 +24,9 @@ event-localized lipsync improvement and is rejected as a production
 replacement. Keep the dense accepted Ref2VA workflow as the production
 default. The RDJ native 960x544 pair timed out during step 4/25 before output;
 do not substitute a lower-resolution render or treat that case as a quality
-result.
+result. The separate mild color/brightness shift remains unfixed and is not a
+lipsync decision; see `runs/color_brightness_analysis_20261213/README.md` and
+the final Modal runbook before changing display metadata.
 The completed cross-video selection did not reproduce a score-bias improvement:
 Hemsworth was effectively tied, Titanic was effectively tied, and the two Tom
 Holland singing/rap cases favored the baseline because score-bias changes were

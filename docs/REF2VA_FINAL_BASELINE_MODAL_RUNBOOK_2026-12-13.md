@@ -286,3 +286,9 @@ window, block, strength, routing, reference-competition, VAE, LoRA, backend,
 resolution, or transcript experiments without a new trained checkpoint,
 matching trained audio adapter, learned conditioning objective, or explicitly
 new model path.
+
+The separate mild color/brightness shift is documented in
+`runs/color_brightness_analysis_20261213/README.md`. It has not been fixed in
+the production baseline. The next color action, if explicitly authorized, is
+metadata-only BT.709 retagging; do not alter the H3 lipsync settings to solve
+it.
