@@ -13,11 +13,13 @@ time-local audio-key score-bias experiment is complete: negative on Titanic,
 and only a narrow source-specific positive on Hemsworth + DemoDay15. The
 current-weight heuristic branch is closed.
 
-One explicit exception is planned: a single timestamped-transcript prompt
-experiment described in
-`REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`. It has not been run.
-It may proceed only after the exact WAV transcript is verified and Modal
-preflight passes.
+One explicit exception remains conditional: a single corrected
+timestamped-transcript prompt experiment described in
+`REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`. The manually timed
+V4-style prompt probe is documented separately; it ran before exact WAV
+verification and is not valid evidence for the transcript hypothesis. A
+corrected test may proceed only after the exact WAV transcript is verified and
+Modal preflight passes.
 
 ## Do not run
 

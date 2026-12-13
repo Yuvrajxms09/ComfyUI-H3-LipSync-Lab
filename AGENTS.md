@@ -15,9 +15,11 @@ closed. The dense accepted Ref2VA workflow remains the production default.
 The fixed native time-local audio-key score-bias test was negative on Titanic
 and only a narrow source-specific positive on Hemsworth + DemoDay15. It is not
 a global replacement. One explicitly authorized text-conditioning experiment
-remains planned: append a verified timestamped transcript to the historical
-prompt and test it once with target plus same-seed empty-audio neutral. It has
-not been run; the transcript experiment document is the only authority for it.
+remains conditional: append a correctly verified timestamped transcript to the
+historical prompt and test it once with target plus same-seed empty-audio
+neutral. A manually timed V4-style prompt probe was completed, but its timing
+did not match the exact WAV and it did not improve lipsync; see
+`docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
 
 The validated Modal contract is fixed at Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python

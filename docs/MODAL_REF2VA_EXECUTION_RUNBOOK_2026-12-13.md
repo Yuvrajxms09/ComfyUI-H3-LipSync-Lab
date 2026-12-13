@@ -158,6 +158,30 @@ runtime before re-establishing the validated contract.
 
 ## Output inventory
 
+### V4-style prompt probe (2026-12-13)
+
+The existing score-bias runner was reused with the validated Modal image and
+Volume, but the behavior-changing implementation was replaced by the local
+identity implementation `score_bias_identity.py`. Both run manifests record
+`score_bias_enabled: false`, `bias: 0.0`, and `time_scale: 0.0`; no score bias
+was applied. These are prompt-conditioning probe runs, not score-bias runs.
+
+- DemoDay15 app: `ap-30yKJNrFI6s8RCWvxOO3g9`;
+- Tom Cruise app: `ap-eAxNnWSeA4phxw7S6BpjPw`;
+- DemoDay15 run root:
+  `runs/ref2va_v4_prompt_baseline_hemsworth_20261213_demoday15/`;
+- Tom Cruise run root:
+  `runs/ref2va_v4_prompt_baseline_hemsworth_20261213_tom_cruise/`;
+- each run completed target and same-seed neutral histories and downloaded both
+  MP4s;
+- labeled side-by-side media are stored as
+  `baseline_vs_baseline_enhanced.mp4` in each run root.
+
+The prompts were manually timed before rendering and were later found not to
+match Gemini verification of the exact WAVs. Do not cite these runs as a valid
+correctly timestamped-transcript result. The visual/protocol verdict is in
+`REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
+
 Parent-workspace run record:
 
 ```text

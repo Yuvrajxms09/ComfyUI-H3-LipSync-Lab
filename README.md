@@ -19,10 +19,15 @@ Do not reopen current-weight score, gate, routing, reference, residual,
 strength, block, time-scale, or backend sweeps. A material improvement requires
 new learned conditioning, a matching trained audio adapter/checkpoint, or a new
 model path.
-The only planned exception is one fixed, timestamped-transcript prompt test,
+The only conditional exception is one fixed, correctly timestamped-transcript prompt test,
 documented in
 [`docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`](docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md).
-It has not been run and does not reopen any score/gate/routing sweep.
+A manually timed V4-style prompt probe was run on the correct Hemsworth portrait
+with DemoDay15 and Tom Cruise audio. It did not demonstrate a lipsync
+improvement and had timing mismatches against the exact WAV; the complete
+record is in
+[`docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`](docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md).
+It does not reopen any score/gate/routing sweep.
 
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 

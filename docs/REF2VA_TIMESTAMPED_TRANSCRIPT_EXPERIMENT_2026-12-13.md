@@ -1,6 +1,9 @@
 # Ref2VA Timestamped-Transcript Experiment
 
-Status: planned and explicitly authorized for one controlled test; not yet run.
+Status: a manually timed V4-style prompt probe completed, but it is not
+accepted as the corrected timestamped-transcript experiment because its timing
+was not verified against the exact WAV before inference. See
+`REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
 
 This is the only new experiment currently allowed after the current-weight
 score, gate, reference, routing, and residual heuristic investigation was
@@ -55,7 +58,7 @@ take. Before GPU execution:
 6. Save the transcript, source WAV hash, and generation/verification method in
    the dated run directory before queuing anything.
 
-The first test is the correct Hemsworth portrait + DemoDay15 contract because
+The first valid test remains the correct Hemsworth portrait + DemoDay15 contract because
 it has a verified accepted baseline and a completed direct comparison:
 
 - source: `hemsworth_448x864_107f.mp4`, 448x864, 24 fps, 107 frames;
@@ -157,8 +160,8 @@ window, or strength sweeps.
 
 ## Decision status
 
-This planned transcript experiment is the sole explicit exception to the
-current-weight stop rule. It does not reopen score-bias, gate-refresh,
-reference-competition, routing, residual, or block-schedule branches. It has
-not been rendered or tested. After the one target/neutral verdict, either
-close current-weight work or request a scope change for new learned weights.
+This transcript experiment is the sole explicit exception to the current-weight
+stop rule. The manual prompt probe did not reopen score-bias, gate-refresh,
+reference-competition, routing, residual, or block-schedule branches. At most
+one corrected target/neutral test remains. After that verdict, either close
+current-weight work or request a scope change for new learned weights.
