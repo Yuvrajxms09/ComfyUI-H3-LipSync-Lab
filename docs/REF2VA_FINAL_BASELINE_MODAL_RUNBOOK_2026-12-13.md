@@ -287,10 +287,7 @@ resolution, or transcript experiments without a new trained checkpoint,
 matching trained audio adapter, learned conditioning objective, or explicitly
 new model path.
 
-The separate mild color/brightness shift is documented in
-`runs/color_brightness_analysis_20261213/README.md`. It has not been fixed in
-the production baseline. The next color action, if explicitly authorized, is
-metadata-only BT.709 retagging; do not alter the H3 lipsync settings to solve
-it. A pixel-neutral Hemsworth retag derivative was created locally as
-`hemsworth_baseline_bt709_retagged.mp4`; it is not promoted until it is checked
-in the same player that showed the original mismatch.
+The separate mild color/brightness shift is a historical observation and is
+explicitly out of scope for current lipsync work. Do not spend Modal credits
+on BT.709 retagging, luma calibration, VAE changes, or player/display
+debugging unless the operator explicitly reopens color as a separate task.

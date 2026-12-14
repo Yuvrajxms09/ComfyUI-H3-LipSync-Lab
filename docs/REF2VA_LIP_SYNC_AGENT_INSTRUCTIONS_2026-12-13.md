@@ -66,6 +66,19 @@ model path. A reopened test must:
 The existing Hemsworth score-bias output may be retained as a case-specific
 experimental alternative, but it is not the production default.
 
+## 2026-12-14 cross-chat lock
+
+For the exact Modal image/dependency contract, known failure modes, RDJ
+provenance, and the final stop rule, read
+`REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`. Reuse the code-defined Modal
+`image` and existing runner; do not use a generic/latest image, a new CUDA
+profile, a second ComfyUI install, or an invented restart path.
+
+Color correction is explicitly out of scope for current lipsync work. The
+historical mild brightness/transfer shift is not a pending action and must not
+consume Modal credits. Do not reopen it unless the operator explicitly asks
+for a separate color task.
+
 ## Routine target-only output policy
 
 For ordinary user-requested renders and singing/rap characterization outputs,

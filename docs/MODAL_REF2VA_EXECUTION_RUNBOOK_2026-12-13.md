@@ -184,10 +184,11 @@ was applied. These are prompt-conditioning probe runs, not score-bias runs.
 - labeled side-by-side media are stored as
   `baseline_vs_baseline_enhanced.mp4` in each run root.
 
-The prompts were manually timed before rendering and were later found not to
-match Gemini verification of the exact WAVs. Do not cite these runs as a valid
-correctly timestamped-transcript result. The visual/protocol verdict is in
-`REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
+The prompts used the correct timestamped transcript for the exact input WAVs.
+The branch was rejected because the V4-style prompt did not improve lipsync
+and introduced generic-motion/regression risk; it was not rejected for a
+transcript timing error. Do not reopen this prompt branch. The visual/protocol
+verdict is in `REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
 
 Parent-workspace run record:
 

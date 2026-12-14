@@ -11,6 +11,7 @@ Read these before changing the H3 lipsync node or proposing a render:
 7. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
 8. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
 9. `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`
+10. `docs/REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`
 
 ## Current decision
 
@@ -22,11 +23,13 @@ baseline with the already-defined fixed score-bias arm; it was not a sweep or a
 new heuristic search. The score-bias arm did not produce a repeatable
 event-localized lipsync improvement and is rejected as a production
 replacement. Keep the dense accepted Ref2VA workflow as the production
-default. The RDJ native 960x544 pair timed out during step 4/25 before output;
-do not substitute a lower-resolution render or treat that case as a quality
-result. The separate mild color/brightness shift remains unfixed and is not a
-lipsync decision; see `runs/color_brightness_analysis_20261213/README.md` and
-the final Modal runbook before changing display metadata.
+default. The older RDJ native 960x544 selection attempt timed out before
+output; the later documented source-fit 960x544 workflow completed and is the
+only valid lower-resolution result. The separate mild color/brightness shift
+is historical and explicitly out of scope for current lipsync work. Do not
+spend Modal or engineering time on color correction, retagging, luma
+calibration, VAE display changes, or player metadata unless the operator
+explicitly reopens that task.
 The completed cross-video selection did not reproduce a score-bias improvement:
 Hemsworth was effectively tied, Titanic was effectively tied, and the two Tom
 Holland singing/rap cases favored the baseline because score-bias changes were
@@ -193,3 +196,24 @@ target arms, and record completed histories, outputs, exact-WAV event sheets,
 preservation metrics, and one final verdict. The current five-pair selection
 matrix uses baseline plus score-bias targets only; it does not include neutral
 controls.
+
+## Fresh-chat continuation lock — 2026-12-14
+
+Read `docs/REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md` before touching a runner.
+It is the authoritative continuation record for the exact validated Modal
+image/dependency contract, previous execution mistakes, RDJ provenance, and
+the current stop decision.
+
+The timestamped transcript was correct for the exact input audio. Its V4-style
+prompt branch was rejected because it did not improve lipsync and introduced
+generic-motion/regression risk, not because the transcript was inaccurate.
+Do not reopen that branch.
+
+Use only the code-defined `image` in `modal-comfyui/comfyui.py` through the
+existing `h3_score_bias_check.py` transport: Volume
+`hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
+`3.12.10`, Torch `2.10.0+cu130`, and `COMFY_PROFILES=h3`. Do not use a generic
+latest image, another CUDA/GPU profile, a second ComfyUI install, or an
+invented restart path. The current-weight heuristic search is closed; a new
+trained checkpoint, matching adapter, or learned conditioning path is needed
+for a new research branch.
