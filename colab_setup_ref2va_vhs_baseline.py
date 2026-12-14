@@ -88,7 +88,7 @@ managed_nodes = (
     (
         "https://github.com/Yuvrajxms09/ComfyUI-H3-LipSync-Lab.git",
         LAB,
-        "c95a9cdcb5851f57aced24ad00748899ad191b6c",
+        "80d7886c7a75838af59340c4a2edd0246feb0300",
     ),
     (
         "https://github.com/Yuvrajxms09/ComfyUI-LipForcingMask.git",
