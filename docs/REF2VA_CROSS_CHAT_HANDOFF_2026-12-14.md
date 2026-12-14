@@ -275,9 +275,10 @@ The completed direct-VHS outputs are:
 Tom `288x160` failed before denoising at LipForcing face detection; it is not
 a quality result. The direct-VHS crop audit found 4 source pixels per side for
 Tom and 7 per side for RDJ, with no top/bottom crop. Direct VHS is the
-preferred operational lower-resolution workflow because all H3 image branches
-receive one target-canvas image, but it is not a proven lipsync improvement.
-Read `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md` and
+canonical operational loader for new target-canvas graphs because all H3 image
+branches receive one target-canvas image, but it is not a proven lipsync
+improvement. Read `docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`,
+`docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`, and
 `docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md` for
 the full distinction and the unresolved high-resolution issue.
 

@@ -7,10 +7,10 @@ production, what is rejected, and what must not be repeated.
 ## One-sentence status
 
 The accepted dense native MiniMax H3 Ref2VA workflow is the production default;
-the current-weight lipsync heuristic search is closed; direct `VHS_LoadVideo`
-is the preferred operational path only when a lower-resolution H3 canvas is
-explicitly wanted; and the native high-resolution quality problem has no
-proven single-code fix.
+the current-weight lipsync heuristic search is closed; direct
+`VHS_LoadVideo` is the canonical operational loader for new target-canvas
+graphs; and the native high-resolution quality problem has no proven
+single-code fix.
 
 ## Read in this order
 
@@ -97,12 +97,13 @@ Two lower-resolution paths were tested and must be kept distinct:
    branch. It preserves all source pixels but makes `1920x1080 → 960x544`
    approximately `0.74%` taller than exact half because `540` is not a 32-grid
    height.
-2. **Preferred direct VHS path:** normal `VHS_LoadVideo` emits `IMAGE` and the
+2. **Canonical direct VHS path:** normal `VHS_LoadVideo` emits `IMAGE` and the
    same target-resolution image feeds Ref2VA reference video, LipForcing, and
    source VAE. It is operationally cleaner because those image branches share
-   one canvas. Normal VHS center-fits, so measured crop is 4 source pixels per
-   side for Tom `576x320 → 1248x704` and 7 per side for RDJ
-   `1920x1080 → 960x544`; no top/bottom crop was observed.
+   one canvas. When both custom dimensions are set, normal VHS center-fits and
+   crops the small excess strip required by aspect mismatch: measured crop is
+   4 source pixels per side for Tom `576x320 → 1248x704` and 7 per side for
+   RDJ `1920x1080 → 960x544`; no top/bottom crop was observed.
 
 The direct VHS path must not feed `GetVideoComponents.video`: that node expects
 native `VIDEO`, while VHS returns `IMAGE`. Do not use `VHS_LoadVideoFFmpeg` or
@@ -118,7 +119,10 @@ Completed direct-VHS evidence:
 - RDJ + cleaned Despacito: `960x544`, completed target;
 - Tom `1376x768` graph: prepared but intentionally not run.
 
-Direct VHS is a workflow preference, not proof of better phoneme accuracy.
+Direct VHS is a workflow/consistency decision, not proof of better phoneme
+accuracy. The exact graph, dependency pins, installer, and crop contract are
+in [`REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`](REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md)
+and [`../colab_setup_ref2va_vhs_baseline.py`](../colab_setup_ref2va_vhs_baseline.py).
 
 ## Higher-resolution issue: exact current conclusion
 

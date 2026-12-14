@@ -81,13 +81,16 @@ are documented in
 
 The later operator-authorized direct `VHS_LoadVideo` test is documented in
 [`docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md).
-That graph is the preferred operational workflow for future lower-resolution
-renders because one target-canvas `IMAGE` feeds the reference-video,
-LipForcing, and source-VAE branches. Normal VHS center-fits and therefore
-removes only the measured small horizontal edge strips when the source and
-target aspects differ; it is not a proof of better lipsync. The full
-documentation audit, including the unresolved higher-resolution quality
-problem and the exact stop rule, is in
+That graph is now the canonical operational loader for new target-canvas
+graphs because one target-canvas `IMAGE` feeds the reference-video, LipForcing,
+and source-VAE branches. Normal VHS center-fits and therefore removes only the
+measured small horizontal edge strips when the source and target aspects
+differ; it is not a proof of better lipsync. The exact wiring, pinned node
+revisions, H3 mask compatibility patch, and one-cell Colab installer are in
+[`docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`](docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md)
+and [`colab_setup_ref2va_vhs_baseline.py`](colab_setup_ref2va_vhs_baseline.py).
+The full documentation audit, including the unresolved higher-resolution
+quality problem and the exact stop rule, is in
 [`docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`](docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md).
 
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.

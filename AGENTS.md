@@ -18,6 +18,7 @@ handoff, not a research prompt:
 12. `docs/REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`
 13. `docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`
 14. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`
+15. `docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`
 
 ## Current decision — baseline only
 
@@ -39,9 +40,11 @@ event-localized lipsync improvement and is rejected as a production
 replacement. Keep the dense accepted Ref2VA workflow as the production
 default. The older RDJ native 960x544 selection attempt timed out before
 output. Both the historical ImageScale source-fit 960x544 workflow and the
-later direct-VHS 960x544 workflow completed; the direct-VHS path is preferred
-operationally for future lower-resolution renders. Neither result by itself
-proves a lipsync-quality improvement. The separate mild color/brightness shift
+later direct-VHS 960x544 workflow completed; direct VHS is now the canonical
+operational loader for new target-canvas graphs, including lower-resolution
+renders. Use source/native dimensions through the same direct-VHS wiring when
+the native canvas is desired. Neither loader result by itself proves a
+lipsync-quality improvement. The separate mild color/brightness shift
 is historical and explicitly out of scope for current lipsync work. Do not
 spend Modal or engineering time on color correction, retagging, luma
 calibration, VAE display changes, or player metadata unless the operator
@@ -137,10 +140,11 @@ Two separately documented paths were involved:
    native reference branch intact. It is valid provenance, but it is not the
    preferred future loader path.
 2. **Direct VHS path.** The completed operator-authorized follow-up is the
-   current preferred operational workflow for lower-resolution renders. It
-   uses normal `VHS_LoadVideo` with explicit 32-aligned dimensions and wires
-   its `IMAGE` directly to Ref2VA reference video, LipForcing, and source VAE.
-   See [`docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md).
+   current canonical operational loader for new target-canvas graphs. It uses
+   normal `VHS_LoadVideo` with explicit 32-aligned dimensions and wires its
+   `IMAGE` directly to Ref2VA reference video, LipForcing, and source VAE.
+   See [`docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`](docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md)
+   for the exact setup and resolution contract.
 
 The direct VHS output must never be connected to `GetVideoComponents.video`:
 official `GetVideoComponents` expects native `VIDEO`, while VHS returns
@@ -274,9 +278,11 @@ execution alone or start a resolution sweep. See
 
 The measured VHS center-fit crop is only horizontal: Tom loses 4 source pixels
 per side at `1248x704`, RDJ loses 7 per side at `960x544`, and neither loses
-top/bottom content. Direct VHS is the preferred operational lower-resolution
-workflow because one target-resolution IMAGE feeds the reference, LipForcing,
-and source-VAE branches. Keep dimensions 32-aligned; document the crop and do
-not call it exact aspect preservation or a lipsync-quality proof. The complete
+top/bottom content. Direct VHS is the canonical operational loader for new
+target-canvas graphs because one target-resolution IMAGE feeds the reference,
+LipForcing, and source-VAE branches. Keep dimensions 32-aligned; document the
+crop and do not call it exact aspect preservation or a lipsync-quality proof.
+The pinned Colab setup and compatibility patch are in
+`docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`. The complete
 higher-resolution limit and documentation audit are in
 `docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`.

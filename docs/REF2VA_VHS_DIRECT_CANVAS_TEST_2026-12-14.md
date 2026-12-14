@@ -1,13 +1,13 @@
 # Direct VHS_LoadVideo canvas test — 2026-12-14
 
-Status: **historical evidence only**. The score-bias/identity transport used
-in older provenance is retired. This document does not authorize reusing that
-transport; any future render must be baseline-only.
+Status: **CURRENT OPERATIONAL WORKFLOW.** The completed outputs below retain
+historical directory names from the earlier transport, but that transport is
+retired. Future direct-VHS renders must use the baseline-only path documented
+in `REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`.
 
-This is the canonical note for the operator-authorized direct
-VideoHelperSuite loader experiment. It does not replace the accepted native
-Ref2VA quality baseline. The cross-document audit and higher-resolution
-decision are in
+This is the evidence record for the canonical direct VideoHelperSuite loader.
+It does not replace the accepted native Ref2VA quality baseline. The
+cross-document audit and higher-resolution decision are in
 [`REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`](REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md).
 
 ## Proven node semantics
@@ -39,8 +39,10 @@ continues to use `LoadAudio` → `MiniMaxH3TimedAudio` →
 
 Graph: `runs/ref2va_vhs_tom_holland_despacito_20261214/graph_704_api.json`
 VHS canvas: `1248x704`
-Result: completed target-only output at
+Result: completed target-only output at the historical path
 `runs/ref2va_vhs_tom_holland_despacito_704_20261214/score_bias/target.mp4`.
+The directory name is provenance only; do not treat it as a score-bias or
+future-run recipe.
 
 The first draft incorrectly wired `VHS_LoadVideo.IMAGE` to
 `GetVideoComponents.video`. Live prompt validation rejected that connection
@@ -59,8 +61,10 @@ detector-safe design.
 
 Graph: `runs/ref2va_vhs_rdj_despacito_960x544_20261214/graph_960x544_api.json`
 Source: `1920x1080`; VHS canvas: `960x544`
-Result: completed target-only output at
+Result: completed target-only output at the historical path
 `runs/ref2va_vhs_rdj_despacito_960x544_20261214/score_bias/target.mp4`.
+The directory name is provenance only; do not treat it as a score-bias or
+future-run recipe.
 
 `960x544` is the nearest 32-aligned H3 canvas to exact half. The normal VHS
 loader center-fits decoded frames, so its tiny aspect mismatch permits a small
@@ -78,10 +82,10 @@ stable contract. The live 2026-12-14 schema smoke reported Python `3.12.6`;
 older 2026-12-13 artifacts reported `3.12.10`. Future runs must verify
 `/system_stats` rather than assuming either patch version.
 
-The runner now accepts either native loader input key `file` or VHS loader input
-key `video`. This is transport compatibility only; it does not change model
-behavior. The direct-VHS output used `score_bias_identity.py`, so no score-bias
-operation was applied.
+The historical runner accepted either native loader input key `file` or VHS
+loader input key `video`. That was transport compatibility only, but the
+runner itself is retired. Future runs must use a baseline-only transport that
+never imports score-bias code, even if the input key is named `video`.
 
 ## Source-frame crop verification and preferred status
 
@@ -99,12 +103,12 @@ background landmarks, shoulders, and—on RDJ—the original letterbox bars. No
 additional crop is visible beyond those calculated horizontal edge trims.
 Both outputs remain 107 frames at 24 fps and 4.458333 seconds.
 
-The direct VHS workflow is the preferred operational workflow for this project
-when a lower-resolution H3 canvas is wanted. One explicitly resized frame
-tensor feeds reference-video conditioning, LipForcing, and source-preservation
-VAE, avoiding mixed-resolution branches. Keep both dimensions explicit and
+The direct VHS workflow is the canonical operational workflow for this project
+whenever a target H3 canvas is chosen. One explicitly resized frame tensor
+feeds reference-video conditioning, LipForcing, and source-preservation VAE,
+avoiding mixed-resolution branches. Keep both dimensions explicit and
 32-aligned, and document the small center-fit crop whenever the requested
-canvas aspect differs from the source. This preference is about reliable,
+canvas aspect differs from the source. This choice is about reliable,
 consistent canvas handling; it is not a claim that VHS alone creates better
 phoneme accuracy than the older native-reference `ImageScale` graph.
 

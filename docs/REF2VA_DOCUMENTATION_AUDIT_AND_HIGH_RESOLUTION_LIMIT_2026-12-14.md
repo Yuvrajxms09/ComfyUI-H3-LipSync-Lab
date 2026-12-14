@@ -1,9 +1,14 @@
 # Ref2VA documentation audit and higher-resolution limit — 2026-12-14
 
-Status: **historical audit only**. The score-bias transport mentioned in older
-provenance below is retired and must never be used for a new render. Current
-execution is baseline-only; see
+Status: **historical audit and correction record**. The score-bias transport
+mentioned in older provenance below is retired and must never be used for a
+new render. Current execution is baseline-only; see
 `REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`.
+
+The current loader/setup source of truth is
+`REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`. This audit preserves why the
+older ImageScale and first incorrect VHS graphs were rejected; it does not
+override the current direct-VHS wiring.
 
 This is the cross-document correction record for the 2026-12-14 resolution and
 video-loader work. It exists because older handoffs were written before the
@@ -18,11 +23,11 @@ There are three separate decisions, and they must not be collapsed into one:
 1. **Production quality default:** keep the accepted dense native Ref2VA graph
    unchanged. This remains the regression reference and is not replaced by a
    loader choice.
-2. **Lower-resolution operating workflow:** prefer the direct
-   `VHS_LoadVideo` graph when a lower-resolution H3 canvas is intentionally
-   requested. Its one target-canvas `IMAGE` feeds the reference-video,
-   LipForcing, and source-preservation VAE branches. This is a canvas and
-   branch-consistency preference, not proof of better phoneme accuracy.
+2. **Target-canvas operating workflow:** use the direct `VHS_LoadVideo` graph
+   for new target-canvas H3 graphs, including lower-resolution requests. Its
+   one target-canvas `IMAGE` feeds the reference-video, LipForcing, and
+   source-preservation VAE branches. This is a canvas and branch-consistency
+   preference, not proof of better phoneme accuracy.
 3. **Higher-resolution quality:** current Ref2VA can execute at a native
    near-1080 canvas, but the evidence does not establish a single fixable
    1080-specific bug. The problematic high-resolution Despacito output remains
@@ -46,7 +51,8 @@ Correct interpretation:
 
 - the old prohibition still applies to unrequested loader/resolution sweeps;
 - it is superseded for the single completed direct-VHS wiring test;
-- the direct-VHS graph is now the preferred lower-resolution operational graph;
+- the direct-VHS graph is now the canonical operational graph for new
+  target-canvas construction;
 - the accepted native Ref2VA quality baseline remains unchanged.
 
 ### 2. “VHS uses FFmpeg and may crop” versus the executed node

@@ -37,6 +37,32 @@ The fixed coupling above is part of the accepted baseline. “Baseline-only”
 does not mean removing that accepted coupling node; it means keeping it fixed
 and adding no score-bias operation or other experimental attention patch.
 
+## Canonical video-loader and canvas rule
+
+Construct new graphs with the normal VideoHelperSuite `VHS_LoadVideo` node.
+Set both `custom_width` and `custom_height` to the desired 32-aligned H3
+canvas and wire the single `IMAGE` output directly to:
+
+```text
+MiniMaxH3ReferenceToVideo.ref_videos.ref_video_0
+LipForcingMask.images
+source-preservation VAEEncode.pixels
+```
+
+Keep the VHS embedded audio disconnected; use the exact fitted WAV through
+`LoadAudio -> MiniMaxH3TimedAudio -> MiniMaxH3ExactAudioLock`. Never wire VHS
+`IMAGE` to `GetVideoComponents.video`, and never use `VHS_LoadVideoFFmpeg` or
+`VHS_LoadVideoPath` for this workflow. The full dependency pins, Colab setup
+cell, mask-layout compatibility patch, and center-fit/crop behavior are in
+`docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`.
+
+This loader rule changes how the target canvas is prepared; it does not change
+the accepted baseline settings above. With both custom dimensions set, VHS
+center-fits and can remove a small horizontal edge strip when aspect ratios
+differ. Record the source/canvas geometry and `ffprobe` output for every run.
+The older ImageScale source-fit graph is historical evidence, not the default
+workflow.
+
 ## Permanent score-bias rejection
 
 The native time-local audio-key score/logit bias is closed and rejected for

@@ -1,0 +1,44 @@
+--- a/__init__.py
++++ b/__init__.py
+@@ -336,6 +336,31 @@
+     if int(video_latent.shape[0]) != 1 or int(audio_latent.shape[0]) != 1:
+         raise ValueError(f"{node_name} supports batch size 1 only.")
+     return video_latent, audio_latent
++
++
++def _normalize_h3_video_noise_mask(video_mask: torch.Tensor, video_latent: torch.Tensor, *, node_name: str) -> torch.Tensor:
++    """Expand a standard single-channel ComfyUI mask into H3's [B,24,T,H,W] layout."""
++    if tuple(video_mask.shape) == tuple(video_latent.shape):
++        return video_mask
++    if video_latent.ndim == 5:
++        batch, channels, frames, height, width = (int(v) for v in video_latent.shape)
++        normalized = None
++        # SetLatentNoiseMask stores MVEx's [T,H,W] mask as [T,1,H,W].
++        if video_mask.ndim == 4 and tuple(video_mask.shape) == (frames, 1, height, width):
++            normalized = video_mask.permute(1, 0, 2, 3).unsqueeze(0)
++        # Also accept a batch-first [B,T,H,W] video mask.
++        elif video_mask.ndim == 4 and tuple(video_mask.shape) == (batch, frames, height, width):
++            normalized = video_mask.unsqueeze(1)
++        # Or an already H3-shaped single-channel mask [B,1,T,H,W].
++        elif video_mask.ndim == 5 and tuple(video_mask.shape) == (batch, 1, frames, height, width):
++            normalized = video_mask
++        if normalized is not None:
++            return normalized.expand(batch, channels, frames, height, width).contiguous()
++    raise ValueError(
++        f"{node_name} video noise_mask shape {tuple(video_mask.shape)} cannot be mapped "
++        f"to H3 video latent shape {tuple(video_latent.shape)}. Expected an exact mask, "
++        "[T,1,H,W], [B,T,H,W], or [B,1,T,H,W]."
++    )
+ 
+ 
+ def _existing_noise_masks(
+@@ -355,8 +380,7 @@
+     if len(parts) != 2:
+         raise ValueError(f"{node_name} requires a two-stream H3 noise_mask.")
+     video_mask, audio_mask = parts
+-    if tuple(video_mask.shape) != tuple(video_latent.shape):
+-        raise ValueError(f"{node_name} video noise_mask shape does not match the video latent.")
++    video_mask = _normalize_h3_video_noise_mask(video_mask, video_latent, node_name=node_name)
+     if tuple(audio_mask.shape) != tuple(audio_latent.shape):
+         raise ValueError(f"{node_name} audio noise_mask shape does not match the audio latent.")
+     if not bool(torch.isfinite(video_mask).all().item()) or not bool(torch.isfinite(audio_mask).all().item()):
