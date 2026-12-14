@@ -7,6 +7,7 @@ ComfyUI or run inference.
 """
 
 from pathlib import Path
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,7 @@ ROOT = Path("/content")
 COMFY = ROOT / "ComfyUI"
 CUSTOM = COMFY / "custom_nodes"
 LIPFORCING = ROOT / "LipForcing"
+LIPFORCING_MASK_REPO = ROOT / "Lip_Sync_mask"
 MODELS = COMFY / "models"
 LAB = CUSTOM / "ComfyUI-H3-LipSync-Lab"
 EXACT_AUDIO = CUSTOM / "ComfyUI-H3-ExactAudioLock"
@@ -158,6 +160,21 @@ run(
     "fc864771eb347ca3ccaaef9c0b583ff6ccc9f184",
 )
 run("git", "-C", LIPFORCING, "checkout", "-q", "fc864771eb347ca3ccaaef9c0b583ff6ccc9f184")
+
+# The pinned LipForcing source does not contain the notebook's fixed mask
+# template. It is maintained in the separate upstream mask repository.
+replace_repo(
+    "https://github.com/GYUabc123/Lip_Sync_mask.git",
+    LIPFORCING_MASK_REPO,
+    "3dcc25eb66ed6401f48bfa2c8fe60fce655f55ab",
+)
+mask_path = LIPFORCING / "weights" / "mask(1).png"
+mask_path.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(LIPFORCING_MASK_REPO / "mask(1).png", mask_path)
+if hashlib.sha256(mask_path.read_bytes()).hexdigest() != (
+    "76f71f29f1d6ba16b77d54cd4b756963cfba3a21a36a47753709b91507c2f61e"
+):
+    raise ValueError("LipForcing mask checksum does not match the validated template.")
 
 # The upstream Exact Audio Lock node rejects ComfyUI's standard [T,1,H,W]
 # video mask even though that mask is the format emitted by the working H3

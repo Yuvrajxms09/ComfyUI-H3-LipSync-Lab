@@ -119,13 +119,31 @@ It replaces only these managed folders under
 | `ComfyUI-H3-LipSync-Lab` | `80d7886c7a75838af59340c4a2edd0246feb0300` (contains this setup patch) |
 | `ComfyUI-LipForcingMask` | `4ca0b1063c6b045e913d9b2652da4148f1721f8f` |
 | external `LipForcing` | `fc864771eb347ca3ccaaef9c0b583ff6ccc9f184` |
+| fixed `mask(1).png` repository | `GYUabc123/Lip_Sync_mask`, `3dcc25eb66ed6401f48bfa2c8fe60fce655f55ab` |
+
+The fixed template was verified against the local asset used by the earlier
+H3 runs. The upstream PNG and local
+`/Users/yuvraj/Desktop/minimax_h3/inspection/lipforcing_mask_test/mask_1.png`
+are both `256x256` RGBA files with identical SHA-256:
+
+```text
+76f71f29f1d6ba16b77d54cd4b756963cfba3a21a36a47753709b91507c2f61e
+```
+
+The visual mask shape is identical: the gray/transparent aligned keep-mask
+template with the black mouth region. The local filename differs, but its
+bytes are the same. The installer verifies this checksum after copying it to
+`/content/LipForcing/weights/mask(1).png`.
 
 The installer also installs the validated Python/Torch stack, downloads only
-the four H3 baseline model files from `Comfy-Org/MiniMax-H3`, and places the
-two required `buffalo_l` detector files where LipForcing expects them. It does
-not launch ComfyUI or queue inference. After the cell finishes, restart only
-the existing ComfyUI launcher and verify `/system_stats`, `/queue`, and
-`/object_info` before an explicitly authorized render.
+the four H3 baseline model files from `Comfy-Org/MiniMax-H3`, downloads the
+fixed `mask(1).png` from its separate pinned mask repository, and places the
+two required `buffalo_l` detector files where LipForcing expects them. The
+official LipForcing source checkout does not contain that mask file, so the
+separate mask repository is required. The cell does not launch ComfyUI or
+queue inference. After the cell finishes, restart only the existing ComfyUI
+launcher and verify `/system_stats`, `/queue`, and `/object_info` before an
+explicitly authorized render.
 
 The Exact Audio Lock patch is necessary because upstream currently requires a
 video noise mask shaped exactly like H3's `[B,24,T,H,W]` latent, while the
