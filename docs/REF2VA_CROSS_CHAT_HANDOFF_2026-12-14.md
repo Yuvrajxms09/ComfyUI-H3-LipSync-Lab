@@ -21,6 +21,12 @@ variants, or resolution sweeps. A material new result requires a new trained
 checkpoint, matching audio adapter, learned conditioning objective, or a new
 model path.
 
+The score-bias branch is permanently rejected for execution. Historical
+score-bias scripts, environment variables, and `score_bias/` artifact paths
+must not appear in a future baseline command. Preserve the historical result
+documents only as audit evidence. The active rule is in
+`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`.
+
 The timestamped transcript used in the V4-style prompt probe was correct for
 the exact input audio. That branch was rejected because the prompt did not
 improve lipsync and introduced generic-motion/regression risk. It was not
@@ -77,8 +83,11 @@ There is no stable image tag to substitute. The tested image is the code-built
 
 `/Users/yuvraj/Desktop/minimax_h3/modal-comfyui/comfyui.py`
 
-The runner imports that object from
-`modal-comfyui/h3_score_bias_check.py`. Its H3 build contract is:
+The old runner imported that object from
+`modal-comfyui/h3_score_bias_check.py`, but that score-bias transport is now
+retired and must not be invoked. A future baseline-only transport must import
+the same image object without loading any score-bias implementation. Its H3
+build contract is:
 
 ```text
 modal.Image.debian_slim(python_version="3.12")
@@ -112,13 +121,16 @@ MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync
 
 ### Runner sequence
 
-Use the existing `modal-comfyui/h3_score_bias_check.py` runner, even for a
-baseline, with `score_bias_identity.py` as the no-op implementation. Stage a
-flat input directory containing only the exact graph basenames for the source
-video and fitted audio. Do not put Mac paths into the remote graph.
+Use only a baseline-only transport. Do not invoke
+`modal-comfyui/h3_score_bias_check.py`, use `score_bias_identity.py`, or set
+`H3_SCORE_BIAS_*`. If a baseline-only transport is unavailable, stop before
+preflight rather than converting the retired score-bias path into a disabled
+mode. Stage a flat input directory containing only the exact graph basenames
+for the source video and fitted audio. Do not put Mac paths into the remote
+graph.
 
 Before `/prompt`, save and inspect `stats.json`, `queue.json`, `schemas.json`,
-`graph_api.json`, `bias_config.json`, and `hashes.json`. Verify the live
+`graph_api.json`, `baseline_manifest.json`, and `hashes.json`. Verify the live
 `/system_stats`, `/queue`, and `/object_info`, the H3 node schemas, input
 basenames, exact audio-lock sample count, and 32-pixel output dimensions.
 After submission, wait for `/history/<prompt_id>` with completed/success status,

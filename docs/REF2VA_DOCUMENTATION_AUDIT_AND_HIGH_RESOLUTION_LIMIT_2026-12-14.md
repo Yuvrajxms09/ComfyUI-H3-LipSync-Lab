@@ -1,5 +1,10 @@
 # Ref2VA documentation audit and higher-resolution limit — 2026-12-14
 
+Status: **historical audit only**. The score-bias transport mentioned in older
+provenance below is retired and must never be used for a new render. Current
+execution is baseline-only; see
+`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`.
+
 This is the cross-document correction record for the 2026-12-14 resolution and
 video-loader work. It exists because older handoffs were written before the
 operator explicitly authorized the direct `VHS_LoadVideo` test. Older notes
@@ -129,12 +134,13 @@ error, not an inference failure. The corrected graph removed
 direct-all-branches test. The existing H3 profile already contained
 VideoHelperSuite; no new image, CUDA stack, or plugin installation was needed.
 
-The runner change was transport-only: the existing
-`h3_score_bias_check.py` accepts the VHS source input key `video` as well as
-the native loader key `file`. `score_bias_identity.py` returned stock
-attention unchanged, so these direct-VHS runs were not score-bias runs even
-though their artifact directory is named `score_bias` for transport
-compatibility.
+Older provenance described a transport-only change in which the retired
+score-bias controller accepted the VHS source input key `video` as well as the
+native loader key `file`, with an identity implementation intended to leave
+attention unchanged. That controller is not an approved baseline transport.
+The artifact directory name is historical transport provenance and must not be
+used to classify or launch future runs. A future baseline run must use a
+baseline-only transport that never imports the score-bias implementation.
 
 ## Completed direct-VHS evidence
 

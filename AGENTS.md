@@ -4,21 +4,30 @@ Read these before changing the H3 lipsync node or proposing a render. A fresh
 chat must start with the first document; it is the current operational
 handoff, not a research prompt:
 
-1. `docs/REF2VA_FRESH_CHAT_START_HERE_2026-12-14.md`
-2. `README.md`
-3. `docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md`
-4. `docs/REF2VA_LIP_SYNC_AGENT_INSTRUCTIONS_2026-12-13.md`
-5. `docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`
-6. `docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`
-7. `docs/REF2VA_FINAL_BASELINE_MODAL_RUNBOOK_2026-12-13.md`
-8. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
-9. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
-10. `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`
-11. `docs/REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`
-12. `docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`
-13. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`
+1. `docs/REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`
+2. `docs/REF2VA_FRESH_CHAT_START_HERE_2026-12-14.md`
+3. `README.md`
+4. `docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md`
+5. `docs/REF2VA_LIP_SYNC_AGENT_INSTRUCTIONS_2026-12-13.md`
+6. `docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`
+7. `docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`
+8. `docs/REF2VA_FINAL_BASELINE_MODAL_RUNBOOK_2026-12-13.md`
+9. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
+10. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
+11. `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md` (historical only)
+12. `docs/REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`
+13. `docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`
+14. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`
 
-## Current decision
+## Current decision — baseline only
+
+The accepted dense native Ref2VA baseline is the only permitted current-weight
+production path. The native time-local score/logit bias is permanently closed
+and rejected. Do not invoke the score-bias runner, set score-bias environment
+variables, import a score-bias implementation, or add a score/logit bias to a
+graph. The dated score-bias documents and artifacts are historical evidence
+only; they are not a runner recipe or baseline reference. Read
+`docs/REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md` for the hard execution lock.
 
 The current-weight MiniMax H3 Ref2VA lipsync heuristic investigation is closed.
 The authorized cross-video selection test is complete for four usable pairs and
@@ -55,14 +64,10 @@ The singing/rap inputs are catalogued separately in the workspace run package
 and are not ordinary-speech acceptance evidence. Before testing one, read the
 singing/rap catalog and normalize the source/audio contract explicitly. For a
 routine user-requested target render, run only the target arm; do not spend a
-second GPU pass on a neutral control. The target-only Modal switch is
-`H3_SCORE_BIAS_ARMS=target` and is documented in the target-only runbook. Use
-`H3_SCORE_BIAS_ARMS=target,neutral` only when making a causal/engineering
-claim, validating a behavior-changing patch, or when the operator explicitly
-asks for the control. Do not launch a matrix or sweep because the assets are
-available. The specifically authorized five-pair selection matrix was a
-historical exception; it is closed and must not be rerun. It used baseline plus
-score bias for each pair and no neutral controls.
+second GPU pass on a neutral control. Use the accepted dense baseline only.
+There is no active score-bias switch, score-bias runner, or baseline-via-
+identity implementation. The historical five-pair baseline/score-bias matrix
+is closed and must never be rerun.
 
 ## Audio preprocessing finding — 2026-12-13
 
@@ -105,9 +110,9 @@ longer original file through Exact Audio Lock. Record each fitted-audio hash.
 Do not start Modal, Colab, Chrome, or another GPU render for current-weight
 score-bias, reference-key competition, energy-gate, routing, residual,
 strength, block, time-scale, sampler, VAE, LoRA, crop, resolution, mask, or
-backend variants outside the single fixed cross-video baseline-vs-score-bias
-selection test. Do not infer a new mechanism from a plausible frame, filename,
-tensor shape, equal file size, or aggregate MAE.
+backend variants. The historical cross-video baseline-vs-score-bias selection
+test is closed and is not an exception. Do not infer a new mechanism from a
+plausible frame, filename, tensor shape, equal file size, or aggregate MAE.
 
 Do not run a timestamped-transcript experiment, alternate prompt format,
 transcript sweep, ASR variant, timestamp precision variant, or segmentation
@@ -228,8 +233,8 @@ model path. Any such experiment must preserve the accepted baseline, use a new
 dated run root, define one falsifiable change, run the explicitly authorized
 target arms, and record completed histories, outputs, exact-WAV event sheets,
 preservation metrics, and one final verdict. The current five-pair selection
-matrix uses baseline plus score-bias targets only; it does not include neutral
-controls.
+matrix is historical evidence only. It does not authorize another score-bias
+target, comparison, or neutral/control run.
 
 ## Fresh-chat continuation lock — 2026-12-14
 
@@ -243,11 +248,15 @@ prompt branch was rejected because it did not improve lipsync and introduced
 generic-motion/regression risk, not because the transcript was inaccurate.
 Do not reopen that branch.
 
-Use only the code-defined `image` in `modal-comfyui/comfyui.py` through the
-existing `h3_score_bias_check.py` transport: Volume
+Use only the code-defined `image` in `modal-comfyui/comfyui.py` through a
+baseline-only transport: Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
 `3.12.x` (verify the live patch version), Torch `2.10.0+cu130`, and
-`COMFY_PROFILES=h3`. Do not use a generic
+`COMFY_PROFILES=h3`. Do not invoke the historical
+`modal-comfyui/h3_score_bias_check.py` transport or set any `H3_SCORE_BIAS_*`
+variable. If a baseline-only transport is unavailable, stop before preflight
+and report the tooling mismatch rather than translating the old score-bias
+runner into a disabled mode. Do not use a generic
 latest image, another CUDA/GPU profile, a second ComfyUI install, or an
 invented restart path. The current-weight heuristic search is closed; a new
 trained checkpoint, matching adapter, or learned conditioning path is needed

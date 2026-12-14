@@ -2,6 +2,11 @@
 
 Status: **Historical ImageScale source-fit test; Tom smoke stopped before denoising; RDJ target completed successfully**
 
+This is historical evidence only. The score-bias transport mentioned below is
+retired and must not be reused for a new resolution or loader run. Any future
+authorized render must use the accepted dense baseline through a baseline-only
+transport.
+
 This document records the earlier built-in `ImageScale` source-fit graph. It
 is not the later direct `VHS_LoadVideo` graph. The direct VHS graph is now the
 preferred operational lower-resolution workflow because it supplies one
@@ -273,9 +278,10 @@ The portable Tom Holland API graph is:
 
 Compared with the accepted Tom Holland graph, it adds one built-in
 `ImageScale` node and changes only the two canvas values plus the two source
-preservation/mask inputs. The score-bias Modal transport is run with an
-explicit no-op implementation so its diagnostic hook cannot change attention
-output during this resolution test.
+preservation/mask inputs. The historical score-bias Modal transport was run
+with an explicit no-op implementation so its diagnostic hook was intended not
+to change attention output during this resolution test. That transport is
+retired and this record does not authorize reusing it.
 
 The executed RDJ API graph is:
 

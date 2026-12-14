@@ -2,7 +2,11 @@
 
 This is the canonical production baseline for current-weight MiniMax H3 Ref2VA
 lipsync. It is target-only for routine output generation. The score-bias
-selection branch is closed and must not be enabled for baseline renders.
+selection branch is closed and must never be invoked. Do not use the historical
+score-bias runner with an identity implementation: that transport caused
+baseline/score-bias provenance confusion and is retired for execution.
+The active lock is
+`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`.
 The 2026-12-14 direct-VHS lower-resolution test is a separate, completed
 workflow-path audit; it does not replace this native production baseline. Read
 `REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md` before using that path.
@@ -36,9 +40,9 @@ LoRA: none
 acceleration adapter: none
 ```
 
-The baseline must not contain a score/logit bias. When using the existing
-runner, make this explicit with `score_bias_identity.py`; that helper returns
-the stock attention result unchanged.
+The baseline must not contain a score/logit bias or load any score-bias helper.
+The accepted `MiniMaxH3AudioReferenceCoupling` settings above remain part of
+the baseline; no additional attention operation is permitted.
 
 ## Exact Modal image and runtime
 
@@ -49,11 +53,15 @@ code-defined object:
 /Users/yuvraj/Desktop/minimax_h3/modal-comfyui/comfyui.py: image
 ```
 
-The runner imports it from:
+The historical score-bias runner is not an approved baseline transport:
 
 ```text
 /Users/yuvraj/Desktop/minimax_h3/modal-comfyui/h3_score_bias_check.py
 ```
+
+Do not invoke it, import its score-bias modules, or set `H3_SCORE_BIAS_*`
+variables. If a baseline-only transport is unavailable, stop before Modal
+preflight rather than translating the old runner into a disabled mode.
 
 The image is built from `modal.Image.debian_slim(python_version="3.12")`,
 installs Git/LFS, FFmpeg and the existing ComfyUI requirements, then installs
@@ -100,36 +108,14 @@ attention: pytorch/dense
 Select the exact image by importing `comfyui.image`; do not pass a different
 image object to `@app.function`.
 
-## Exact baseline invocation
+## Baseline invocation policy
 
 For a routine target-only baseline, stage one source video and one prepared
-audio file in one flat input directory, then run:
-
-```bash
-ROOT=/Users/yuvraj/Desktop/minimax_h3
-RUN="$ROOT/runs/ref2va_<case>"
-INPUT="$ROOT/runs/<case_staging>/inputs"
-
-H3_SCORE_BIAS_ARMS=target \
-H3_SCORE_BIAS_RUN_DIR="$RUN" \
-H3_SCORE_BIAS_INPUT_DIR="$INPUT" \
-H3_SCORE_BIAS_TEMPLATE_GRAPH="$ROOT/runs/<matching_graph>/target/graph_api.json" \
-H3_SCORE_BIAS_IMPLEMENTATION="$ROOT/modal-comfyui/score_bias_identity.py" \
-H3_SCORE_BIAS_CASE=<case> \
-H3_SCORE_BIAS_FILENAME_PREFIX=<case> \
-COMFY_PROFILES=h3 \
-COMFY_VER=v0.39.0 \
-MODAL_PIN_COMFY_TORCH=true \
-MODAL_DOWNLOAD_MODELS=false \
-MODAL_SKIP_BANDIT=true \
-MODAL_GPU=RTX-PRO-6000 \
-MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync \
-uv run modal run "$ROOT/modal-comfyui/h3_score_bias_check.py"
-```
-
-If `H3_SCORE_BIAS_AUDIO_NAME` is used, its basename must exactly match the
-staged file. Future baseline generation should use `H3_SCORE_BIAS_ARMS=target`
-and the identity implementation; do not use the two-arm selection mode.
+audio file in one flat input directory. Do not publish or use a command that
+invokes the historical score-bias transport. A baseline-only transport must
+accept the graph and fitted audio directly, expose no `H3_SCORE_BIAS_*`
+variables, and write a baseline manifest proving that no score-bias module was
+loaded. If that transport is not available, stop before queueing inference.
 
 ## Input contracts
 
@@ -158,8 +144,8 @@ same test.
 
 ## Preflight proof required before sampling
 
-The runner must save `stats.json`, `queue.json`, `schemas.json`,
-`graph_api.json`, `bias_config.json`, and `hashes.json` before
+The baseline transport must save `stats.json`, `queue.json`, `schemas.json`,
+`graph_api.json`, `baseline_manifest.json`, and `hashes.json` before
 `/prompt`. Verify:
 
 1. `/system_stats` reports the pinned Torch/Python/GPU stack.
@@ -168,8 +154,8 @@ The runner must save `stats.json`, `queue.json`, `schemas.json`,
 4. The source and audio basenames exist in the staged input directory.
 5. Output dimensions are divisible by 32; the source is not changed to satisfy
    output dimensions.
-6. Baseline `bias_config.json` says `score_bias_enabled=false`,
-   `bias=0.0`, and `time_scale=0.0`.
+6. Baseline `baseline_manifest.json` says that no score-bias module or
+   score/logit operation was loaded.
 7. The graph contains `audio_routing=global`,
    `audio_time_window=0`, and `reference_routing=ref_img`.
 8. Exact Audio Lock can contain the complete prepared WAV.

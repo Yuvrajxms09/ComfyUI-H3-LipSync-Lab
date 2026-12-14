@@ -150,13 +150,13 @@ defensible conclusion is a high-resolution quality/conditioning envelope
 problem plus a separate latent-grid dimension issue. Do not spend more GPU
 credits on loader or resolution sweeps.
 
-## Modal: use this exact path
+## Modal: baseline-only path
 
-Use only the existing code-defined image and runner:
+Use only the existing code-defined image through a baseline-only transport:
 
 ```text
 image definition: /Users/yuvraj/Desktop/minimax_h3/modal-comfyui/comfyui.py
-runner: /Users/yuvraj/Desktop/minimax_h3/modal-comfyui/h3_score_bias_check.py
+runner: baseline-only transport; the historical score-bias runner is retired
 Volume: hf-hub-cache-ref2va-lipsync
 GPU: RTX-PRO-6000
 ComfyUI: 0.39.0
@@ -179,16 +179,17 @@ Before queueing any explicitly authorized render:
    basenames;
 4. fit audio to the actual H3 timeline at PCM16 mono 32 kHz—trim only the
    tail or add trailing silence, never stretch or loop;
-5. save graph, stats, queue, schemas, bias configuration, hashes, and prompt
+5. save graph, stats, queue, schemas, baseline manifest, hashes, and prompt
    request before submission;
 6. require completed `/history/<prompt_id>` status and a downloaded MP4;
 7. verify output dimensions, frame count, duration, and soundtrack with
    `ffprobe`.
 
-For routine target output use `H3_SCORE_BIAS_ARMS=target` and
-`score_bias_identity.py`; the runner name and `score_bias/` artifact directory
-are historical transport details, not evidence that score bias was enabled.
-Use a neutral only for a causal/behavior-changing claim or an explicit request.
+For routine target output use the accepted dense baseline only. Do not invoke
+`h3_score_bias_check.py`, use `score_bias_identity.py`, set `H3_SCORE_BIAS_*`,
+or interpret a `score_bias/` directory as baseline. If a baseline-only
+transport is unavailable, stop before preflight. Use a neutral only for a
+causal/behavior-changing claim or an explicit request.
 
 ## Correct source contracts
 

@@ -17,7 +17,8 @@ It contains byte-preserving copies of:
 - `rap_goddd.mp3`;
 - `umbrella_00m20_00m25.wav`.
 - the newly requested `14s_love2.mp3` source, which remains at its original
-  workspace path and is recorded below for the planned 10-render matrix.
+  workspace path and is recorded below for the historical, now-closed
+  comparison matrix.
 
 The local catalog `README.md` and `manifest.json` record the original paths,
 copy paths, SHA256 hashes, duration, resolution, frame rate, sample rate, and
@@ -148,15 +149,16 @@ Full run provenance, event sheets, metrics, hashes, audio-duration handling,
 and the failed overlong-input diagnostic are in the workspace run README:
 `runs/ref2va_tom_holland_singing_baseline_20261213/README.md`.
 
-## Planned 10-render baseline/score-bias matrix
+## Closed historical 10-render baseline/score-bias matrix
 
-The operator confirmed five source/audio pairs for the only remaining
-current-weight comparison. Each pair receives exactly two target renders: the
-accepted baseline and the fixed score-bias arm, for ten target renders total.
-No neutral controls are included. The exact pair mapping, RDJ `960x544`
-32-multiple preparation, audio fitting rules, fixed Modal contract, and winner
-rule are in
+The operator had confirmed five source/audio pairs for a comparison that is now
+closed and rejected. It must not be re-queued. The exact historical pair
+mapping, RDJ `960x544` preparation, audio fitting rules, and recorded result
+are in
 `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`.
+
+Future renders use the accepted dense baseline only. No score-bias arm,
+identity-wrapper arm, or baseline-via-score-bias transport is permitted.
 
 ## Neutral-control policy after this set
 
@@ -165,5 +167,5 @@ user-requested target renders and singing/rap characterization renders, use
 the target-only Modal arm by default to avoid doubling GPU cost. Run a neutral
 control only when testing a behavior-changing patch, making a causal or
 audio-specific engineering claim, or when the operator explicitly requests
-one. The target-only switch and exact Modal invocation are documented in
+one. The target-only baseline-only procedure is documented in
 `docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`.

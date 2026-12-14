@@ -1,5 +1,9 @@
 # Direct VHS_LoadVideo canvas test — 2026-12-14
 
+Status: **historical evidence only**. The score-bias/identity transport used
+in older provenance is retired. This document does not authorize reusing that
+transport; any future render must be baseline-only.
+
 This is the canonical note for the operator-authorized direct
 VideoHelperSuite loader experiment. It does not replace the accepted native
 Ref2VA quality baseline. The cross-document audit and higher-resolution

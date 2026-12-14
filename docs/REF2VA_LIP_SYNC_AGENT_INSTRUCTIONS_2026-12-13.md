@@ -6,16 +6,16 @@ Read `MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md` before any explicitly
 authorized runtime work; it locks the correct source contract, Volume, GPU,
 Torch/CUDA versions, schema preflight, and no-restart rule.
 
-## Current status
+## Current status — baseline only
 
-The accepted dense Ref2VA path is the production default. The operator-
-requested cross-video baseline-vs-score-bias selection test is complete; its
-fixed contract and results are in
-`REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`. The native
-time-local audio-key score-bias experiment is complete: negative on Titanic,
-and only a narrow source-specific positive on Hemsworth + DemoDay15. The
-current-weight heuristic branch is closed; the result is not a pending work
-item or permission for another comparison.
+The accepted dense Ref2VA path is the only production path. The operator-
+requested cross-video score-bias comparison is historical and complete; its
+results are retained only to document rejection. The native time-local
+audio-key score-bias experiment is permanently closed, not a pending work item
+and not permission for another comparison. Read
+`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md` before any runtime work. Never invoke
+the score-bias runner, set `H3_SCORE_BIAS_*`, or use a score-bias identity
+implementation to simulate a baseline.
 
 The transcript-related branch is closed as well. The manually timed V4-style
 prompt probe is documented separately and rejected: it used the correct
@@ -66,31 +66,33 @@ model path. A reopened test must:
    normal-speed review, and upper-face/background preservation;
 6. record one verdict and one next action only.
 
-The existing Hemsworth score-bias output may be retained as a case-specific
-experimental alternative, but it is not the production default.
+The existing Hemsworth score-bias output is historical evidence only. It must
+not be retained as a case-specific production alternative or used for future
+selection.
 
 ## 2026-12-14 cross-chat lock
 
 For the exact Modal image/dependency contract, known failure modes, RDJ
 provenance, and the final stop rule, read
 `REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`. Reuse the code-defined Modal
-`image` and existing runner; do not use a generic/latest image, a new CUDA
-profile, a second ComfyUI install, or an invented restart path.
+`image` only through a baseline-only runner. Do not invoke the historical
+score-bias runner or set `H3_SCORE_BIAS_*`; if a baseline-only runner is not
+available, stop before preflight. Do not use a generic/latest image, a new
+CUDA profile, a second ComfyUI install, or an invented restart path.
 
 Color correction is explicitly out of scope for current lipsync work. The
 historical mild brightness/transfer shift is not a pending action and must not
 consume Modal credits. Do not reopen it unless the operator explicitly asks
 for a separate color task.
 
-## Routine target-only output policy
+## Routine target-only baseline policy
 
 For ordinary user-requested renders and singing/rap characterization outputs,
 generate the target arm only. A neutral control is not a second production
-candidate and should not be run by default. Use the target-only Modal switch
-`H3_SCORE_BIAS_ARMS=target` from
-`REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`.
+candidate and should not be run by default. Use the accepted dense baseline
+through a baseline-only runner. There is no score-bias switch for routine
+output.
 
-Require `H3_SCORE_BIAS_ARMS=target,neutral` only for a behavior-changing code
-test, a causal engineering claim, or an explicit operator request. This
-exception does not authorize another score-bias variant; it only determines
-whether a diagnostic control is needed.
+Use a neutral only for a separately authorized causal/engineering diagnostic
+or an explicit operator request. This never authorizes a score-bias variant;
+it only determines whether a diagnostic control is needed.

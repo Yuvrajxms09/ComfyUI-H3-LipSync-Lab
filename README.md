@@ -8,9 +8,15 @@ It is the current operational handoff: completed work, fixed production
 settings, rejected branches, exact Modal path, direct-VHS behavior, and stop
 conditions.
 
-The current-weight Ref2VA lipsync investigation and its one operator-requested
-fixed baseline-vs-score-bias comparison across additional existing source
-videos are complete. The complete
+The active execution lock is
+[`docs/REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`](docs/REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md).
+The only permitted current-weight render is the accepted dense Ref2VA
+baseline. Score-bias scripts, switches, and identity shims are historical and
+retired; do not invoke them or use them to simulate a baseline.
+
+The current-weight Ref2VA lipsync investigation is complete. The historical
+baseline-vs-score-bias comparison across additional existing source videos is
+retained only as rejection evidence. The complete
 hypothesis ledger, native tensor-path findings, Modal provenance, Titanic and
 Hemsworth score-bias results, final comparison media, and future-agent stop
 rule are documented in
@@ -20,17 +26,15 @@ failed-attempt record, prompt ids, output inventory, and preflight/recovery
 rules are in
 [`docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`](docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md).
 
-The dense accepted Ref2VA workflow remains the production default. The fixed
-native score-bias test was negative on Titanic and only a narrow,
-source-specific positive on the correct Hemsworth portrait + DemoDay15 case.
-The comparison is closed; do not reopen current-weight score, gate, routing,
+The dense accepted Ref2VA workflow is the only production default. The fixed
+native score-bias test is rejected and closed, including the narrow
+source-specific Hemsworth result. Do not reopen current-weight score, gate, routing,
 reference, residual, strength, block, time-scale, or backend sweeps. The
 comparison contract is in
 [`docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`](docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md).
-The confirmed planned scope was five source/audio pairs, baseline plus score
+The historical planned scope was five source/audio pairs, baseline plus score
 bias for each; the completed result has four usable pairs because the native
-RDJ branch timed out before output. No neutral controls were part of that
-matrix.
+RDJ branch timed out before output. It is not a future work item.
 A material improvement requires
 new learned conditioning, a matching trained audio adapter/checkpoint, or a new
 model path.

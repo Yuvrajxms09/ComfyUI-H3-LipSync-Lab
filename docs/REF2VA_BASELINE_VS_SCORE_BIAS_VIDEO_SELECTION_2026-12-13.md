@@ -1,7 +1,13 @@
 # Ref2VA baseline vs score-bias cross-video selection test
 
 Date: 2026-12-13
-Status: **HISTORICAL PLAN — executed where possible; see `REF2VA_SCORE_BIAS_SELECTION_RESULTS_2026-12-13.md`**
+Status: **ARCHIVED AND REJECTED — historical record only; never re-queue**
+
+The score-bias branch is permanently closed. This file records the old
+comparison design and its evidence; it is not a runbook, not an authorization,
+and not a recipe for a future score-bias or identity-wrapper render. Use
+`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md` for the only permitted execution
+path: the accepted dense baseline without any score-bias module or setting.
 
 The prepared local input package was
 `runs/ref2va_score_bias_selection_inputs_20261213/`. It contains fitted audio,
@@ -12,12 +18,12 @@ The completed result record is
 `docs/REF2VA_SCORE_BIAS_SELECTION_RESULTS_2026-12-13.md`. Do not re-queue this
 matrix.
 
-## Objective
+## Historical objective
 
-Compare the accepted dense Ref2VA baseline against the already-defined native
-time-local audio-key score-bias implementation on more than one existing source
-video, then select one production default. This is a fixed A/B comparison, not
-a new search for another score scale, time window, routing mode, or heuristic.
+The retired experiment compared the accepted dense Ref2VA baseline against the
+then-defined native time-local audio-key score-bias implementation on existing
+source videos. It was a fixed historical A/B comparison, not a justification
+for further score scales, time windows, routing modes, or heuristics.
 
 The baseline and score-bias arms must use the same source, exact audio, prompt,
 seed, graph, checkpoint, VAE, sampler, scheduler, steps, mask, block range,
@@ -60,11 +66,12 @@ downloaded output/baseline artifact, not a new source-video contract. The old
 Hemsworth 576x320 derivative and the 224x416 FL2VA diagnostic are not valid
 substitutes for the accepted 448x864 Ref2VA source.
 
-## Requested five-pair matrix
+## Historical five-pair matrix
 
-The operator confirmed five source/audio pairs. Each pair has exactly two
-target renders: one baseline and one score-bias arm. That is ten target renders
-total, not ten pairs. No neutral control is part of this matrix.
+The operator had confirmed five source/audio pairs. The historical design called
+for one baseline and one score-bias arm per pair, ten target renders total. No
+neutral control was part of that design. The design is closed and must not be
+recreated.
 
 | Pair | Source | Audio | Audio handling | Output contract |
 |---|---|---|---|---|
@@ -92,14 +99,15 @@ and graph contract.
 
 The existing Hemsworth/DemoDay15 and Titanic/Tom Cruise A/B artifacts remain
 historical evidence. They do not alter the requested count: the requested
-matrix was five pairs, baseline plus score bias for each, ten planned target
-renders; it is now closed with the RDJ exception recorded in the result file.
+matrix was five pairs, baseline plus score bias for each, ten target renders;
+it is now closed with the RDJ exception recorded in the result file.
 The four singing/rap cases already run on Tom Holland remain separate
 characterization evidence and are not silently substituted for this matrix.
 
-## Execution contract
+## Historical execution contract — not reusable
 
-For each new pair:
+The following records the settings used or intended for the historical work. It
+does not authorize a new pair:
 
 - use the validated Modal Volume `hf-hub-cache-ref2va-lipsync`;
 - use the validated `RTX-PRO-6000` image/runtime: ComfyUI `0.39.0`, Python
@@ -108,7 +116,8 @@ For each new pair:
 - use 25 steps, `res_multistep`, `simple`, denoise 1.0, seed `424242`;
 - use LipForcing, exact audio lock, coupling audio `.05`, reference `.15`,
   blocks `25..49`, energy gate on, global routing, reference subtraction `0..100`;
-- run exactly one baseline target arm and one score-bias target arm per pair;
+- the historical design used one baseline target arm and one score-bias target
+  arm per pair;
 - do not run any neutral arm for this matrix;
 - verify live `/system_stats`, `/queue`, and `/object_info` before queuing;
 - require completed histories, downloaded outputs, exact WAV event sheets, and
@@ -118,9 +127,10 @@ The baseline arm is the direct control for this selection comparison. A neutral
 control is intentionally excluded by the operator from this ten-render matrix.
 Do not add one unless the operator explicitly changes the scope.
 
-## Winner rule
+## Historical winner rule
 
-Score bias is promoted only if it improves event-localized mouth articulation
+The old selection rule would have promoted score bias only if it improved
+event-localized mouth articulation
 over baseline on at least three of the five source/audio pairs, while preserving
 identity, framing, eyes, upper face, background, jaw/teeth/lip texture, and
 source-like neutral behavior. A single positive case is not enough.
@@ -131,7 +141,7 @@ baseline as production default and retain score bias only as a case-specific
 experiment. Whole-video mouth MAE is supporting evidence only; it cannot decide
 the winner without normal-speed review and +/-4-frame audio-event review.
 
-After this comparison, do not continue with score-bias amplitude/window sweeps,
+The comparison is complete. Do not continue with score-bias amplitude/window sweeps,
 transcript variants, gate refreshes, routing variants, reference competition,
 or other current-weight heuristics. A further improvement requires a new
 trained checkpoint, matching audio adapter, learned conditioning objective, or

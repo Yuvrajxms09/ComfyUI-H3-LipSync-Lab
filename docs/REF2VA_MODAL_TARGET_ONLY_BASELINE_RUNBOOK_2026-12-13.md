@@ -13,17 +13,12 @@ same-seed neutral render unless:
 - a causal/audio-specific engineering claim is being made; or
 - the operator explicitly requests the control.
 
-The target-only switch is:
-
-```text
-H3_SCORE_BIAS_ARMS=target
-```
-
-The runner remains backward-compatible: omitting the variable preserves the
-old `target,neutral` behavior. The score-bias runner name is historical. A
-routine baseline must still use the identity implementation and must verify
-that `bias_config.json` says `score_bias_enabled=false`, `bias=0.0`, and
-`time_scale=0.0`.
+There is no score-bias switch for baseline output. Do not set
+`H3_SCORE_BIAS_ARMS`, use `score_bias_identity.py`, or invoke the historical
+score-bias runner. A baseline-only transport must load the accepted graph
+without importing any score-bias module. If the only available transport is
+the historical score-bias runner, stop before Modal preflight instead of
+simulating a baseline by disabling the bias.
 
 ## Fixed Modal runtime
 
@@ -41,11 +36,13 @@ second ComfyUI server, or change CUDA/Torch to solve a preflight problem.
 - controller flags: `COMFY_PROFILES=h3`,
   `MODAL_PIN_COMFY_TORCH=true`
 
-The local controller is:
+The historical local controller is **retired for execution**:
 
 ```text
 /Users/yuvraj/Desktop/minimax_h3/modal-comfyui/h3_score_bias_check.py
 ```
+
+It is retained only for provenance of old runs. It is not a baseline runner.
 
 The runner uses the existing `comfyui.image` definition and pre-populated
 Volume. Modal may build/cache the local image on the first invocation; do not
@@ -89,50 +86,27 @@ startup. If audio is shorter than 4.450 s, use it unchanged; the exact-lock
 contract leaves the remaining timeline silent. Record the original duration,
 the actual uploaded basename, and the trim decision in the run README.
 
-## Exact baseline invocation
+## Baseline invocation policy
 
-Use the matching graph and identity implementation. This is the target-only
-form used after the completed singing-case set:
-
-```bash
-ROOT=/Users/yuvraj/Desktop/minimax_h3
-RUN="$ROOT/runs/ref2va_<case_name>"
-INPUT="$ROOT/runs/<case_staging>/inputs"
-
-mkdir -p "$RUN"
-
-H3_SCORE_BIAS_ARMS=target \
-H3_SCORE_BIAS_RUN_DIR="$RUN" \
-H3_SCORE_BIAS_INPUT_DIR="$INPUT" \
-H3_SCORE_BIAS_TEMPLATE_GRAPH="$ROOT/runs/<matching_baseline_graph>/target/graph_api.json" \
-H3_SCORE_BIAS_AUDIO_NAME=<uploaded_audio_basename> \
-H3_SCORE_BIAS_PROMPT_FILE="$ROOT/runs/<case_staging>/baseline_prompt.txt" \
-H3_SCORE_BIAS_IMPLEMENTATION="$ROOT/modal-comfyui/score_bias_identity.py" \
-H3_SCORE_BIAS_CASE=<case_name> \
-H3_SCORE_BIAS_FILENAME_PREFIX=<case_name> \
-MODAL_GPU=RTX-PRO-6000 \
-MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync \
-COMFY_PROFILES=h3 \
-COMFY_VER=v0.39.0 \
-MODAL_PIN_COMFY_TORCH=true \
-uv run modal run "$ROOT/modal-comfyui/h3_score_bias_check.py"
-```
-
-For a causal or patch-validation run, change only
-`H3_SCORE_BIAS_ARMS=target,neutral`; keep the graph, source, audio, seed,
-sampler, mask, and baseline settings fixed.
+No execution command is published here until a baseline-only transport is
+installed and statically checked. This deliberate stop prevents another
+score-bias artifact from being mislabeled as baseline. When a baseline-only
+transport is available, it must use the fixed Modal contract above, accept one
+target graph and one fitted audio file, and expose no score-bias environment
+variables or implementation file.
 
 ## What proves a successful run
 
 Do not treat a queued prompt, Modal app ID, local commit, or plausible graph as
 an output. Require all of the following:
 
-1. `score_bias/bias_config.json` records the disabled identity path.
-2. `score_bias/stats.json` proves the expected runtime and GPU.
-3. `score_bias/schemas.json` is present and contains the expected H3 nodes.
-4. `score_bias/target_history.json` has `status.completed=true` and
+1. `baseline/manifest.json` proves that no score-bias module or score/logit
+   operation was loaded.
+2. `baseline/stats.json` proves the expected runtime and GPU.
+3. `baseline/schemas.json` is present and contains the expected H3 nodes.
+4. `baseline/target_history.json` has `status.completed=true` and
    `status.status_str=success`.
-5. `score_bias/target.mp4` exists and passes `ffprobe` for the expected
+5. `baseline/target.mp4` exists and passes `ffprobe` for the expected
    resolution, 24 fps, frame count, and duration.
 6. If the neutral arm was requested, its history and MP4 must also complete.
 7. The exact input basename, source hash, prompt ID, and output path are

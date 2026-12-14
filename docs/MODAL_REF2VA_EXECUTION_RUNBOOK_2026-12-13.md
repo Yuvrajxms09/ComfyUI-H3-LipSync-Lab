@@ -1,5 +1,10 @@
 # Modal Ref2VA Execution Runbook and Provenance Lock
 
+Status: **historical provenance only**. This document records completed runs
+and runtime facts. It is not an executable score-bias runbook. The score-bias
+controller and identity-wrapper path are permanently retired; future rendering
+is baseline-only under `REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`.
+
 This is the provenance and recovery reference for the completed Ref2VA
 investigation. It prevents future agents from selecting the wrong source,
 resolution, Modal runtime, CUDA/Torch stack, or recovery path.
@@ -174,11 +179,12 @@ runtime before re-establishing the validated contract.
 
 ### V4-style prompt probe (2026-12-13)
 
-The existing score-bias runner was reused with the validated Modal image and
-Volume, but the behavior-changing implementation was replaced by the local
-identity implementation `score_bias_identity.py`. Both run manifests record
-`score_bias_enabled: false`, `bias: 0.0`, and `time_scale: 0.0`; no score bias
-was applied. These are prompt-conditioning probe runs, not score-bias runs.
+Historical note: the old score-bias runner was reused with the validated Modal
+image and Volume, but the behavior-changing implementation was replaced by an
+identity shim. Both run manifests record `score_bias_enabled: false`,
+`bias: 0.0`, and `time_scale: 0.0`; no score bias was intended to apply. These
+are archived prompt-conditioning probe records, not baseline-run instructions.
+The identity-wrapper transport is retired and must not be reused.
 
 - DemoDay15 app: `ap-30yKJNrFI6s8RCWvxOO3g9`;
 - Tom Cruise app: `ap-eAxNnWSeA4phxw7S6BpjPw`;
