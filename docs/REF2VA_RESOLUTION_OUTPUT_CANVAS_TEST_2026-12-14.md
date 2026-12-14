@@ -1,6 +1,14 @@
 # Ref2VA output-canvas test — Tom Holland smoke and RDJ half-resolution
 
-Status: **Tom Holland smoke stopped before denoising; RDJ half-resolution target completed successfully**
+Status: **Historical ImageScale source-fit test; Tom smoke stopped before denoising; RDJ target completed successfully**
+
+This document records the earlier built-in `ImageScale` source-fit graph. It
+is not the later direct `VHS_LoadVideo` graph. The direct VHS graph is now the
+preferred operational lower-resolution workflow because it supplies one
+target-canvas `IMAGE` to the reference, LipForcing, and source-VAE branches;
+its crop and loader semantics are recorded in
+[`REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`](REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md).
+The production-quality default remains the accepted native Ref2VA graph.
 
 This document records the one narrow resolution experiment reopened by the
 operator on 2026-12-14. It does not reopen the closed score, gate, routing,
@@ -251,10 +259,11 @@ function or an explicitly verified equivalent with live schema proof.
   residuals, energy gate enabled, reference subtraction steps `0..100`.
 - No LoRA, score bias, audio cleanup, prompt change, or checkpoint change.
 
-The experiment runs target and same-seed neutral arms because this is a
-behavior-changing graph test. The neutral arm is required to distinguish
-preserved speech articulation from generic low-resolution mouth motion; it is
-not a routine output requirement.
+The pre-run plan called for target and same-seed neutral arms because this was
+designed as a behavior-changing graph test. The operator then explicitly
+requested target-only output after stopping the Tom Holland attempt. The
+completed RDJ result therefore has no neutral-control quality claim attached;
+routine target renders do not require a neutral pass.
 
 ## Workflow artifact
 
@@ -280,8 +289,11 @@ It uses the same accepted model path and adds only the source-canvas
 Pass requires all of the following:
 
 1. Live Modal `/system_stats`, `/queue`, and `/object_info` checks complete;
-2. target and neutral histories complete and download successfully;
-3. target and neutral MP4s are actually `288x160`, 24 fps, and 107 frames;
+2. the requested target history completes and downloads successfully; a
+   neutral history is required only when the run is making a causal or
+   behavior-changing claim;
+3. the target MP4 is actually the requested canvas, 24 fps, and the expected
+   frame count;
 4. target retains identity/framing and has mouth changes localized to the
    supplied speech events;
 5. neutral remains close to source and does not develop the same broad mouth
@@ -295,3 +307,5 @@ generic motion, identity loss, or damaged mouth texture is a quality rejection.
 The Tom Holland history and the RDJ history, output paths, ffprobe results,
 event sheets, and visual verdict are recorded above. The RDJ result does not
 authorize a resolution sweep; it is one successful `960x544` target render.
+The later direct-VHS result at the same canvas is a separate workflow and is
+recorded in `REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`.

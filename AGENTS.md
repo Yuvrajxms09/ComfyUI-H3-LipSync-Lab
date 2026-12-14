@@ -12,6 +12,8 @@ Read these before changing the H3 lipsync node or proposing a render:
 8. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
 9. `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`
 10. `docs/REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`
+11. `docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`
+12. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`
 
 ## Current decision
 
@@ -78,7 +80,11 @@ review.
 
 The validated Modal contract is fixed at Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
-`3.12.10`, Torch `2.10.0+cu130`, and dense/default attention. The correct
+`3.12.x`, Torch `2.10.0+cu130`, and dense/default attention. Historical
+2026-12-13 artifacts report Python `3.12.10`; the live 2026-12-14 direct-VHS
+schema smoke reported `3.12.6`. Treat the patch version as runtime evidence,
+not a stable image contract, and verify `/system_stats` before every
+explicitly authorized run. The correct
 Hemsworth source is `hemsworth_448x864_107f.mp4` at 448x864, 107 frames; never
 substitute the raw 462x868 source or the 576x320 derivative. Do not restart a
 Modal worker or create a fresh CUDA image to work around a mismatch. Require
@@ -105,30 +111,43 @@ conditioning or a new model path.
 
 ## Operator-authorized resolution exception — 2026-12-14
 
-The operator has reopened exactly one narrow resolution question: test whether
-the accepted Ref2VA graph can generate a true lower-resolution output when the
-source-preservation and LipForcing branches are resized before VAE encoding.
-This is not permission to reopen generic resolution, crop, mask, VAE, sampler,
-strength, or backend sweeps.
+The operator reopened one narrow resolution question: can the accepted Ref2VA
+workflow produce a true lower-resolution H3 canvas without silently relying on
+the untouched source latent? This was not permission for generic resolution,
+crop, mask, VAE, sampler, strength, or backend sweeps.
 
-The required first test is the documented Tom Holland normal-speech case in
-[`docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md).
-Use the committed example graph
-[`examples/ref2va_tom_holland_halfres_source_fit_api.json`](examples/ref2va_tom_holland_halfres_source_fit_api.json).
-It adds built-in ComfyUI `ImageScale` before the existing source `VAEEncode`
-and `LipForcingMask`, sets the H3 canvas to `288x160`, and leaves the native
-reference-video conditioning at the original source tensor. It must run on the
-existing validated Modal Volume/image contract, with no score-bias behavior.
+Two separately documented paths were involved:
 
-The previous direct `MiniMaxH3ReferenceToVideo` width/height change is not a
-valid resize test because `SetLatentNoiseMask` does not resize samples and
-`LTXVConcatAVLatent` preserves the supplied video latent. The original plan to
-try Tom Holland first was explicitly superseded after its detector failure;
-the completed RDJ result below is the only authorized resolution result.
-Do not post-resize a high-resolution render and call it a lower-resolution H3
-test. Require completed target and same-seed neutral histories, exact output
-dimensions, and visual/event review before deciding whether this seam is useful.
-Record one verdict and exactly one next action in the test document.
+1. **Historical ImageScale source-fit path.** The Tom Holland smoke and RDJ
+   follow-up are recorded in
+   [`docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md).
+   This path resizes the source-preservation branch before VAE encoding,
+   keeps native face alignment, resizes the returned mask, and leaves the
+   native reference branch intact. It is valid provenance, but it is not the
+   preferred future loader path.
+2. **Direct VHS path.** The completed operator-authorized follow-up is the
+   current preferred operational workflow for lower-resolution renders. It
+   uses normal `VHS_LoadVideo` with explicit 32-aligned dimensions and wires
+   its `IMAGE` directly to Ref2VA reference video, LipForcing, and source VAE.
+   See [`docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md).
+
+The direct VHS output must never be connected to `GetVideoComponents.video`:
+official `GetVideoComponents` expects native `VIDEO`, while VHS returns
+`IMAGE`. The first draft failed validation for exactly this reason. The
+corrected direct-VHS graph also keeps VHS embedded audio disconnected and uses
+the exact fitted external WAV through `MiniMaxH3ExactAudioLock`.
+
+The direct VHS preference is about one consistent target-resolution image
+tensor across H3 image branches. It is not a claim of better lipsync than the
+native graph, and it is not a fix for the unresolved high-resolution quality
+problem. For the full audit and stop rule, read
+[`docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`](docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md).
+
+For a routine target-only output, require a completed target history and
+downloaded MP4. Require a same-seed neutral only for a causal or
+behavior-changing claim, an explicitly requested control, or a diagnostic
+whose interpretation depends on it. Do not post-resize a high-resolution
+render and call it a lower-resolution H3 test.
 
 ### Resolution result — 2026-12-14
 
@@ -139,13 +158,15 @@ quality result and produced no video. The safe graph pattern is native face
 alignment followed by resizing only the returned mask, while the source
 preservation frames are resized before VAE encoding.
 
-The operator then authorized the higher-quality RDJ source. The committed
-workflow `examples/ref2va_rdj_halfres_source_fit_api.json` completed on the
-existing deployed pinned function and produced `960x544`, 24-fps, 107-frame
-output with the cleaned Despacito-after-3s audio. The operator judged this
-lower-resolution output better than the earlier higher-resolution RDJ
-Despacito output. Preserve it as a positive reference for this workflow. Do
-not infer that every resolution or source will improve; do not start a sweep.
+The operator then authorized the higher-quality RDJ source. The historical
+ImageScale workflow `examples/ref2va_rdj_halfres_source_fit_api.json` completed
+on the existing deployed pinned function and produced `960x544`, 24-fps,
+107-frame output with the cleaned Despacito-after-3s audio. The later direct
+VHS workflow also completed at `960x544`; its separate provenance is in the
+direct-VHS document. The operator judged the lower-resolution RDJ result
+better than the earlier higher-resolution RDJ Despacito output. Preserve the
+completed outputs as references, but do not infer that every resolution or
+source will improve and do not start a sweep.
 The exact history, output, event sheets, and visual assessment are in
 `docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md` and the dated local
 run directory.
@@ -158,10 +179,10 @@ vocal was fitted to the exact H3 duration with trailing silence only. This is
 an output/provenance record, not a new quality verdict or permission to start
 an audio/resolution matrix.
 
-### Resolution/crop invariant — 2026-12-14
+### Resolution/crop invariant — ImageScale source-fit path — 2026-12-14
 
-The RDJ half-resolution graph preserves the full source frame; it does not
-crop the video. `resolution_source_frames` uses built-in ComfyUI `ImageScale`
+The historical RDJ ImageScale half-resolution graph preserves the full source
+frame; it does not crop the video. `resolution_source_frames` uses built-in ComfyUI `ImageScale`
 with `crop=disabled`, `lanczos`, and an explicit `960x544` canvas before
 `VAEEncode`. The LipForcing detector still runs on native source frames for
 face-alignment reliability; only its returned mask is resized with
@@ -169,7 +190,7 @@ face-alignment reliability; only its returned mask is resized with
 the original source tensor. These branches are intentionally separate from the
 lower-resolution sampler input.
 
-Do not describe this as exact aspect-ratio preservation. The source is
+Do not describe this ImageScale result as exact aspect-ratio preservation. The source is
 `1920x1080` (16:9); exact half would be `960x540`, but `540` is not divisible
 by 32. `960x544` is the next 32-aligned height, so the full frame is uniformly
 stretched vertically by `544/540 = 1.007407` (about `0.74%`). No source pixels
@@ -185,6 +206,13 @@ width and height. Future resolution changes must state explicitly whether they
 accept grid-constrained stretch, implement letterbox/padding, or intentionally
 crop. Never silently resize or crop the source, and never claim exact aspect
 preservation for `960x544`.
+
+The direct VHS path has a different geometry contract: normal VHS uses
+center-fit cropping before Lanczos resize. The measured crops were 4 source
+pixels per side for Tom `576x320 → 1248x704` and 7 per side for RDJ
+`1920x1080 → 960x544`, with no top/bottom crop. Use the direct VHS document
+for that path; do not transfer the ImageScale “no source pixels removed” claim
+to it.
 
 ## Reopening the branch
 
@@ -212,8 +240,28 @@ Do not reopen that branch.
 Use only the code-defined `image` in `modal-comfyui/comfyui.py` through the
 existing `h3_score_bias_check.py` transport: Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
-`3.12.10`, Torch `2.10.0+cu130`, and `COMFY_PROFILES=h3`. Do not use a generic
+`3.12.x` (verify the live patch version), Torch `2.10.0+cu130`, and
+`COMFY_PROFILES=h3`. Do not use a generic
 latest image, another CUDA/GPU profile, a second ComfyUI install, or an
 invented restart path. The current-weight heuristic search is closed; a new
 trained checkpoint, matching adapter, or learned conditioning path is needed
 for a new research branch.
+
+### Direct VHS_LoadVideo target result — 2026-12-14
+
+`VHS_LoadVideo` returns `IMAGE`; wire it directly to Ref2VA reference video,
+LipForcing, and source VAE, never to `GetVideoComponents.video`. The H3 profile
+already includes VideoHelperSuite. Tom cleaned Despacito completed at
+`1248x704`; Tom `288x160` failed at LipForcing face detection; RDJ cleaned
+Despacito completed at `960x544`. Do not infer a quality improvement from
+execution alone or start a resolution sweep. See
+`docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`.
+
+The measured VHS center-fit crop is only horizontal: Tom loses 4 source pixels
+per side at `1248x704`, RDJ loses 7 per side at `960x544`, and neither loses
+top/bottom content. Direct VHS is the preferred operational lower-resolution
+workflow because one target-resolution IMAGE feeds the reference, LipForcing,
+and source-VAE branches. Keep dimensions 32-aligned; document the crop and do
+not call it exact aspect preservation or a lipsync-quality proof. The complete
+higher-resolution limit and documentation audit are in
+`docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`.

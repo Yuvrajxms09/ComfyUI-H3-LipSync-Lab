@@ -33,7 +33,8 @@ second ComfyUI server, or change CUDA/Torch to solve a preflight problem.
 - Volume: `hf-hub-cache-ref2va-lipsync`
 - GPU: `RTX-PRO-6000` Blackwell Server Edition
 - ComfyUI: `v0.39.0`
-- Python: `3.12.10`
+- Python: `3.12.x`; verify the live patch version. The 2026-12-14 direct-VHS
+  smoke reported `3.12.6`; older 2026-12-13 evidence reported `3.12.10`.
 - Torch: `2.10.0+cu130`
 - attention: dense/default PyTorch attention
 - private API inside the function: `127.0.0.1:8188`

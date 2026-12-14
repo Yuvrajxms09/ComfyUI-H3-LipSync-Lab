@@ -1,12 +1,16 @@
 # Ref2VA baseline vs score-bias cross-video selection test
 
 Date: 2026-12-13
-Status: **PLANNED — 10 target renders, no neutral controls; inputs prepared**
+Status: **HISTORICAL PLAN — executed where possible; see `REF2VA_SCORE_BIAS_SELECTION_RESULTS_2026-12-13.md`**
 
-The prepared local input package is
+The prepared local input package was
 `runs/ref2va_score_bias_selection_inputs_20261213/`. It contains fitted audio,
-native-resolution source copies, hashes, and no inference outputs. The operator
-has not authorized queueing these inputs.
+native-resolution source copies, hashes, and no inference outputs. This opening
+state is historical; the operator later authorized the comparison. Four usable
+pairs completed, while the native RDJ 29.97-fps branch timed out before output.
+The completed result record is
+`docs/REF2VA_SCORE_BIAS_SELECTION_RESULTS_2026-12-13.md`. Do not re-queue this
+matrix.
 
 ## Objective
 
@@ -88,8 +92,9 @@ and graph contract.
 
 The existing Hemsworth/DemoDay15 and Titanic/Tom Cruise A/B artifacts remain
 historical evidence. They do not alter the requested count: the requested
-matrix is five pairs, baseline plus score bias for each, ten planned target
-renders. The four singing/rap cases already run on Tom Holland remain separate
+matrix was five pairs, baseline plus score bias for each, ten planned target
+renders; it is now closed with the RDJ exception recorded in the result file.
+The four singing/rap cases already run on Tom Holland remain separate
 characterization evidence and are not silently substituted for this matrix.
 
 ## Execution contract
@@ -98,7 +103,7 @@ For each new pair:
 
 - use the validated Modal Volume `hf-hub-cache-ref2va-lipsync`;
 - use the validated `RTX-PRO-6000` image/runtime: ComfyUI `0.39.0`, Python
-  `3.12.10`, Torch `2.10.0+cu130`;
+  `3.12.x` verified through live `/system_stats`, Torch `2.10.0+cu130`;
 - use official Ref2VA, FP16 video VAE, FP32 audio VAE, dense/default attention;
 - use 25 steps, `res_multistep`, `simple`, denoise 1.0, seed `424242`;
 - use LipForcing, exact audio lock, coupling audio `.05`, reference `.15`,

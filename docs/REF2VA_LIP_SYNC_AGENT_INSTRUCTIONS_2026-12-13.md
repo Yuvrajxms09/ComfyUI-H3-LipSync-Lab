@@ -8,13 +8,14 @@ Torch/CUDA versions, schema preflight, and no-restart rule.
 
 ## Current status
 
-The accepted dense Ref2VA path is the production default. One operator-requested
-cross-video baseline-vs-score-bias selection test remains; its exact fixed
-contract and winner rule are in
+The accepted dense Ref2VA path is the production default. The operator-
+requested cross-video baseline-vs-score-bias selection test is complete; its
+fixed contract and results are in
 `REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`. The native
 time-local audio-key score-bias experiment is complete: negative on Titanic,
 and only a narrow source-specific positive on Hemsworth + DemoDay15. The
-current-weight heuristic branch remains closed outside that comparison.
+current-weight heuristic branch is closed; the result is not a pending work
+item or permission for another comparison.
 
 The transcript-related branch is closed as well. The manually timed V4-style
 prompt probe is documented separately and rejected: it used the correct
@@ -25,7 +26,7 @@ for new learned conditioning or a new model path.
 
 ## Do not run
 
-Outside the one fixed cross-video comparison, do not run:
+Do not run any new current-weight heuristic experiment:
 
 - score-bias amplitude, time-scale, or window sweeps;
 - reference-key competition controls;
@@ -34,7 +35,9 @@ Outside the one fixed cross-video comparison, do not run:
 - residual gain, normalization, or reference-strength variants;
 - arbitrary block/step schedules;
 - generic attention backend, VAE, sampler, LoRA, crop, resolution, or mask
-  changes.
+  changes. The only documented 2026-12-14 resolution exception was completed
+  and is not an open sweep; read the direct-VHS and high-resolution audit
+  documents before any future canvas request.
 
 Do not open Modal, Colab, Chrome, or a new runtime merely to revisit these
 ideas. Do not promote a result from aggregate MAE, filenames, tensor shapes,
@@ -56,9 +59,9 @@ model path. A reopened test must:
 1. create a new dated run root;
 2. preserve the accepted dense baseline;
 3. use one falsifiable tensor-level change;
-4. for the authorized cross-video selection test, run matched baseline and
-   score-bias target arms; add neutral only for an ambiguous case or explicit
-   causal-control request;
+4. for any genuinely reopened test, define whether a neutral control is needed;
+   routine target-only output does not require one, but causal or
+   behavior-changing claims do;
 5. require completed histories, downloaded outputs, exact-WAV event sheets,
    normal-speed review, and upper-face/background preservation;
 6. record one verdict and one next action only.
@@ -88,6 +91,6 @@ candidate and should not be run by default. Use the target-only Modal switch
 `REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`.
 
 Require `H3_SCORE_BIAS_ARMS=target,neutral` only for a behavior-changing code
-test, an ambiguous case in the authorized selection comparison, or an explicit
-operator request. This exception does not authorize another score-bias
-variant; it only determines whether a diagnostic control is needed.
+test, a causal engineering claim, or an explicit operator request. This
+exception does not authorize another score-bias variant; it only determines
+whether a diagnostic control is needed.

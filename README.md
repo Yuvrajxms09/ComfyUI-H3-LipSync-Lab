@@ -2,9 +2,9 @@
 
 ## Ref2VA lipsync investigation status
 
-The current-weight Ref2VA lipsync investigation is closed except for one
-operator-requested fixed baseline-vs-score-bias comparison across additional
-existing source videos. The complete
+The current-weight Ref2VA lipsync investigation and its one operator-requested
+fixed baseline-vs-score-bias comparison across additional existing source
+videos are complete. The complete
 hypothesis ledger, native tensor-path findings, Modal provenance, Titanic and
 Hemsworth score-bias results, final comparison media, and future-agent stop
 rule are documented in
@@ -17,12 +17,14 @@ rules are in
 The dense accepted Ref2VA workflow remains the production default. The fixed
 native score-bias test was negative on Titanic and only a narrow,
 source-specific positive on the correct Hemsworth portrait + DemoDay15 case.
-Do not reopen current-weight score, gate, routing, reference, residual,
-strength, block, time-scale, or backend sweeps outside that one comparison. The
+The comparison is closed; do not reopen current-weight score, gate, routing,
+reference, residual, strength, block, time-scale, or backend sweeps. The
 comparison contract is in
 [`docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`](docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md).
-The confirmed scope is five source/audio pairs, baseline plus score bias for
-each: ten target renders total and no neutral controls.
+The confirmed planned scope was five source/audio pairs, baseline plus score
+bias for each; the completed result has four usable pairs because the native
+RDJ branch timed out before output. No neutral controls were part of that
+matrix.
 A material improvement requires
 new learned conditioning, a matching trained audio adapter/checkpoint, or a new
 model path.
@@ -66,6 +68,17 @@ height above exact half-height `540`, producing only about `0.74%` vertical
 stretch. The full geometry audit and the old `1920x1072` VAE-crop distinction
 are documented in
 [`docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_RESOLUTION_OUTPUT_CANVAS_TEST_2026-12-14.md).
+
+The later operator-authorized direct `VHS_LoadVideo` test is documented in
+[`docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`](docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md).
+That graph is the preferred operational workflow for future lower-resolution
+renders because one target-canvas `IMAGE` feeds the reference-video,
+LipForcing, and source-VAE branches. Normal VHS center-fits and therefore
+removes only the measured small horizontal edge strips when the source and
+target aspects differ; it is not a proof of better lipsync. The full
+documentation audit, including the unresolved higher-resolution quality
+problem and the exact stop rule, is in
+[`docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`](docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md).
 
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 

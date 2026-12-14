@@ -47,6 +47,13 @@ require live `/system_stats`, `/queue`, and `/object_info` checks. The
 Hemsworth `stats.json` proves ComfyUI `0.39.0`, Torch `2.10.0+cu130`, Python
 `3.12.10`, and `cuda:0 NVIDIA RTX PRO 6000 Blackwell Server Edition`.
 
+Those are the exact versions observed in the dated 2026-12-13 evidence above,
+not a promise of a patch-level Python pin. The live 2026-12-14 direct-VHS
+schema smoke reported Python `3.12.6` on the same Python `3.12` image family.
+Future runs must verify `/system_stats` and record the observed patch version;
+the operational contract is Python `3.12.x`, ComfyUI `0.39.0`, and Torch
+`2.10.0+cu130`.
+
 ### Torch/CUDA image lock
 
 The failed temporary runner used an image/core combination that did not match

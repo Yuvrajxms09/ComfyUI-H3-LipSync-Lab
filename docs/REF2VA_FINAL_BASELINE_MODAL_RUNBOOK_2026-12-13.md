@@ -3,6 +3,9 @@
 This is the canonical production baseline for current-weight MiniMax H3 Ref2VA
 lipsync. It is target-only for routine output generation. The score-bias
 selection branch is closed and must not be enabled for baseline renders.
+The 2026-12-14 direct-VHS lower-resolution test is a separate, completed
+workflow-path audit; it does not replace this native production baseline. Read
+`REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md` before using that path.
 
 ## Canonical baseline
 
@@ -88,7 +91,7 @@ Server Edition. Expected live values are:
 
 ```text
 ComfyUI 0.39.0
-Python 3.12.10
+Python 3.12.x (verify `/system_stats`; 3.12.6 was observed on 2026-12-14)
 Torch 2.10.0+cu130
 device cuda:0 NVIDIA RTX PRO 6000 Blackwell Server Edition
 attention: pytorch/dense
@@ -144,7 +147,8 @@ The prepared examples are under:
 runs/ref2va_score_bias_selection_inputs_20261213/inputs/audio_fit/
 ```
 
-The RDJ source remains native at 1920x1080/29.97 fps. Its requested output is
+This is the historical 2026-12-13 RDJ selection contract. The RDJ source
+remains native at 1920x1080/29.97 fps. Its requested output is
 only a graph output setting of 960x544; never resize or re-encode the source.
 Its 5.679002-second audio requires graph duration `5.679002`, producing an
 H3-aligned 141-frame target. The corrected graph passed audio lock, but dense

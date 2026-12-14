@@ -63,7 +63,9 @@ invent a restart operation.
 - Modal Volume: `hf-hub-cache-ref2va-lipsync`;
 - GPU: `RTX-PRO-6000`;
 - ComfyUI: `0.39.0`;
-- Python: `3.12.10`;
+- Python: `3.12.x`; historical 2026-12-13 artifacts reported `3.12.10`,
+  while the live 2026-12-14 direct-VHS schema smoke reported `3.12.6`; verify
+  `/system_stats` for every run;
 - Torch: `2.10.0+cu130`;
 - attention: dense/default PyTorch;
 - private Comfy API inside the function: `127.0.0.1:8188`.
@@ -169,7 +171,7 @@ stop/redeploy/duplicate the worker to force progress.
 
 ## RDJ resolution and audio provenance
 
-The accepted half-resolution graph is
+The historical ImageScale half-resolution graph is
 `examples/ref2va_rdj_halfres_source_fit_api.json`. It keeps the source at
 `1920x1080`, uses built-in `ImageScale(crop="disabled")` on the source
 preservation branch before VAE encoding, runs LipForcing alignment on native
@@ -240,6 +242,32 @@ but it has no completed history and no MP4. It was also an `800x448` attempt,
 not full resolution. Therefore the correct conclusion is **not proven and
 must be treated as not run**. The first completed RDJ Rap God render using
 cleaned audio is the 2026-12-14 `960x544` target listed above.
+
+## Direct VHS lower-resolution workflow — 2026-12-14
+
+The later direct-VHS test is a separate workflow from the ImageScale graph
+above. Normal `VHS_LoadVideo` returns `IMAGE` and was wired directly to
+Ref2VA reference video, LipForcing, and source-preservation VAE. It was never
+connected to `GetVideoComponents`, which expects native `VIDEO`; the first
+draft failed validation for that type mismatch. VHS embedded audio was left
+unused, and the exact fitted external WAV remained on the
+`MiniMaxH3ExactAudioLock` path.
+
+The completed direct-VHS outputs are:
+
+- Tom Holland + cleaned Despacito at `1248x704`, prompt
+  `6fca21f7-9d23-4ca3-89cd-73995953617a`;
+- RDJ + cleaned Despacito at `960x544`, prompt
+  `7203730d-1a40-4dfa-9454-39533f684df1`.
+
+Tom `288x160` failed before denoising at LipForcing face detection; it is not
+a quality result. The direct-VHS crop audit found 4 source pixels per side for
+Tom and 7 per side for RDJ, with no top/bottom crop. Direct VHS is the
+preferred operational lower-resolution workflow because all H3 image branches
+receive one target-canvas image, but it is not a proven lipsync improvement.
+Read `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md` and
+`docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md` for
+the full distinction and the unresolved high-resolution issue.
 
 ## Stop rule for the next chat
 
