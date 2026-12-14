@@ -116,7 +116,7 @@ It replaces only these managed folders under
 | `ComfyUI-KJNodes` | `2a64f592a9b27166642527dd42f759bc73431286` |
 | `MaskVidExperiments` | `c32ed8c17e6fe892a174ebf25fe98b1317de97fb` |
 | `ComfyUI-H3-ExactAudioLock` | `559196913108ca9bb58abf6f1a3d06be369532e9` plus the checked-in H3 mask-layout patch |
-| `ComfyUI-H3-LipSync-Lab` | `c95a9cdcb5851f57aced24ad00748899ad191b6c` |
+| `ComfyUI-H3-LipSync-Lab` | `80d7886c7a75838af59340c4a2edd0246feb0300` (contains this setup patch) |
 | `ComfyUI-LipForcingMask` | `4ca0b1063c6b045e913d9b2652da4148f1721f8f` |
 | external `LipForcing` | `fc864771eb347ca3ccaaef9c0b583ff6ccc9f184` |
 
