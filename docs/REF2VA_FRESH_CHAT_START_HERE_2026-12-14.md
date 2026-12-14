@@ -4,6 +4,12 @@ This is the first document a new agent should read. It is an operational
 handoff, not a new research plan. It states what is finished, what is
 production, what is rejected, and what must not be repeated.
 
+For the newest source/audio inventory and the saved Chris Evans 720p/1080p
+inputs, read [`REF2VA_FRESH_CHAT_HANDOFF_2026-12-14.md`](REF2VA_FRESH_CHAT_HANDOFF_2026-12-14.md)
+first. The paste-ready Colab installer is
+[`../colab_setup_ref2va_vhs_baseline.py`](../colab_setup_ref2va_vhs_baseline.py);
+it installs setup only and does not queue inference.
+
 ## One-sentence status
 
 The accepted dense native MiniMax H3 Ref2VA workflow is the production default;
