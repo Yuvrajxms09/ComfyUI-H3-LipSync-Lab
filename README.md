@@ -2,6 +2,12 @@
 
 ## Ref2VA lipsync investigation status
 
+For a new chat or agent, start with
+[`docs/REF2VA_FRESH_CHAT_START_HERE_2026-12-14.md`](docs/REF2VA_FRESH_CHAT_START_HERE_2026-12-14.md).
+It is the current operational handoff: completed work, fixed production
+settings, rejected branches, exact Modal path, direct-VHS behavior, and stop
+conditions.
+
 The current-weight Ref2VA lipsync investigation and its one operator-requested
 fixed baseline-vs-score-bias comparison across additional existing source
 videos are complete. The complete
