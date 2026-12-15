@@ -131,14 +131,58 @@ Do not create a second image, install another ComfyUI, change CUDA/GPU, stop
 or restart a live worker, or use a generic/latest image to work around a
 preflight mismatch.
 
+## Runner provenance correction — 2026-12-15
+
+The checked-in `modal-comfyui/h3_ref2va_baseline.py` is an intended clean
+runner, not a validated successful runner. Its Chris Evans 720p attempt passed
+preflight and then aborted at first denoise with native
+`c10::AcceleratorError: CUDA error: invalid argument` from the CUDA allocator;
+its diagnostic retry also failed and produced no MP4. Do not claim it produced
+the accepted results or use it for a new render until that runtime failure is
+resolved.
+
+The recent outputs classified as baseline behavior were produced by the older
+working `h3_score_bias_check.py` controller with `score_bias_identity.py` and
+the prompt-file no-op path. Their saved manifests record
+`score_bias_enabled=false`, `bias=0.0`, and `time_scale=0.0`, so the native
+attention behavior was unchanged. This explains the historical results but
+does not make that controller a clean baseline-only implementation. The
+score-bias branch remains rejected; no future agent may silently use the old
+controller as if it were the clean runner.
+
+The exact weight setup is `modal-comfyui/scripts/populate_ref2va_volume.py`.
+The image/dependency setup is `modal-comfyui/comfyui.py`. The current
+execution gap and the commands used for both are recorded in the consolidated
+2026-12-15 ledger.
+
 ## Recent provenance correction
 
 The 720-pixel Chris Evans output and the near-1080-pixel Chris Evans output
-created on 2026-12-14 were accidentally run through the score-bias path. They
-are **not baseline outputs**, regardless of their native settings or visual
-quality. Keep them labelled as score-bias artifacts and do not use them to
-judge the baseline or resolution quality.
+created on 2026-12-14 were run through the historical score-bias controller,
+but their saved manifests record the identity/no-op configuration
+(`score_bias_enabled=false`, `bias=0.0`, `time_scale=0.0`). Therefore they are
+**native baseline behavior with historical transport provenance**, not clean
+baseline-only runner outputs. Keep that distinction in their labels: they may
+be used as behavior-equivalent baseline evidence, but they must not be called
+proof that the clean runner worked, and they must not be used to reopen the
+score-bias branch.
 
 The next authorized render, if any, must be a fresh baseline-only run with a
 new dated run directory and an explicit baseline manifest. No render is
 authorized by this documentation change.
+
+## Optional Pika Ref2VA adapter status — 2026-12-15
+
+The native ComfyUI adapter
+`pika_h3_flex_ref2va_comfy_bf16.safetensors` from
+`Pika-Labs/Pika-H3-Flex` is a pending, separately scoped candidate. It is not
+part of the baseline, has not yet been tested in this H3 workflow, and must
+not be loaded into an ordinary production render. Its exact revision,
+Volume-staging command, and test criteria are in
+`REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`, Section 13.
+
+The adapter should not be tested by blindly adding it to the accepted
+25-step graph: the publisher's ComfyUI guide specifies strength `1.0` and a
+Pika six-NFE schedule. First test it, if authorized, as a separate
+704/768-class Ref2VA compatibility smoke. Do not combine the first adapter
+test with the known 1080-class resolution problem.

@@ -287,3 +287,75 @@ The pinned Colab setup and compatibility patch are in
 `docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`. The complete
 higher-resolution limit and documentation audit are in
 `docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`.
+
+## Consolidated results and current input inventory — 2026-12-15
+
+The complete current ledger is
+[`docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`](docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md).
+Read it before describing a result, selecting a source, or writing a new
+runner. It reconciles the recent 720/1080 canvases, RDJ and Chris Evans
+comparisons, the 1504x1088 and 1248x704 VHS cases, the 30-second Discord
+outputs, the longer cleaned audio inventory, and the historical transport
+provenance.
+
+Important corrections carried into the ledger:
+
+- `score_bias/` is not a classification. Inspect the saved manifest. The
+  recent Chris Evans cleaned-Despacito pair, RDJ 960x544 pair, 2026-12-15
+  direct-VHS Despacito cases, and 30-second Discord cases are baseline only
+  where their manifests show `score_bias_enabled=false`, `bias=0.0`, and
+  `time_scale=0.0`.
+- RDJ 1248x704/1920x1088 artifacts, the older 1920x1072 RDJ Despacito
+  artifact, Chris Evans Rap God native artifacts, and the Tom Holland loop
+  smoke have active or historical score-bias provenance and are not baseline
+  evidence. Do not use them to make a production or resolution claim.
+- The successful sequential batch scripts explain historical provenance, but
+  they still call the retired `h3_score_bias_check.py` transport with an
+  identity shim. Do not invoke them for a new run. If the baseline-only Modal
+  transport is unavailable, stop before preflight.
+- The timestamped transcript was correct for the exact WAV and was rejected
+  only on output quality/regression. Color correction is out of scope.
+- 704/768-class output remains the practical quality range. High-resolution
+  H3 execution is possible, but the evidence supports a case-dependent
+  quality envelope, not a single proven 1080p bug or permission for a sweep.
+
+The fixed baseline, exact Modal image/volume/GPU/Torch contract, direct
+`VHS_LoadVideo` wiring, audio-duration rules, known failures, and all current
+input/output paths are maintained in that ledger. Update it together with
+this file if a future authorized baseline render completes.
+
+### Modal setup and runner reality
+
+The exact weight bootstrap is `../modal-comfyui/scripts/populate_ref2va_volume.py`.
+It uses Hugging Face `snapshot_download` and the Modal `huggingface-secret` to
+populate the `hf-hub-cache-ref2va-lipsync` Volume with the Ref2VA/Qwen/VAEs,
+LipForcing mask, and detector assets. The code-defined image and dependency
+setup is `../modal-comfyui/comfyui.py`.
+
+The intended clean runner is `../modal-comfyui/h3_ref2va_baseline.py`, but it
+was the failed runner: it aborted at first denoise with native CUDA
+`invalid argument` and produced no completed MP4. The recent successful
+baseline-behavior outputs were produced by the historical batch scripts via
+`h3_score_bias_check.py` plus `score_bias_identity.py`; their saved no-op
+manifests prove the attention behavior was unchanged, but that transport is
+retired and is not a clean runner. Do not call the clean runner proven or copy
+the historical transport without an explicit tooling decision. The exact
+setup order, environment, failure logs, and input/audio catalogue are in
+`docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`.
+
+The actual recent batch entrypoints were
+`../scripts/run_ref2va_four_despacito_vhs_baselines_20261215.py` and
+`../scripts/run_ref2va_two_long_discord_baselines_20261215.py`. They ran
+sequentially and waited for a completed MP4 before starting the next case.
+Section 12 of the consolidated ledger is the required output-analysis
+procedure: classify the manifest, prove completed history and `ffprobe`, use
+the exact WAV event sheets, use geometry-appropriate regional metrics, and
+review the full video plus event windows at normal speed. RMS/MAE are not
+phoneme or lipsync scores.
+
+The optional Pika H3 Flex native Ref2VA adapter is documented in Section 13 of
+the ledger. It is staged separately with
+`../modal-comfyui/scripts/populate_pika_ref2va_lora.py`, remains untested, and
+is not part of the baseline. Do not mix its first compatibility test with the
+known 1080-class resolution problem; use the documented 704/768-class smoke
+and publisher sampling constraints first.

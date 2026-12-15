@@ -5,6 +5,12 @@ what is finished, what is production, what is closed, how the validated Modal
 path was run, and the provenance audit of the latest RDJ outputs. It is not a
 new experiment plan.
 
+The later 2026-12-15 consolidated ledger is
+[`REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`](REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md).
+Use it for the newer Chris Evans, RDJ, direct-VHS, 1504x1088/1248x704, and
+30-second Discord results and for the complete source/audio inventory. This
+file remains the compact Modal and stop-rule record.
+
 ## Current decision
 
 Keep the dense native MiniMax H3 Ref2VA workflow as the production default.
@@ -107,6 +113,27 @@ The image sets the H3 Torch stack before Comfy's install and uses
 environment flag matters. The H3 model and LipForcing assets are already on
 the Volume. Do not download weights again during a normal inference.
 
+The script that populated that Volume was
+`modal-comfyui/scripts/populate_ref2va_volume.py`. It uses Hugging Face
+`snapshot_download` for the Ref2VA checkpoint, Qwen encoder, FP16 video VAE,
+and FP32 audio VAE, stages the fixed LipForcing mask and InsightFace detector
+files, writes `h3_ref2va_model_manifest.json`, and commits the Volume. The
+image/dependency setup remains `modal-comfyui/comfyui.py`; the intended clean
+runner is `modal-comfyui/h3_ref2va_baseline.py`.
+
+That clean runner was attempted and failed at first denoise with native CUDA
+`invalid argument`, so it is not the runner that produced the accepted recent
+outputs. Those outputs were produced by the historical score-bias controller
+with `score_bias_identity.py` and a manifest-proven no-op. Keep this as
+provenance only; do not call the old controller a clean baseline runner.
+
+The optional Pika native Ref2VA adapter is now staged in the same Volume for a
+future, separately labelled test:
+`pika_h3_flex_ref2va_comfy_bf16.safetensors`. It is not part of the baseline
+and has no completed render. Do not combine its first compatibility smoke with
+the known 1080-class quality problem; follow Section 13 of the consolidated
+ledger for the publisher's six-NFE sampling contract and rejection criteria.
+
 Use these environment values together:
 
 ```text
@@ -120,6 +147,20 @@ MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync
 ```
 
 ### Runner sequence
+
+#### Historical working path — provenance only
+
+The recent completed batches were produced by
+`../scripts/run_ref2va_four_despacito_vhs_baselines_20261215.py` and
+`../scripts/run_ref2va_two_long_discord_baselines_20261215.py`. Each invoked
+`uv run modal run h3_score_bias_check.py` from `modal-comfyui/`, using
+`score_bias_identity.py`, a prompt-file no-op configuration, the
+`hf-hub-cache-ref2va-lipsync` Volume, and the fixed H3 image/runtime. The
+saved manifests prove native baseline behavior only when they contain
+`score_bias_enabled=false`, `bias=0.0`, and `time_scale=0.0`, alongside
+completed history and a downloaded MP4. This is the exact historical path that
+worked; it is not a clean baseline-only runner and is recorded for provenance,
+not for new execution.
 
 Use only a baseline-only transport. Do not invoke
 `modal-comfyui/h3_score_bias_check.py`, use `score_bias_identity.py`, or set
@@ -136,6 +177,16 @@ basenames, exact audio-lock sample count, and 32-pixel output dimensions.
 After submission, wait for `/history/<prompt_id>` with completed/success status,
 then stream the MP4 through the existing 512-KiB part transfer and verify the
 assembled file with `ffprobe`.
+
+For quality review, follow Section 12 of
+`docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`: verify the exact
+fitted WAV, generate five RMS event windows with
+`scripts/render_h3_audio_event_sheets.py`, use
+`scripts/compare_h3_audio_events.py` only with geometry-appropriate regions,
+and review the full video plus each event window at normal speed. Use
+`scripts/compare_h3_baseline_score_bias.py` only to reproduce the archived
+historical arm-to-arm matrix; it has no neutral control and is not a
+phoneme/lipsync scorer.
 
 For a 107-frame/24-fps, 4.458333-second graph, Exact Audio Lock's usable H3
 timeline is 142,400 samples at 32 kHz. Preserve the audio start. Trim only
