@@ -87,6 +87,23 @@ hard-setting zero bias and `baseline_target` only. Do not invoke the
 controller directly, hand-copy its environment, or create an active-bias arm.
 If the scheduler or its gate is unavailable, stop at preflight.
 
+### Baseline-only comparison rule
+
+Future comparisons are baseline-only. Before opening or measuring a candidate,
+inspect its saved manifest and require completed history, a downloaded MP4,
+`score_bias_enabled=false`, `bias=0.0`, `time_scale=0.0`, an identity/no-op
+implementation, and `baseline_target` only. Compare verified baseline outputs
+with the source video and exact WAV; do not compare them with an active
+score-bias artifact.
+
+Any artifact with `score_bias_enabled=true`, nonzero bias/time scale,
+`score_bias_target`, multiple selection arms, or ambiguous provenance is
+excluded from visual review, event metrics, resolution conclusions, and winner
+selection. `scripts/compare_h3_baseline_score_bias.py` and the historical
+selection directories are retained only for provenance; do not run them. If a
+case has only a score-bias output, state that no verified baseline comparison
+is available and stop there.
+
 ## 2. Fixed native baseline and prompt
 
 The model-side coupling remains the accepted runtime patch. On
@@ -898,20 +915,10 @@ event-localized timing, and stable upper-face/background behavior together.
 Do not call whole-video MAE, mouth MAE, or RMS a phoneme/lipsync score. These
 numbers measure localized image change and audio dependence only.
 
-For the historical baseline-versus-score-bias selection matrix only, the
-separate script was:
-
-```bash
-python scripts/compare_h3_baseline_score_bias.py \
-  <case-key> <baseline.mp4> <historical_score_bias.mp4> \
-  <exact_fitted.wav> <comparison-dir>/arm_difference_metrics.json
-```
-
-That script requires matching geometry and frame rate and reports arm-to-arm
-mouth/upper-face/background differences plus event/off-event differences. It
-has no neutral control and cannot establish which arm is phoneme-correct; its
-results are historical selection evidence only. Do not use it to reopen the
-rejected branch.
+The historical baseline-versus-score-bias comparison script is retained only
+as archival provenance. Do not run it for a new comparison, resolution
+decision, lipsync assessment, or production selection. Use only the verified
+baseline paths in Section 7 and the manifest gate above.
 
 ### 12.4 Side-by-side review rules
 

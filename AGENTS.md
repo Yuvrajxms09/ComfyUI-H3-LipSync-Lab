@@ -64,6 +64,23 @@ the branch. See
 `docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
 Do not promote or repeat that output.
 
+### Baseline-only comparison lock — 2026-12-15
+
+All future visual, audio-event, resolution, and winner comparisons must use
+only completed outputs whose saved manifest proves native baseline behavior:
+`score_bias_enabled=false`, `bias=0.0`, `time_scale=0.0`, identity/no-op
+implementation, and `baseline_target` only. Compare those outputs against the
+source video and exact supplied WAV as needed.
+
+Never compare an active score-bias output against a baseline, include it in a
+winner decision, or use it as evidence of a resolution or lipsync result.
+Exclude manifests with `score_bias_enabled=true`, nonzero bias/time scale,
+`score_bias_target`, multi-arm selection, or ambiguous provenance. The old
+score-bias comparison script and selection directories are archival only and
+must not be run. If a requested case has no verified baseline output, report
+that the baseline comparison is unavailable; do not substitute the score-bias
+artifact.
+
 The singing/rap inputs are catalogued separately in the workspace run package
 and are not ordinary-speech acceptance evidence. Before testing one, read the
 singing/rap catalog and normalize the source/audio contract explicitly. For a
