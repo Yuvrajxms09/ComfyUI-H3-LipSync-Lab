@@ -374,6 +374,11 @@ The actual recent batch entrypoints were
 `../scripts/run_ref2va_four_despacito_vhs_baselines_20261215.py` and
 `../scripts/run_ref2va_two_long_discord_baselines_20261215.py`. They ran
 sequentially and waited for a completed MP4 before starting the next case.
+For any new source video/audio pair, use
+`../scripts/run_ref2va_historical_noop_baseline.py` with a reviewed direct-VHS
+graph template and a new empty run root. It accepts arbitrary 32-aligned
+canvas/step values while forcing the same no-op contract and writing a
+manifest; do not call the Modal controller directly.
 Section 12 of the consolidated ledger is the required output-analysis
 procedure: classify the manifest, prove completed history and `ffprobe`, use
 the exact WAV event sheets, use geometry-appropriate regional metrics, and

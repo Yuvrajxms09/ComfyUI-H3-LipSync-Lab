@@ -79,10 +79,13 @@ completed history:
 | no completed history or no downloaded MP4 | not a completed result |
 
 The approved future rule is stricter than the historical classification:
-future runs must use a baseline-only transport that never imports the retired
-score-bias module or identity shim. If that transport is unavailable, stop at
-preflight rather than translating the old runner into a supposedly disabled
-mode.
+future runs must use the checked-in no-op scheduler
+`scripts/run_ref2va_historical_noop_baseline.py` or one of its reviewed
+sequential wrappers. That scheduler deliberately uses the historical
+controller and `score_bias_identity.py` only as transport compatibility, while
+hard-setting zero bias and `baseline_target` only. Do not invoke the
+controller directly, hand-copy its environment, or create an active-bias arm.
+If the scheduler or its gate is unavailable, stop at preflight.
 
 ## 2. Fixed native baseline and prompt
 
@@ -154,10 +157,33 @@ The recurring preparation contract was:
    of execution. A queued prompt, app id, local graph, or filename is not
    proof.
 
-### Historical sequential scripts
+### Historical no-op schedulers
 
-The following scripts explain how the recent batches were assembled. They
-are provenance records, not permission to invoke the retired transport:
+`scripts/run_ref2va_historical_noop_baseline.py` is the canonical one-case
+wrapper for an arbitrary source video/audio pair. It uses the same working
+historical Modal transport as the completed batches, but hard-sets
+`score_bias_enabled=false`, zero bias/time scale, the identity implementation,
+and `baseline_target` only. It accepts `--source`, `--audio`, a reviewed
+direct-VHS `--graph-template`, a new empty `--run-dir`, 32-aligned
+`--resolution`, and optional `--steps`/`--frames`. It normalizes the source to
+24 fps, converts the exact audio to PCM16 mono 32 kHz, records the graph and
+manifest, and refuses non-VHS/FFmpeg/component graphs. It must be used for a
+new arbitrary input instead of invoking `h3_score_bias_check.py` directly.
+
+The invocation shape is:
+
+```text
+python scripts/run_ref2va_historical_noop_baseline.py \
+  --source /absolute/source.mp4 \
+  --audio /absolute/exact_audio.wav \
+  --graph-template /absolute/reviewed_vhs_graph_api.json \
+  --run-dir runs/<new_dated_case> \
+  --resolution 1248x704 \
+  --steps 25
+```
+
+The following reviewed sequential scripts preserve the exact recent batch
+contracts:
 
 - `scripts/run_ref2va_four_despacito_vhs_baselines_20261215.py` prepared and
   ran four cases sequentially: What Makes People Attractive and TIP TOE at
@@ -560,7 +586,7 @@ and completed history unless explicitly marked historical or incomplete.
 | Chris Evans + cleaned Despacito, 1080 source | 1088x1920, 4.458333 s | `runs/ref2va_vhs_chris_evans_identity_baseline_despacito_1080_20261214/score_bias/baseline_target.mp4` | native baseline behavior by no-op manifest; historical transport provenance; sharper but less consistently responsive mouth timing than 704x1280 |
 | RDJ + cleaned Despacito | 960x544, 4.458333 s | `runs/ref2va_resolution_rdj_halfres_20261214/deployed_existing_function/target.mp4` | accepted native baseline behavior; operator preferred it over problematic higher-resolution Despacito |
 | RDJ + cleaned Rap God | 960x544, 4.458333 s | `runs/ref2va_resolution_rdj_halfres_rapgod_20261214/deployed_existing_function/target.mp4` | accepted native baseline behavior; cleaned audio proven by output-audio correlation; plausible event response, not a phoneme score |
-| Tom + Rap God / Despacito; Leo + Rap God / Despacito | 704 and 768 classes, 4.458333 s | `runs/ref2va_resolution_tom_leo_704_768_cleaned_20261214/` | ImageScale/native-canvas target-only baseline behavior; 704 and 768 nearly tied; 704 is the practical Tom choice, Leo 704 safer for Despacito, Leo 768 acceptable for detail |
+| Tom + Rap God / Despacito; Leo + Rap God / Despacito | 704 and 768 classes, 4.458333 s | `runs/ref2va_resolution_tom_leo_704_768_cleaned_20261214/` | historical score-bias artifacts; manifests show `score_bias_enabled=true`, so they are not baseline evidence |
 | LET THEM + cleaned Despacito | 1504x1088, 4.458333 s | `runs/ref2va_vhs_let_them_despacito_baseline_1504x1088_20261215/score_bias/baseline_target.mp4` | native baseline behavior by no-op manifest; historical transport provenance; direct VHS canvas test; 16:9 source center-fit into narrower canvas, so horizontal edge content is removed |
 | What Makes People Attractive + cleaned Despacito | 1504x1088 and 1248x704, 4.458333 s | `runs/ref2va_vhs_what_makes_people_attractive_despacito_baseline_*_20261215/` | both native baseline-behavior target renders by no-op manifest; historical transport provenance; 1248x704 is the practical lower canvas; do not claim a universal resolution winner from this pair |
 | TIP TOE + cleaned Despacito | 1504x1088 and 1248x704, 4.458333 s | `runs/ref2va_vhs_mean_women_tip_toe_despacito_baseline_*_20261215/` | both native baseline-behavior target renders by no-op manifest; historical transport provenance; same canvas caveat as above |
@@ -599,10 +625,43 @@ used as baseline evidence:
 | Tom Holland loop6 + long `man_speak` | `runs/ref2va_vhs_tom_holland_loop6_20261214/`; manifest shows score bias active; output proves a long run completed, not baseline quality |
 | 12/13 new-Modal-account MelBand outputs labelled `baseline_target` | `runs/ref2va_new_modal_account_melband_*_20261213/` and `runs/ref2va_new_modal_account_baseline_hemsworth_rap_god_20261213/`; their manifests show `score_bias_enabled=true`; keep them as historical visual outputs, not baseline evidence |
 
-The problematic RDJ high-resolution Despacito output was therefore not
+The older problematic RDJ high-resolution Despacito output was therefore not
 evidence of a clean baseline failure. It was a high-resolution historical
-score-bias artifact. The clean baseline comparison that is safe to use is the
-960x544 RDJ Despacito render against the fixed source/audio contract.
+score-bias artifact. The later 1920x1088 RDJ outputs in Section 14 are a
+separate no-op baseline batch and must be classified from their own manifests.
+
+### B.1 Resolution and step provenance matrix
+
+This matrix is provenance only. It deliberately records filenames, canvas,
+steps, and manifest classification without adding a new visual verdict.
+
+| Output file | Canvas | Steps | Classification from saved manifest |
+|---|---:|---:|---|
+| `runs/ref2va_resolution_rdj_halfres_20261214/deployed_existing_function/target.mp4` | 960x544 | 25 | baseline behavior; `bias=0`, `time_scale=0`, `score_bias_enabled=false`, `score_bias_noop.py` |
+| `runs/ref2va_resolution_rdj_halfres_rapgod_20261214/deployed_existing_function/target.mp4` | 960x544 | 25 | baseline behavior; `bias=0`, `time_scale=0`, `score_bias_enabled=false`, `score_bias_noop.py` |
+| `runs/ref2va_vhs_chris_evans_identity_baseline_despacito_720_20261214/score_bias/baseline_target.mp4` | 704x1280 | 25 | baseline behavior; identity no-op, `score_bias_enabled=false` |
+| `runs/ref2va_vhs_chris_evans_identity_baseline_despacito_1080_20261214/score_bias/baseline_target.mp4` | 1088x1920 | 25 | baseline behavior; identity no-op, `score_bias_enabled=false` |
+| `runs/ref2va_vhs_what_makes_people_attractive_despacito_baseline_1248x704_20261215/score_bias/baseline_target.mp4` | 1248x704 | 25 | baseline behavior; identity no-op, `score_bias_enabled=false` |
+| `runs/ref2va_vhs_what_makes_people_attractive_despacito_baseline_1504x1088_20261215/score_bias/baseline_target.mp4` | 1504x1088 | 25 | baseline behavior; identity no-op, `score_bias_enabled=false` |
+| `runs/ref2va_vhs_mean_women_tip_toe_despacito_baseline_1248x704_20261215/score_bias/baseline_target.mp4` | 1248x704 | 25 | baseline behavior; identity no-op, `score_bias_enabled=false` |
+| `runs/ref2va_vhs_mean_women_tip_toe_despacito_baseline_1504x1088_20261215/score_bias/baseline_target.mp4` | 1504x1088 | 25 | baseline behavior; identity no-op, `score_bias_enabled=false` |
+| `runs/ref2va_vhs_let_them_despacito_baseline_1504x1088_20261215/score_bias/baseline_target.mp4` | 1504x1088 | 25 | baseline behavior; identity no-op, `score_bias_enabled=false` |
+| `runs/ref2va_rdj_full_1920x1088_rapgod_noop_baseline_20261215/score_bias/baseline_target.mp4` | 1920x1088 | 25 | baseline behavior; historical no-op scheduler, `score_bias_enabled=false` |
+| `runs/ref2va_rdj_full_1920x1088_despacito_noop_baseline_20261215/score_bias/baseline_target.mp4` | 1920x1088 | 25 | baseline behavior; historical no-op scheduler, `score_bias_enabled=false` |
+| `runs/ref2va_rdj_full_1920x1088_despacito_noop_baseline_30steps_retry_20261215/score_bias/baseline_target.mp4` | 1920x1088 | 30 | baseline behavior; historical no-op scheduler, `score_bias_enabled=false` |
+| `runs/ref2va_rdj_full_1920x1088_despacito_noop_baseline_35steps_retry_20261215/score_bias/baseline_target.mp4` | 1920x1088 | 35 | baseline behavior; historical no-op scheduler, `score_bias_enabled=false` |
+| `runs/ref2va_resolution_rdj_704short_rapgod_20261214/deployed_existing_function/target.mp4` | 1248x704 | 25 | score-bias artifact; `bias=2`, `time_scale=8`, `score_bias_enabled=true` |
+| `runs/ref2va_resolution_rdj_despacito_704short_20261214/deployed_existing_function/target.mp4` | 1248x704 | 25 | score-bias artifact; `bias=2`, `time_scale=8`, `score_bias_enabled=true` |
+| `runs/ref2va_resolution_tom_holland_704_despacito_20261214/score_bias/target.mp4` | 1248x704 | 25 | score-bias artifact; `bias=2`, `time_scale=8`, `score_bias_enabled=true` |
+| `runs/ref2va_resolution_tom_holland_704_rapgod_20261214/score_bias/target.mp4` | 1248x704 | 25 | score-bias artifact; `bias=2`, `time_scale=8`, `score_bias_enabled=true` |
+| `runs/ref2va_resolution_leo_704_despacito_20261214/score_bias/target.mp4` | 704x704 | 25 | score-bias artifact; `bias=2`, `time_scale=8`, `score_bias_enabled=true` |
+| `runs/ref2va_resolution_leo_704_rapgod_20261214/score_bias/target.mp4` | 704x704 | 25 | score-bias artifact; `bias=2`, `time_scale=8`, `score_bias_enabled=true` |
+| `runs/ref2va_resolution_rdj_native_1920x1088_rapgod_20261214/score_bias/target.mp4` | 1920x1088 | 25 | score-bias artifact; `bias=2`, `time_scale=8`, `score_bias_enabled=true` |
+| `runs/ref2va_score_bias_selection_20261213_rdj_despacito_23step_rdj_despacito/score_bias/baseline_target.mp4` | 1920x1072 | 23 | score-bias selection artifact; `score_bias_enabled=true`, both baseline and score-bias arms were present |
+| `runs/ref2va_vhs_rdj_despacito_960x544_20261214/score_bias/target.mp4` | 960x544 | 25 | score-bias artifact; `bias=2`, `time_scale=8`, `score_bias_enabled=true`; do not confuse with the no-op RDJ 960x544 file above |
+
+No completed H3 graph or manifest in the workspace records a 38-step run. The
+step values found in the relevant Ref2VA graphs are 23, 25, 30, and 35.
 
 ### C. Failed or incomplete items
 
