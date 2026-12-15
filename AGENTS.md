@@ -278,15 +278,16 @@ prompt branch was rejected because it did not improve lipsync and introduced
 generic-motion/regression risk, not because the transcript was inaccurate.
 Do not reopen that branch.
 
-Use only the code-defined `image` in `modal-comfyui/comfyui.py` through a
-baseline-only transport: Volume
+Use only the code-defined `image` in `modal-comfyui/comfyui.py` through
+`../scripts/run_ref2va_historical_noop_baseline.py` or a reviewed sequential
+wrapper: Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
 `3.12.x` (verify the live patch version), Torch `2.10.0+cu130`, and
-`COMFY_PROFILES=h3`. Do not invoke the historical
-`modal-comfyui/h3_score_bias_check.py` transport or set any `H3_SCORE_BIAS_*`
-variable. If a baseline-only transport is unavailable, stop before preflight
-and report the tooling mismatch rather than translating the old score-bias
-runner into a disabled mode. Do not use a generic
+`COMFY_PROFILES=h3`. Do not invoke the underlying
+`modal-comfyui/h3_score_bias_check.py` transport directly or hand-copy any
+`H3_SCORE_BIAS_*` variables; the wrapper sets the hard no-op marker, identity
+implementation, and `baseline_target` arm. If the wrapper is unavailable,
+stop before preflight and report the tooling mismatch. Do not use a generic
 latest image, another CUDA/GPU profile, a second ComfyUI install, or an
 invented restart path. The current-weight heuristic search is closed; a new
 trained checkpoint, matching adapter, or learned conditioning path is needed
