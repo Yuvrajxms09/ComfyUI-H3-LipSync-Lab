@@ -4,6 +4,11 @@ This is the current continuation handoff for a new agent. It is an execution
 handoff, not permission to render. Start by reading this file and the linked
 baseline/VHS documents completely.
 
+For the complete 2026-12-15 output matrix, input/audio inventory, historical
+score-bias-versus-baseline classification, and the exact future-run contract,
+read [`REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`](REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md).
+That ledger is documentation only and does not authorize a new render.
+
 ## Current state
 
 The accepted production path is the dense native Ref2VA baseline with the
@@ -154,3 +159,75 @@ Every future run must save: source/audio hashes, graph, live schemas, queue and
 system stats, prompt id, completed history, output MP4, `ffprobe` metadata, and
 one concise visual verdict. Do not claim a run from a queued prompt or a local
 graph alone.
+
+## 2026-12-14 Cloudflare Chris Evans Despacito attempt
+
+The operator-authorized target-only baseline attempt used the provided
+Cloudflare server
+`https://divisions-ebook-diane-insertion.trycloudflare.com`, the cleaned
+Despacito vocal
+`runs/ref2va_melband_clean_despacito_full_20261213/dspacito_vocals_from3s_4p45_32k_mono.wav`,
+and the saved Chris Evans 720p/1080p sources. The shorter exact 4.45-second
+audio timeline was selected for both 107-frame, 24-fps videos; no stretching,
+looping, score bias, LoRA, or Modal transport was used.
+
+The live preflight passed for the direct `VHS_LoadVideo` graph, H3 checkpoint,
+FP16 video VAE, FP32 audio VAE, LipForcing, exact audio lock, accepted coupling,
+dense baseline sampler, and output nodes. The 720p prompt
+`15197f59-96df-4325-857e-71587834c3c4` was accepted with empty `node_errors`
+and `/queue` showed it running. Cloudflare then returned HTTP 502
+`origin_bad_gateway` while polling `/history`. After recovery, `/queue` was
+empty but `/history/{prompt_id}` returned `{}`, with no completed history or
+downloaded MP4. The 1080p prompt was never submitted.
+
+This is an execution/transport failure with no quality verdict; the API cannot
+distinguish GPU OOM, worker crash, or server restart. Exactly one next test is
+authorized: after a fresh live server session/URL passes `/system_stats`,
+`/queue`, and `/object_info`, resubmit the same 720p baseline graph once and
+require completed history plus a downloaded MP4 before attempting 1080p.
+
+## 2026-12-14 Cloudflare Chris Evans Despacito attempt, server 2
+
+The operator then provided
+`https://trailer-duty-universities-florists.trycloudflare.com`. Its live
+schemas and model choices passed the required baseline checks. The same
+target-only 720p graph was submitted with prompt
+`22ec0fd3-e2eb-4c26-b07d-5dd7485d0a04`; the response was accepted with empty
+`node_errors`, and the queue showed it running. Repeated Cloudflare
+`502 origin_bad_gateway` responses then prevented history retrieval. The
+operator requested that polling stop. No completed history or MP4 was
+verified, and the 1080p prompt was not submitted.
+
+The pasted Colab launcher log adds one concrete fact: the process running
+`/content/ComfyUI/main.py` exited with `SIGABRT` from the launcher subprocess.
+That identifies an origin-process abort, but not its native cause; the log
+does not prove OOM, CUDA failure, or a particular node error. The recorded
+failure is
+`runs/ref2va_vhs_chris_evans_cloudflare_despacito_baseline_20261214_server2/720p/failure.json`.
+
+The operator then requested Modal. A separate baseline-only transport was
+added at `modal-comfyui/h3_ref2va_baseline.py`; it does not import score-bias
+code, set score-bias variables, patch attention scores, add a LoRA, or alter
+the approved graph. It reuses the code-defined H3 image/profile, the
+`hf-hub-cache-ref2va-lipsync` Volume, `RTX-PRO-6000`, ComfyUI `0.39.0`, and
+Torch `2.10.0+cu130`.
+
+The 720p prompt
+`8563b9ac-78ea-46e3-9fb6-40b06d0e86aa` was accepted with empty
+`node_errors`. Live `/system_stats`, `/queue`, and `/object_info` passed, and
+the worker loaded the approved checkpoint and both VAEs. At the first denoise
+initialization, the ComfyUI process aborted with native
+`c10::AcceleratorError: CUDA error: invalid argument` from
+`CUDAMallocAsyncAllocator.cpp:206`; the Modal-side history poll then saw a
+connection reset. No completed history or MP4 exists. The worker log and full
+trace are in
+`runs/ref2va_vhs_chris_evans_modal_baseline_20261214_720p/worker.log` and
+`error.txt`.
+
+This is a Modal runtime failure, not a graph/schema failure. The exact
+approved graph, source, audio, image, Volume, GPU, ComfyUI version, and Torch
+version were used. Exactly one next action is authorized: identify the
+minimal runtime difference between this baseline container and the previously
+working Modal execution path, then rerun the same 720p graph only after that
+single cause is falsified or fixed. Do not use the retired score-bias runner
+or interpret its old outputs as baseline evidence.

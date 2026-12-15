@@ -93,6 +93,13 @@ The full documentation audit, including the unresolved higher-resolution
 quality problem and the exact stop rule, is in
 [`docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`](docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md).
 
+The consolidated 2026-12-15 results ledger is
+[`docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`](docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md).
+It is the source of truth for the newer 720/1080 and direct-VHS outputs,
+longer audio files, tested source videos, baseline-run preparation, Modal
+runtime contract, historical score-bias provenance corrections, and the
+future baseline-only continuation rules.
+
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 
 Its trace mode is output-neutral. The separate `MiniMax H3 Audio/Reference

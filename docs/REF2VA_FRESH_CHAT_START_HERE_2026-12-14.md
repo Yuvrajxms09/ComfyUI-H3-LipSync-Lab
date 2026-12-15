@@ -10,6 +10,10 @@ first. The paste-ready Colab installer is
 [`../colab_setup_ref2va_vhs_baseline.py`](../colab_setup_ref2va_vhs_baseline.py);
 it installs setup only and does not queue inference.
 
+For the complete 2026-12-15 result matrix, longer-audio inventory, input
+catalogue, historical runner provenance, and baseline classification rules,
+also read [`REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`](REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md).
+
 ## One-sentence status
 
 The accepted dense native MiniMax H3 Ref2VA workflow is the production default;
@@ -28,7 +32,9 @@ single-code fix.
    for the loader, crop, and high-resolution conclusions.
 5. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md` for the exact direct-VHS
    graph and completed outputs.
-6. `docs/REF2VA_FINAL_BASELINE_MODAL_RUNBOOK_2026-12-13.md` and
+6. `docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md` for the
+   newer 720/1080 and long-duration result ledger.
+7. `docs/REF2VA_FINAL_BASELINE_MODAL_RUNBOOK_2026-12-13.md` and
    `docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md` before any
    explicitly authorized target render.
 
@@ -123,7 +129,10 @@ Completed direct-VHS evidence:
 - Tom Holland at `288x160`: failed before denoising at LipForcing face
   detection; no quality conclusion;
 - RDJ + cleaned Despacito: `960x544`, completed target;
-- Tom `1376x768` graph: prepared but intentionally not run.
+- The direct-VHS Tom `1376x768` graph remained prepared-only. Separately, the
+  2026-12-14 ImageScale/native-canvas cleaned-audio matrix completed Tom
+  `1376x768` and Leo `768x768` outputs; it found near-tied timing, not a new
+  phoneme-level improvement.
 
 Direct VHS is a workflow/consistency decision, not proof of better phoneme
 accuracy. The exact graph, dependency pins, installer, and crop contract are
@@ -164,9 +173,20 @@ credits on loader or resolution sweeps.
 
 Use only the existing code-defined image through a baseline-only transport:
 
+Execution correction: the clean `modal-comfyui/h3_ref2va_baseline.py` transport
+was attempted and failed at first denoise with native CUDA `invalid argument`;
+it produced no completed history or MP4. The recent successful baseline-
+behavior outputs came from the historical `h3_score_bias_check.py` transport
+with `score_bias_identity.py` and a saved no-op manifest. That is how those
+outputs were actually run, but it is not a clean runner and remains retired.
+Do not describe the clean runner as proven or silently reuse the historical
+transport. The exact failure and setup distinction are in the 2026-12-15
+current ledger.
+
 ```text
 image definition: /Users/yuvraj/Desktop/minimax_h3/modal-comfyui/comfyui.py
-runner: baseline-only transport; the historical score-bias runner is retired
+runner: intended clean transport, currently blocked by the documented CUDA abort
+weight bootstrap: ../modal-comfyui/scripts/populate_ref2va_volume.py
 Volume: hf-hub-cache-ref2va-lipsync
 GPU: RTX-PRO-6000
 ComfyUI: 0.39.0
