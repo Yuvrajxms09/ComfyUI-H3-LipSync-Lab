@@ -73,6 +73,29 @@ There is no active score-bias switch, score-bias runner, or baseline-via-
 identity implementation. The historical five-pair baseline/score-bias matrix
 is closed and must never be rerun.
 
+### Explicit runner exception recorded 2026-12-15
+
+For the operator-authorized RDJ full-canvas batch, the proven working
+transport was used with the score-bias operation disabled: `h3_score_bias_check.py`
+plus `score_bias_identity.py`, `baseline_target` only, and saved values
+`score_bias_enabled=false`, `bias=0.0`, and `time_scale=0.0`. This is labelled
+**native baseline behavior — historical no-op transport**. It is not an active
+score-bias result, but it is also not the clean `h3_ref2va_baseline.py` runner.
+The clean runner failed at first denoise with CUDA `invalid argument` and
+produced no MP4, so do not substitute it for the working historical path.
+
+The completed batch ran Rap God 25 steps, cleaned Despacito 25 steps, then in
+a separate Modal app cleaned Despacito 30 steps followed by 35 steps. The
+first 30-step container exited 143 without an output; the retry completed both
+using fresh roots and explicit long-runtime settings. Full paths, validation,
+and the exact scripts are recorded in
+`docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`.
+
+This is an explicit operator exception to the default score-bias lock, not a
+reopening of score-bias research. Use this transport only when the operator
+explicitly asks for this proven baseline-behavior path; keep the bias disabled
+and require completed history plus downloaded MP4.
+
 ## Audio preprocessing finding — 2026-12-13
 
 Read `docs/REF2VA_MELBAND_AUDIO_PREPROCESSING_2026-12-13.md` before using
@@ -359,3 +382,18 @@ the ledger. It is staged separately with
 is not part of the baseline. Do not mix its first compatibility test with the
 known 1080-class resolution problem; use the documented 704/768-class smoke
 and publisher sampling constraints first.
+
+### RDJ cleaned Despacito partial-run boundary — 2026-12-15
+
+The operator identified the first clear high-resolution problem at about
+1.4 seconds. For a future targeted run, use old frame 34 at 24 fps
+(`1.416667 s`): discard old frames 0..33 and retain frames 34..106, giving a
+new 73-frame H3 timeline (`73 % 17 == 5`). Trim the exact fitted WAV at the
+same boundary, regenerate LipForcing on the shortened source, and re-index
+the H3 timeline from local frame 0. Never reuse the full-clip mask, latent, or
+time metadata. Keep the approved dense baseline fixed and do not run this
+segment until explicitly authorized. Full details are in
+`docs/REF2VA_RDJ_DESPACITO_PARTIAL_RUN_2026-12-15.md`.
+
+Do not add cutoff decisions for other comparison cases to this instruction
+until the operator identifies their bad section.

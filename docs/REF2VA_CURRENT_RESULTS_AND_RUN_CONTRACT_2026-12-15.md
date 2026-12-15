@@ -9,6 +9,11 @@ from being mistaken for baseline outputs.
 It is a documentation record, not a new experiment plan. No inference was
 run while writing this file.
 
+The operator-selected RDJ Despacito cutoff and future partial-run rules are
+recorded in `REF2VA_RDJ_DESPACITO_PARTIAL_RUN_2026-12-15.md`. The RDJ Rap God
+and Chris Evans Despacito comparisons remain operator-review media only; do
+not document a bad interval for either until the operator identifies it.
+
 ## Executive status
 
 The accepted production path is the dense native Ref2VA baseline. It is the
@@ -922,3 +927,80 @@ damages texture/preservation, fails native graph compatibility, or gives no
 repeatable event-localized improvement. Only after a clean lower-resolution
 smoke succeeds is one source-specific 1080 comparison justified; the existing
 1080 quality-envelope problem is not evidence that this LoRA fixes it.
+
+## 14. Operator-authorized RDJ full-canvas baseline batch — 2026-12-15
+
+This batch was explicitly authorized after the clean baseline runner failed at
+the first denoise. It is not a score-bias experiment. It uses the already
+working historical transport with the score-bias operation disabled:
+
+```text
+transport: modal-comfyui/h3_score_bias_check.py
+implementation: modal-comfyui/score_bias_identity.py
+score_bias_enabled: false
+bias: 0.0
+time_scale: 0.0
+arms: baseline_target only
+```
+
+`score_bias_identity.apply()` returns `full` unchanged, and the baseline arm
+sets `H3_SCORE_BIAS_ACTIVE=0`. The directory name `score_bias/` is therefore
+transport provenance, not evidence that a score bias was active. These outputs
+must be labelled **native baseline behavior — historical no-op transport**,
+not “score-bias output” and not “clean baseline-only runner”.
+
+The requested contract was held fixed across all cases: RDJ full source clip,
+no 1.4-second trim, cleaned 32-kHz mono audio fitted to 4.45 seconds,
+1920x1088 H3 canvas, direct VHS graph, official Ref2VA checkpoint, FP16 video
+VAE, FP32 audio VAE, dense/default attention, seed 424242, simple scheduler,
+`res_multistep`, exact audio lock, LipForcing mask, and the accepted coupling
+settings. Only the audio case or step count changed.
+
+The first scheduler was
+`scripts/run_ref2va_rdj_full_1080_historical_noop_baselines_20261215.py`.
+It invoked the two cases sequentially in this order:
+
+1. Rap God, 25 steps:
+   `runs/ref2va_rdj_full_1920x1088_rapgod_noop_baseline_20261215/score_bias/baseline_target.mp4`
+2. Cleaned Despacito, 25 steps:
+   `runs/ref2va_rdj_full_1920x1088_despacito_noop_baseline_20261215/score_bias/baseline_target.mp4`
+
+The separate step-comparison scheduler was
+`scripts/run_ref2va_rdj_despacito_30_35_historical_noop_20261215.py`.
+Its first 30-step container exited with code 143 before history completion and
+produced no MP4. That failed artifact is retained at
+`runs/ref2va_rdj_full_1920x1088_despacito_noop_baseline_30steps_20261215/`.
+There was no CUDA traceback, completed history, or quality result from that
+attempt; it must not be counted as a failed model render.
+
+The recovery scheduler,
+`scripts/run_ref2va_rdj_despacito_30_35_historical_noop_retry_20261215.py`,
+kept the same graph and transport, used fresh artifact roots, and explicitly
+set `MODAL_MAXTIME=7200`, `MODAL_IDLETIME=300`, `MODAL_WAITTIME=60`, and
+`MODAL_MAXSTARTTIME=900`. It then ran 30 steps followed automatically by 35
+steps in one separate Modal app, sequentially:
+
+3. Cleaned Despacito, 30 steps:
+   `runs/ref2va_rdj_full_1920x1088_despacito_noop_baseline_30steps_retry_20261215/score_bias/baseline_target.mp4`
+4. Cleaned Despacito, 35 steps:
+   `runs/ref2va_rdj_full_1920x1088_despacito_noop_baseline_35steps_retry_20261215/score_bias/baseline_target.mp4`
+
+Each completed run has a completed `baseline_target_history.json`, a
+`run_manifest.json`, a saved `bias_config.json` proving the no-op settings,
+and a downloaded MP4. `ffprobe` verified the same output contract for all four:
+
+| case | video | audio |
+|---|---|---|
+| Rap God, 25 | H.264, 1920x1088, 24 fps, 107 frames, 4.458333 s | AAC, 32 kHz stereo, 4.450000 s |
+| Despacito, 25 | H.264, 1920x1088, 24 fps, 107 frames, 4.458333 s | AAC, 32 kHz stereo, 4.450000 s |
+| Despacito, 30 | H.264, 1920x1088, 24 fps, 107 frames, 4.458333 s | AAC, 32 kHz stereo, 4.450000 s |
+| Despacito, 35 | H.264, 1920x1088, 24 fps, 107 frames, 4.458333 s | AAC, 32 kHz stereo, 4.450000 s |
+
+This is an explicit operational exception to the normal score-bias lock,
+authorized only because the clean runner was the failing path and the user
+requested the proven historical runner with its operation disabled. Do not
+turn this into a score-bias quality claim, do not enable the bias variables,
+and do not replace the accepted 25-step baseline with the 30/35-step outputs
+without visual review. For another run, use these exact scripts and settings
+only when the operator explicitly requests this proven transport; otherwise
+stop at preflight rather than silently inventing a new baseline runner.
