@@ -69,9 +69,11 @@ and are not ordinary-speech acceptance evidence. Before testing one, read the
 singing/rap catalog and normalize the source/audio contract explicitly. For a
 routine user-requested target render, run only the target arm; do not spend a
 second GPU pass on a neutral control. Use the accepted dense baseline only.
-There is no active score-bias switch, score-bias runner, or baseline-via-
-identity implementation. The historical five-pair baseline/score-bias matrix
-is closed and must never be rerun.
+There is no active score-bias mode. The historical five-pair
+baseline/score-bias matrix is closed and must never be rerun. The only retained
+transport exception is the checked-in historical no-op scheduler contract for
+already-validated baseline behavior; it requires the identity implementation,
+`baseline_target` only, and the pre-image hard gate documented below.
 
 ### Explicit runner exception recorded 2026-12-15
 
@@ -80,9 +82,9 @@ transport was used with the score-bias operation disabled: `h3_score_bias_check.
 plus `score_bias_identity.py`, `baseline_target` only, and saved values
 `score_bias_enabled=false`, `bias=0.0`, and `time_scale=0.0`. This is labelled
 **native baseline behavior — historical no-op transport**. It is not an active
-score-bias result, but it is also not the clean `h3_ref2va_baseline.py` runner.
-The clean runner failed at first denoise with CUDA `invalid argument` and
-produced no MP4, so do not substitute it for the working historical path.
+score-bias result. The clean `h3_ref2va_baseline.py` runner was removed after
+failing at first denoise with CUDA `invalid argument` and producing no MP4;
+do not recreate or substitute it.
 
 The completed batch ran Rap God 25 steps, cleaned Despacito 25 steps, then in
 a separate Modal app cleaned Despacito 30 steps followed by 35 steps. The
@@ -355,15 +357,17 @@ populate the `hf-hub-cache-ref2va-lipsync` Volume with the Ref2VA/Qwen/VAEs,
 LipForcing mask, and detector assets. The code-defined image and dependency
 setup is `../modal-comfyui/comfyui.py`.
 
-The intended clean runner is `../modal-comfyui/h3_ref2va_baseline.py`, but it
-was the failed runner: it aborted at first denoise with native CUDA
-`invalid argument` and produced no completed MP4. The recent successful
-baseline-behavior outputs were produced by the historical batch scripts via
-`h3_score_bias_check.py` plus `score_bias_identity.py`; their saved no-op
-manifests prove the attention behavior was unchanged, but that transport is
-retired and is not a clean runner. Do not call the clean runner proven or copy
-the historical transport without an explicit tooling decision. The exact
-setup order, environment, failure logs, and input/audio catalogue are in
+The clean runner `../modal-comfyui/h3_ref2va_baseline.py` was deleted after
+aborting at first denoise with native CUDA `invalid argument` and producing no
+completed MP4. The recent successful baseline-behavior outputs were produced
+by the historical batch scripts via `h3_score_bias_check.py` plus
+`score_bias_identity.py`; their saved no-op manifests prove the attention
+behavior was unchanged. The controller now hard-fails before Modal image
+creation unless `H3_SCORE_BIAS_NOOP_BASELINE=1`,
+`H3_SCORE_BIAS_NOOP_RUNNER=historical_noop_scheduler_v1`, the approved identity
+implementation, an existing prompt file, and `baseline_target` only are
+present. The exact setup order,
+environment, failure logs, and input/audio catalogue are in
 `docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`.
 
 The actual recent batch entrypoints were

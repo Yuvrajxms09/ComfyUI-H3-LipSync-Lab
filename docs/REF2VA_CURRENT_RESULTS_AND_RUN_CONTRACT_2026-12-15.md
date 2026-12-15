@@ -202,13 +202,10 @@ python scripts/run_ref2va_two_long_discord_baselines_20261215.py
 ```
 
 Each entrypoint calls the already-working Modal controller from
-`modal-comfyui/`:
-
-```bash
-uv run modal run h3_score_bias_check.py
-```
-
-The batch scripts supplied the following fixed environment to that command:
+`modal-comfyui/` through its ordinary, non-detached Modal invocation. The
+controller is not a supported standalone command; future agents must run one
+of the checked-in schedulers so the gate and provenance marker cannot be
+omitted. The batch scripts supplied the following fixed environment:
 
 ```text
 COMFY_PROFILES=h3
@@ -224,6 +221,8 @@ H3_SCORE_BIAS_INPUT_DIR=<run root>/inputs
 H3_SCORE_BIAS_OUTPUT_RESOLUTION=<32-aligned width>x<32-aligned height>
 H3_SCORE_BIAS_PROMPT_FILE=<run root>/baseline_prompt.txt
 H3_SCORE_BIAS_IMPLEMENTATION=modal-comfyui/score_bias_identity.py
+H3_SCORE_BIAS_NOOP_BASELINE=1
+H3_SCORE_BIAS_NOOP_RUNNER=historical_noop_scheduler_v1
 H3_SCORE_BIAS_ARMS=baseline_target
 H3_SCORE_BIAS_CASE=<case>_baseline
 H3_SCORE_BIAS_FILENAME_PREFIX=<case>_baseline
@@ -236,9 +235,10 @@ prompt-file path makes the controller write `bias=0.0`, `time_scale=0.0`, and
 `score_bias_enabled=false`. Therefore a completed artifact from this path is
 native baseline behavior when its saved manifest proves those values. It is
 not a clean baseline-only implementation: the controller still loads the
-retired score-bias seam. This command is documented so the provenance is
-honest, not so a future agent can silently reuse it. The score-bias branch is
-closed and the old controller is retired for new runs.
+retired score-bias seam. This provenance is documented so the transport is
+not mistaken for an active score-bias result. The active score-bias branch is
+closed; only the checked-in no-op schedulers may use this compatibility
+transport, under the pre-image gate.
 
 The two scripts also explain the preparation that mattered operationally:
 they created a fresh run root, staged flat remote input basenames, fitted the
@@ -246,13 +246,16 @@ external PCM16 mono 32-kHz WAV, rewrote the graph's VHS canvas and H3
 dimensions together, queued one target arm, waited for completed history,
 downloaded the MP4 in parts, and only then started the next case.
 
-The two batch scripts still contain the old `h3_score_bias_check.py` transport
-and `score_bias_identity.py` environment variables because they were written
-to reuse the already-working historical Modal controller. Their successful
-baseline outputs are valid only where the saved manifest proves identity/no-op
-behavior. They are not the future runner. Do not copy their environment
-block into a new run. The future baseline-only transport must import the same
-code-defined Modal image without loading any score-bias implementation.
+The batch scripts contain the historical `h3_score_bias_check.py` transport
+and `score_bias_identity.py` environment variables because that is the only
+path that produced the accepted baseline-behavior outputs on this Modal
+profile. Their successful outputs are valid only where the saved manifest
+proves identity/no-op behavior. Do not hand-copy the environment block:
+invoke the checked-in no-op schedulers, which set the hard gate
+`H3_SCORE_BIAS_NOOP_BASELINE=1` and the scheduler marker
+`H3_SCORE_BIAS_NOOP_RUNNER=historical_noop_scheduler_v1`. The controller
+rejects missing or ambiguous no-op configuration before `modal.App`, Volume
+access, or image creation.
 
 ### Important correction: the clean baseline runner was not the working runner
 
@@ -263,8 +266,9 @@ process aborted at first denoise with native
 `c10::AcceleratorError: CUDA error: invalid argument` from
 `CUDAMallocAsyncAllocator.cpp:206`. The client then saw a connection reset.
 The diagnostic retry reproduced the same class of failure. There is no
-completed history or MP4 from those attempts. Therefore this file must not
-claim that this clean runner produced the accepted baseline outputs.
+completed history or MP4 from those attempts. Therefore this file was
+removed. It must not be recreated or used as a production inference
+entrypoint.
 
 The historical outputs that actually completed were produced by the already-
 working `modal-comfyui/h3_score_bias_check.py` transport, invoked by
@@ -279,9 +283,9 @@ the old controller still imports the score-bias seam. Keep that distinction
 explicit. The old path is historical provenance, not permission to reopen the
 rejected score-bias branch.
 
-### Current clean baseline-only Modal runner (not yet operationally validated)
+### Retired clean runner record — do not use
 
-The intended clean runner is:
+The deleted file was:
 
 `modal-comfyui/h3_ref2va_baseline.py`
 
@@ -292,7 +296,9 @@ score-bias, LoRA, adapter, `GetVideoComponents`, `VHS_LoadVideoFFmpeg`, and
 sampler, seed, coupling values, audio lock, and the three direct
 `VHS_LoadVideo.IMAGE` connections before Modal submission.
 
-Its render lifecycle is deliberately explicit:
+Its historical render lifecycle was deliberately explicit, but the file is
+deleted. The details below are retained only as failure provenance; do not
+follow its invocation or recreate it:
 
 1. Refuse a non-empty run directory; never reuse stale history or output.
 2. Rewrite only the graph's source/audio fields to the staged basenames.
@@ -310,7 +316,7 @@ Its render lifecycle is deliberately explicit:
 7. Reassemble `output.mp4`, run `ffprobe`, and finish the manifest with the
    prompt id, output path, and completed status.
 
-The normal default invocation is from `modal-comfyui/`:
+The old default invocation from `modal-comfyui/` is intentionally removed:
 
 ```text
 cd /Users/yuvraj/Desktop/minimax_h3/modal-comfyui
@@ -321,24 +327,16 @@ MODAL_DOWNLOAD_MODELS=false \
 MODAL_SKIP_BANDIT=true \
 MODAL_GPU=RTX-PRO-6000 \
 MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync \
-uv run modal run h3_ref2va_baseline.py
+<removed — this command must fail because the runner no longer exists>
 ```
 
-The checked-in defaults are the saved Chris Evans 720p + cleaned Despacito
-case. The current `@app.local_entrypoint` intentionally calls `main([])`, so
-arbitrary `--graph`, `--source`, and `--audio` flags are not forwarded through
-`modal run`. Do not assume a custom case ran because a flag was typed. For a
-new source/audio pair, stage a new dated graph/input package and use a small,
-reviewed wrapper or explicitly expose those arguments in the runner before
-execution. Do not fall back to `h3_score_bias_check.py` for convenience.
+The old file had a fixed Chris Evans default and did not forward arbitrary
+graph/source/audio flags. Use the checked-in historical no-op schedulers for
+approved baseline behavior; do not invoke `h3_score_bias_check.py` directly.
 
-The runner creates `/tmp/h3_ref2va_baseline` with `exist_ok=False`. If a warm
-Modal container leaves that directory behind, do not force-restart or change
-CUDA. Let the worker scale down, then retry the same reviewed baseline
-invocation with a fresh local run directory. The known first-denoise CUDA
-abort means this runner is currently an execution failure, not a lipsync
-result. Do not use it for a new production render until that specific runtime
-failure is fixed and a completed target MP4 proves the fix.
+The old runner created `/tmp/h3_ref2va_baseline` with `exist_ok=False`. Its
+known first-denoise CUDA abort is an execution failure, not a lipsync result.
+There is no supported retry path for that deleted file.
 
 ### Rebuilding the Modal profile and H3 volume
 
@@ -388,23 +386,16 @@ uv sync
 MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync \
 uv run modal run scripts/populate_ref2va_volume.py
 
-# This is the intended clean runner, but it is currently blocked by the
-# documented first-denoise CUDA abort. Do not use it until repaired.
-COMFY_PROFILES=h3 \
-COMFY_VER=v0.39.0 \
-MODAL_PIN_COMFY_TORCH=true \
-MODAL_DOWNLOAD_MODELS=false \
-MODAL_SKIP_BANDIT=true \
-MODAL_GPU=RTX-PRO-6000 \
-MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync \
-uv run modal run h3_ref2va_baseline.py
+# Do not run the deleted clean runner. Use one of the checked-in no-op
+# baseline schedulers documented in Section 14 instead.
 ```
 
 The `populate_ref2va_volume.py` command is the weight setup; the
-`comfyui.py` image definition is the dependency/custom-node setup; and
-`h3_ref2va_baseline.py` is the intended clean inference path. The historical
-working baseline-behavior path was the batch scripts plus
-`h3_score_bias_check.py`/`score_bias_identity.py`, not this clean runner.
+`comfyui.py` image definition is the dependency/custom-node setup; and the
+checked-in historical no-op schedulers are the only supported inference
+entrypoints. `h3_ref2va_baseline.py` was deleted after its first-denoise
+failure. The controller now hard-fails unless the no-op identity contract is
+explicitly enabled.
 
 After a Volume bootstrap, verify the manifest before any inference. The
 bootstrap is complete only when the remote Volume contains
@@ -423,13 +414,14 @@ pin must not be claimed for a newly rebuilt Modal image unless the live image
 or profile source proves it. Reuse the already-tested image/Volume and verify
 the live VHS schema before a future render.
 
-One additional limitation is deliberate and must be remembered: the current
-`@app.local_entrypoint` in `h3_ref2va_baseline.py` calls `main([])`, so
-`--graph`, `--source`, and `--audio` typed after `modal run` are not forwarded
-to the remote function. Its defaults point to the Chris Evans 720p + cleaned
-Despacito package. Do not assume a custom case ran because a flag was typed.
-The clean runner needs a reviewed wrapper or an explicit argument-forwarding
-fix before it can replace the historical transport.
+One additional hard rule is deliberate: do not invoke the underlying
+`h3_score_bias_check.py` controller directly. It now requires
+`H3_SCORE_BIAS_NOOP_BASELINE=1`,
+`H3_SCORE_BIAS_NOOP_RUNNER=historical_noop_scheduler_v1`, the approved
+identity implementation, an existing prompt file, and
+`H3_SCORE_BIAS_ARMS=baseline_target`; otherwise it fails before Modal image
+creation. This prevents an active score-bias run from being mistaken for
+baseline and prevents an accidental image build from an incomplete command.
 
 ## 4. Modal environment that produced the usable results
 
@@ -995,6 +987,12 @@ and a downloaded MP4. `ffprobe` verified the same output contract for all four:
 | Despacito, 25 | H.264, 1920x1088, 24 fps, 107 frames, 4.458333 s | AAC, 32 kHz stereo, 4.450000 s |
 | Despacito, 30 | H.264, 1920x1088, 24 fps, 107 frames, 4.458333 s | AAC, 32 kHz stereo, 4.450000 s |
 | Despacito, 35 | H.264, 1920x1088, 24 fps, 107 frames, 4.458333 s | AAC, 32 kHz stereo, 4.450000 s |
+
+The four files are also indexed without a visual verdict at
+`runs/ref2va_rdj_full_1920x1088_noop_baseline_batch_20261215/README.md` with
+machine-readable metadata in `manifest.json`. That index intentionally sets
+`visual_analysis_saved=false`; it preserves the outputs and provenance only so
+the operator can review them again independently.
 
 This is an explicit operational exception to the normal score-bias lock,
 authorized only because the clean runner was the failing path and the user
