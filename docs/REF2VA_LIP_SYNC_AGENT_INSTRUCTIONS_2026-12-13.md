@@ -172,8 +172,9 @@ Interpretation lock:
 
 - Jude works with Despacito/Discord and other audios; therefore Jude source
   failure and mask failure are not established.
-- Rap God works on Leo and several 1504x1088 videos; therefore Rap God failure
-  and high resolution alone are not established.
+- Rap God works on Leo and three nominal 1920x1080 videos whose H3 output grid
+  was 1920x1088; therefore Rap God failure and high resolution alone are not
+  established.
 - RDJ low works while RDJ high fails; resolution/context is a contributor in
   that RDJ case, not a universal explanation for Jude.
 - The four-way trace was not a same-source Jude Rap God versus good-audio A/B.
@@ -185,3 +186,27 @@ Do not present source-conditioned learned mapping as a confirmed microscopic
 root cause. Do not claim a current-baseline Jude fix. Do not run new
 inference, strength/reference/gate sweeps, or Score Bias tests unless the
 operator explicitly reopens the scope.
+
+## Corrected 2026-12-17 high-resolution control matrix
+
+The three successful high-resolution controls were nominal `1920x1080` cases
+whose actual H3 output grid was `1920x1088` after 32-pixel alignment: **Let
+Them**, **What Makes People Attractive**, and **How to Make Mean Women Tiptoe**.
+The operator reports good/very good results for all three on cleaned Rap God,
+cleaned Despacito, and Discord. Do not relabel these as `1504x1088`.
+
+Use this matrix when handing context to another agent: Leo `576x576` + Rap God
+good; Jude `576x1024` + Rap God very bad but Jude + Despacito/Discord good/very
+good; RDJ low `1248x704` + Rap God good; RDJ high `1920x1088` + Rap God bad; and
+all three nominal `1920x1080` / generated `1920x1088` controls + Rap God good.
+The evidence-level conclusion is source-audio-context interaction. The full
+trace metrics and direct diagnostic output links are in
+`runs/ref2va_rapgod_root_cause_diagnostic_20261216/README.md`.
+
+The high-resolution Rap God artifacts are under
+`runs/ref2va_vhs_three_1920x1088_rapgod_baseline_score_bias2_sequential_20261216_run2/`;
+the Despacito/Discord artifacts are under
+`runs/ref2va_vhs_three_1920x1088_despacito_discord_score_bias2_sequential_20261216/`.
+The latter scheduler record has five completed manifests and one submitted
+case without a completion manifest; retain the operator's visual report but do
+not claim the sixth case as machine-completed proof.

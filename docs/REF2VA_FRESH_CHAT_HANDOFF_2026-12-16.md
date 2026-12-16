@@ -244,7 +244,8 @@ microscopic cause. The evidence-level classification is the narrower
 source-audio-context interaction: the same Rap God transport succeeds on some
 sources and fails on others, while Jude succeeds with other audios. The RDJ
 1920x1088 result has a resolution/context confound, but that cannot explain
-Jude because Jude fails at 576x1024 and other sources succeed at 1504x1088.
+Jude because Jude fails at 576x1024 and other sources succeed at nominal
+1920x1080 / generated 1920x1088.
 The first-two-seconds observation is not explained by missing audio transport:
 the cleaned WAV has strong H3 events at frames `6`, `14`, and `29`, and the
 same byte-identical file was used by successful Leo/landscape and failed
@@ -388,26 +389,29 @@ remains production and no parameter sweep is authorized.
 ## Qualification: successful high-resolution Rap God counterexamples
 
 The successful baseline runs named **What Makes People Attractive**, **How to
-Make Mean Women Tiptoe**, and **Let Them** used the same cleaned Rap God WAV
-at \`1504x1088\`. Their success means high resolution is not a sufficient
-failure condition and \`1504x1088\` is not yet a proven universal limit.
+Make Mean Women Tiptoe**, and **Let Them** were the nominal \`1920x1080\`
+high-resolution cases; the H3 graph generated them on the \`1920x1088\`
+32-aligned grid. They used the same cleaned Rap God WAV. Their success means
+high resolution is not a sufficient failure condition. Do not relabel these
+cases as \`1504x1088\`.
 
 Using the current \`adapt_canvas\` rules, those runs still have a larger
-target grid than reference grid, but their target video has approximately
-51,136 rows versus RDJ high's 65,280. The fixed 356 audio rows therefore
-compete with less target-token mass. This makes resolution a context-load
-stress factor. It does not explain why some sources remain successful.
+target grid than reference grid. The fixed 356 audio rows therefore compete
+with a larger target-token mass. This makes resolution a context-load stress
+factor. It does not explain why some sources remain successful.
 
 The current evidence supports only a source-audio-context interaction under
 variable packed-context load. RDJ high has a measured context-load difference,
-but the successful 1504x1088 sources show that resolution alone is insufficient.
+but the successful nominal 1920x1080 / generated 1920x1088 sources show that
+resolution alone is insufficient.
 Jude fails at 576x1024 with aligned target/reference grids, so resolution alone
 cannot explain Jude. A source-conditioned learned-mapping failure remains a
 hypothesis label, not a confirmed microscopic cause.
 
-An RDJ-only 1504x1088 comparison could separate a resolution contribution from
-an RDJ-source contribution, but it is not authorized by this documentation-only
-request and would not diagnose Jude. Do not schedule it implicitly.
+An RDJ-only comparison at the same nominal 1920x1080 / generated 1920x1088
+contract could separate a resolution contribution from an RDJ-source
+contribution, but it is not authorized by this documentation-only request and
+would not diagnose Jude. Do not schedule it implicitly.
 
 ## 2026-12-16 correction: Rap God edge-case ledger
 
@@ -422,7 +426,7 @@ be interpreted as a matrix; no single isolated cause is established.
 | Leo + cleaned Rap God | Good | Rap God is not globally unusable |
 | RDJ low / 704-class + Rap God | Good | RDJ is not globally incompatible with Rap God |
 | RDJ 1920x1088 + Rap God | Bad | Resolution/context affects this RDJ case, but is not a universal cause |
-| What Makes People Attractive, How to Make Mean Women Tiptoe, and Let Them at 1504x1088 + Rap God | Good | High resolution alone is not sufficient to cause failure |
+| What Makes People Attractive, How to Make Mean Women Tiptoe, and Let Them at nominal 1920x1080 / generated 1920x1088 + Rap God | Good | High resolution alone is not sufficient to cause failure |
 | Hemsworth + Rap God | Bad; Chris Evans was reported average | The same audio has source-dependent outcomes |
 
 The previous four-way trace used the same cleaned Rap God WAV while changing
@@ -485,3 +489,44 @@ videos, audio-only, source-only, and resolution-only explanations are all
 insufficient. The evidence-level label is source-audio-context interaction;
 source-conditioned learned mapping remains a hypothesis, not a confirmed
 microscopic root cause. No current-baseline Jude fix is established.
+
+## 2026-12-17 corrected high-resolution audio matrix
+
+The three high-resolution control videos were the nominal `1920x1080` cases
+**Let Them**, **What Makes People Attractive**, and **How to Make Mean Women
+Tiptoe**. The production H3 graph generated them on the `1920x1088` grid after
+32-pixel alignment. They must not be documented as `1504x1088`.
+
+The operator's reviewed quality matrix is:
+
+| Video/canvas | Rap God | Despacito | Discord |
+| --- | --- | --- | --- |
+| Leo `576x576` | Good | — | — |
+| Jude `576x1024` | Very bad, especially at the beginning; only sparse word alignment | Good/very good | Good/very good |
+| RDJ low `1248x704` | Good | Good in reviewed cases | Good in reviewed cases |
+| RDJ high `1920x1088` | Bad, especially at the beginning | Good in reviewed cases | Good in reviewed cases |
+| Let Them, nominal `1920x1080` / generated `1920x1088` | Good | Good/very good | Good/very good |
+| What Makes People Attractive, nominal `1920x1080` / generated `1920x1088` | Good | Good/very good | Good/very good |
+| How to Make Mean Women Tiptoe, nominal `1920x1080` / generated `1920x1088` | Good | Good/very good | Good/very good |
+
+The operator described the three high-resolution Rap God, Despacito, and
+Discord results as perfect/visually accepted. This is a visual verdict, not a
+phoneme-level metric; the diagnostic metrics and completion provenance remain
+separate.
+
+The Rap God high-resolution artifacts are under
+`runs/ref2va_vhs_three_1920x1088_rapgod_baseline_score_bias2_sequential_20261216_run2/`.
+The Despacito/Discord high-resolution artifacts are under
+`runs/ref2va_vhs_three_1920x1088_despacito_discord_score_bias2_sequential_20261216/`.
+The latter scheduler record has five completed manifests and one submitted
+case without a completion manifest; preserve the operator's visual assessment,
+but do not claim the sixth case as machine-completed proof.
+
+The final evidence-level conclusion is **source-audio-context interaction**:
+Rap God works on Leo, RDJ low, and all three nominal 1920x1080/generated
+1920x1088 controls, while Jude at 576x1024 and RDJ high at 1920x1088 fail on
+Rap God. Jude succeeds on Despacito/Discord. Therefore audio-only, source-only,
+and resolution-only explanations are insufficient. The completed diagnostic
+trace rules out missing audio transport, missing exact audio lock, early gate
+blackout, and absent residual, but does not identify a microscopic Jude tensor
+cause or establish a fix.

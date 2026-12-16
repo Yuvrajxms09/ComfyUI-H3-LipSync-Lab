@@ -174,8 +174,9 @@ both 27,456; RDJ high had 65,280 target-video rows and 32,256 reference rows.
 
 The operator's broader edge cases must remain in the interpretation: Jude
 works with Despacito/Discord and other audios; Rap God works on Leo and the
-1504x1088 What Makes People Attractive, How to Make Mean Women Tiptoe, and Let
-Them cases; RDJ low works while RDJ high fails; Hemsworth is bad and Chris
+three nominal 1920x1080 What Makes People Attractive, How to Make Mean Women
+Tiptoe, and Let Them cases whose H3 output grid was 1920x1088; RDJ low works
+while RDJ high fails; Hemsworth is bad and Chris
 Evans is average. Thus audio-only, source-only, and resolution-only causes are
 all insufficient.
 
@@ -186,3 +187,25 @@ source-audio-context interaction as the evidence-level summary. Treat
 source-conditioned learned mapping only as a hypothesis, never as a confirmed
 microscopic root cause. No current-baseline Jude fix is established and no new
 inference is scheduled.
+
+## 2026-12-17 corrected high-resolution control matrix
+
+The successful high-resolution controls were nominal `1920x1080` cases with
+actual H3 output grid `1920x1088` after 32-pixel alignment: **Let Them**,
+**What Makes People Attractive**, and **How to Make Mean Women Tiptoe**. The
+operator reports good/very good results for all three on cleaned Rap God,
+cleaned Despacito, and Discord. These are not `1504x1088` controls.
+
+The complete quality matrix is: Leo `576x576` + Rap God good; Jude `576x1024`
++ Rap God very bad but Jude + Despacito/Discord good/very good; RDJ low
+`1248x704` + Rap God good; RDJ high `1920x1088` + Rap God bad; and all three
+nominal `1920x1080` / generated `1920x1088` controls + Rap God good. The
+engineering conclusion is source-audio-context interaction; no individual
+audio-only, source-only, or resolution-only cause is established.
+
+Artifacts: Rap God baseline/Score Bias 2 at
+`runs/ref2va_vhs_three_1920x1088_rapgod_baseline_score_bias2_sequential_20261216_run2/`;
+Despacito/Discord Score Bias 2 at
+`runs/ref2va_vhs_three_1920x1088_despacito_discord_score_bias2_sequential_20261216/`;
+full diagnostic report and retrieved RDJ/Jude outputs at
+`runs/ref2va_rapgod_root_cause_diagnostic_20261216/README.md`.
