@@ -283,3 +283,48 @@ or fixed Score Bias 2 sweeps for this failure. Any future work must begin with
 the output-neutral trace test in the diagnosis README or introduce a genuinely
 new mechanism with one falsifiable hypothesis. Do not alter the accepted `.05/.15`
 production baseline based on another unguided parameter result.
+
+## 2026-12-16 output-neutral Leo/Jude trace result
+
+The requested matched trace was completed on the persistent baseline worker,
+with the same cleaned Rap God WAV in both cases. The transport is PCM16 mono,
+32 kHz, 4.450 seconds, SHA-256
+`2c56dd1b3bc4a965b7281789c059b62703db18a819402832eb23cb920cec74a6`.
+Leo used `576x576`; Jude used `576x1024`; both used 107 frames, seed `424242`,
+25-step `res_multistep`/simple sampling, official Ref2VA, FP16 video VAE,
+FP32 audio VAE, dense attention, LipForcing, exact audio lock, `.05/.15`
+coupling, energy gate on, global routing, reference steps `0..100`, and
+`score_bias_enabled=false`.
+
+- Leo prompt `de0570e2-97e3-4a89-bf55-d085698fd5ef`; run directory
+  `runs/ref2va_rapgod_trace_leo_vs_jude_20261216/leo/`.
+- Jude prompt `46a43435-38cd-43b1-947d-50b925b940c3`; run directory
+  `runs/ref2va_rapgod_trace_leo_vs_jude_20261216/jude/`.
+- Both histories completed and both downloaded outputs are present. Trace
+  artifacts were retrieved through the run-tag marker using
+  `scripts/download_h3_trace.py`.
+
+Strict output-neutral tracing selected blocks `25,37,44,49` and steps `2,12,22`.
+It captured mask metadata, total block/segment trajectory residuals, and source
+drift. Native cross-stream attention capture was disabled, so no native audio
+key-mass or key-time claim is made from this run.
+
+The approximate first-two-second editable-mask results were Leo mean `0.10599`
+with `12.08%` active rows and Jude mean `0.09350` with `10.84%` active rows.
+Jude has slightly less editable coverage, but not an early all-mask blackout;
+the mask remained stable over the captured steps. Mean block residuals showed
+the clearest divergence at late block 49: Jude `ref_img` `1.6423` versus Leo
+`1.3527` (about 21% higher), while Jude audio was `1.0591` versus Leo `1.0157`
+(about 4% higher). These are whole-segment block trajectory metrics, not
+isolated custom residuals, and do not prove signed cancellation. Whole-latent
+source drift was lower for Jude than Leo in the early buckets, so it is not a
+mouth-specific metric or a lipsync score.
+
+Decision: audio transport and early editable-row availability are present. The
+trace supports a source-conditioned trajectory/reference interaction, with
+slightly lower Jude mask coverage and stronger late reference/video movement,
+but it does not identify whether early native audio selection or post-attention
+audio/reference cancellation is decisive. The one next test is diagnostic-only
+instrumentation of custom audio residual, gate, reference residual, signed
+cancellation, and native editable-video-to-audio key mass/time on the same pair.
+Do not repeat strength/reference/gate/Score Bias sweeps.
