@@ -303,6 +303,7 @@ class TraceRun:
     manifest: dict[str, Any]
     latent_shapes: Any = None
     block_rows: list[dict[str, Any]] = field(default_factory=list)
+    coupling_rows: list[dict[str, Any]] = field(default_factory=list)
     attention_rows: list[dict[str, Any]] = field(default_factory=list)
     attention_query_rows: list[dict[str, Any]] = field(default_factory=list)
     step_rows: list[dict[str, Any]] = field(default_factory=list)
@@ -390,6 +391,7 @@ class TraceSession:
                     "summary.json",
                     "mask_diagnostics.json",
                     "block_metrics.csv",
+                    "coupling_metrics.csv",
                     "attention_metrics.csv",
                     "attention_query_metrics.csv",
                     "step_metrics.csv",
@@ -494,6 +496,132 @@ class TraceSession:
                 }
             )
             run.block_rows.append(row)
+
+    def record_coupling(
+        self,
+        *,
+        layout: Any,
+        transformer_options: dict[str, Any],
+        video_indices: torch.Tensor,
+        video_weights: torch.Tensor,
+        metrics: dict[str, torch.Tensor | None],
+    ) -> None:
+        """Record output-neutral audio/reference coupling telemetry by H3 time.
+
+        The coupling patch supplies detached-or-detachable tensors from its
+        existing computation. This method only reduces them to small CPU rows;
+        it never writes to model tensors or changes the attention result.
+        """
+        run = self.run
+        if run is None:
+            return
+        selected, step, sigma = self.selected_step(transformer_options)
+        allowed, branch = self.branch_allowed(transformer_options)
+        block_index = int(transformer_options.get("block_index", -1))
+        if (
+            not selected
+            or not allowed
+            or block_index not in run.manifest.get("selected_blocks", [])
+            or video_indices.numel() == 0
+        ):
+            return
+
+        indices = video_indices.detach().to(device=video_indices.device, dtype=torch.long).flatten()
+        weights = video_weights.detach().to(device=indices.device, dtype=torch.float32).flatten()
+        positions = layout.position_ids.to(device=indices.device, dtype=torch.float32)
+        times = positions.index_select(0, indices)[:, 0]
+        unique_times, inverse = torch.unique(times, sorted=True, return_inverse=True)
+
+        def detached(value: torch.Tensor | None) -> torch.Tensor | None:
+            if value is None:
+                return None
+            return value.detach()
+
+        values = {name: detached(value) for name, value in metrics.items()}
+
+        def rms(value: torch.Tensor, mask: torch.Tensor) -> float:
+            if not bool(mask.any()):
+                return 0.0
+            row_rms = value.float().square().mean(dim=tuple(range(1, value.ndim))).sqrt()
+            return float(row_rms[mask].square().mean().sqrt().cpu())
+
+        def mean_scalar(value: torch.Tensor, mask: torch.Tensor) -> float:
+            selected_value = value[mask]
+            if selected_value.numel() == 0:
+                return 0.0
+            return float(selected_value.mean().cpu())
+
+        def add_vector_metrics(row: dict[str, Any], group: torch.Tensor, name: str, value: torch.Tensor | None) -> None:
+            if value is not None:
+                row[f"{name}_rms"] = rms(value, group)
+
+        def add_pair_metrics(
+            row: dict[str, Any],
+            group: torch.Tensor,
+            left: torch.Tensor | None,
+            right: torch.Tensor | None,
+            combined: torch.Tensor | None,
+        ) -> None:
+            if left is None or right is None:
+                return
+            left_float = left.float()
+            right_float = right.float()
+            left_row_rms = left_float.square().mean(dim=tuple(range(1, left.ndim))).sqrt()
+            right_row_rms = right_float.square().mean(dim=tuple(range(1, right.ndim))).sqrt()
+            dot_rows = (left_float * right_float).mean(dim=tuple(range(1, left.ndim)))
+            left_group_rms = left_row_rms[group].square().mean().sqrt().clamp_min(1e-12)
+            right_group_rms = right_row_rms[group].square().mean().sqrt().clamp_min(1e-12)
+            row["audio_reference_dot"] = float(dot_rows[group].mean().cpu())
+            row["audio_reference_cosine"] = float(
+                (dot_rows[group] / (left_row_rms[group] * right_row_rms[group]).clamp_min(1e-12)).mean().cpu()
+            )
+            if combined is not None:
+                combined_row_rms = combined.float().square().mean(dim=tuple(range(1, combined.ndim))).sqrt()
+                combined_rms = combined_row_rms[group].square().mean().sqrt()
+                row["combined_delta_rms"] = float(combined_rms.cpu())
+                row["cancellation_ratio"] = float(
+                    (combined_rms / (left_group_rms + right_group_rms).clamp_min(1e-12)).cpu()
+                )
+
+        def add_row(time_index: int, group: torch.Tensor, time_value: float) -> None:
+            row: dict[str, Any] = {
+                "block": block_index,
+                "step": int(step),
+                "sigma": float(sigma),
+                "branch": branch,
+                "time_index": time_index,
+                "h3_time": time_value,
+                "video_row_count": int(group.sum().cpu()),
+                "mask_weight_mean": mean_scalar(weights, group),
+            }
+            gate = values.get("gate")
+            if gate is not None:
+                gate_group = gate[group]
+                row["gate_mean"] = float(gate_group.mean().cpu())
+                row["gate_min"] = float(gate_group.min().cpu())
+                row["gate_max"] = float(gate_group.max().cpu())
+            for name, value in values.items():
+                if name not in {"gate", "audio_delta", "reference_delta", "combined_delta"}:
+                    add_vector_metrics(row, group, name, value)
+            add_vector_metrics(row, group, "audio_delta", values.get("audio_delta"))
+            add_vector_metrics(row, group, "reference_delta", values.get("reference_delta"))
+            add_vector_metrics(row, group, "combined_delta", values.get("combined_delta"))
+            add_vector_metrics(row, group, "masked_audio_delta", values.get("masked_audio_delta"))
+            add_vector_metrics(row, group, "masked_reference_delta", values.get("masked_reference_delta"))
+            add_vector_metrics(row, group, "masked_combined_delta", values.get("masked_combined_delta"))
+            add_pair_metrics(
+                row,
+                group,
+                values.get("masked_audio_delta"),
+                values.get("masked_reference_delta"),
+                values.get("masked_combined_delta"),
+            )
+            run.coupling_rows.append(row)
+
+        for time_index in range(int(unique_times.numel())):
+            group = inverse == time_index
+            add_row(time_index, group, float(unique_times[time_index].cpu()))
+        add_row(-1, torch.ones_like(inverse, dtype=torch.bool), -1.0)
 
     def record_attention(
         self,
@@ -727,6 +855,7 @@ class TraceSession:
         manifest["warnings"] = list(run.warnings)
         manifest["counts"] = {
             "block_rows": len(run.block_rows),
+            "coupling_rows": len(run.coupling_rows),
             "attention_rows": len(run.attention_rows),
             "attention_query_rows": len(run.attention_query_rows),
             "step_rows": len(run.step_rows),
@@ -737,6 +866,7 @@ class TraceSession:
         _atomic_text(run.output_dir / "manifest.json", json.dumps(manifest, indent=2, sort_keys=True))
         _atomic_text(run.output_dir / "summary.json", json.dumps(summary, indent=2, sort_keys=True))
         _write_csv(run.output_dir / "block_metrics.csv", run.block_rows)
+        _write_csv(run.output_dir / "coupling_metrics.csv", run.coupling_rows)
         _write_csv(run.output_dir / "attention_metrics.csv", run.attention_rows)
         _write_csv(run.output_dir / "attention_query_metrics.csv", run.attention_query_rows)
         _write_csv(run.output_dir / "step_metrics.csv", run.step_rows)
@@ -807,6 +937,7 @@ def build_report(manifest: dict[str, Any], summary: dict[str, Any], *, complete:
         "## Captures",
         "",
         f"- Block/segment rows: {summary.get('block_row_count', 0)}",
+        f"- Coupling telemetry rows: {manifest.get('counts', {}).get('coupling_rows', 0)}",
         f"- Cross-segment attention rows: {summary.get('attention_row_count', 0)}",
         f"- Per-query/per-head attention rows: {manifest.get('counts', {}).get('attention_query_rows', 0)}",
         f"- Guided source-drift rows: {summary.get('step_row_count', 0)}",

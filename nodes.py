@@ -367,12 +367,17 @@ class _AudioVideoReferenceAttention:
             q = base.q_norm(q.view(sequence, base.heads, base.head_dim))
             k = base.k_norm(k.view(sequence, base.heads, base.head_dim))
 
-        packed_v = v
         q = q.transpose(0, 1).unsqueeze(0).contiguous()
         k = k.transpose(0, 1).unsqueeze(0).contiguous()
         v = v.transpose(0, 1).unsqueeze(0).contiguous()
+        # Use the same packed value layout as the dense attention call without
+        # retaining a view into the pre-transpose QKV projection allocation.
+        # Keeping that view alive across the CUDA attention/free sequence can
+        # make cudaMallocAsync reject the later free with CUDA error invalid argument.
+        packed_v = v[0].transpose(0, 1)
         layout = transformer_options.get("minimax_h3_layout")
         native_measurement = transformer_options.get("h3_native_attention_measurement")
+        coupling_measurement = transformer_options.get("h3_coupling_measurement")
         if layout is not None and native_measurement is not None:
             try:
                 native_measurement(
@@ -412,6 +417,11 @@ class _AudioVideoReferenceAttention:
 
         target_rms = full[video].float().square().mean().sqrt().clamp_min(1e-6)
         delta = torch.zeros_like(full[video])
+        audio_raw = None
+        audio_normalized = None
+        audio_gated = None
+        audio_post_gate = None
+        gate = None
         if self.audio_strength > 0.0 and audio.numel() > 0:
             audio_mask = _audio_time_mask(
                 layout,
@@ -427,9 +437,11 @@ class _AudioVideoReferenceAttention:
                 preferred_attention=base.comfy_attention, mask=audio_mask, skip_reshape=True,
                 transformer_options=transformer_options,
             ).squeeze(0)
+            audio_raw = audio_only
             if self.normalize:
                 audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
                 audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
+            audio_normalized = audio_only
             if self.use_audio_energy_gate:
                 sigma = transformer_options.get("sigmas")
                 sigma_key = None if sigma is None else float(sigma.flatten()[0])
@@ -455,10 +467,17 @@ class _AudioVideoReferenceAttention:
                 else:
                     gate = cached["gate"]
                 audio_only = audio_only * gate[:, None]
+                audio_gated = audio_only
                 if self.normalize:
                     audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
                     audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
+            else:
+                gate = torch.ones(video.shape[0], dtype=audio_only.dtype, device=audio_only.device)
+                audio_gated = audio_only
+            audio_post_gate = audio_only
             delta = delta + self.audio_strength * audio_only
+        reference_raw = None
+        reference_normalized = None
         if (
             self.reference_strength > 0.0
             and reference.numel() > 0
@@ -473,10 +492,50 @@ class _AudioVideoReferenceAttention:
                 preferred_attention=base.comfy_attention, mask=None, skip_reshape=True,
                 transformer_options=transformer_options,
             ).squeeze(0)
+            reference_raw = reference_only
             if self.normalize:
                 reference_rms = reference_only.float().square().mean().sqrt().clamp_min(1e-6)
                 reference_only = reference_only * (target_rms / reference_rms).to(reference_only.dtype)
+            reference_normalized = reference_only
             delta = delta - self.reference_strength * reference_only
+        if coupling_measurement is not None:
+            audio_delta = (
+                self.audio_strength * audio_post_gate
+                if audio_post_gate is not None
+                else torch.zeros_like(delta)
+            )
+            reference_delta = (
+                -self.reference_strength * reference_normalized
+                if reference_normalized is not None
+                else torch.zeros_like(delta)
+            )
+            combined_delta = audio_delta + reference_delta
+            weights = video_weights[:, None].to(delta.dtype)
+            try:
+                coupling_measurement(
+                    layout=layout,
+                    transformer_options=transformer_options,
+                    video_indices=video,
+                    video_weights=video_weights,
+                    metrics={
+                        "gate": gate,
+                        "audio_raw": audio_raw,
+                        "audio_normalized": audio_normalized,
+                        "audio_gated": audio_gated,
+                        "audio_post_gate": audio_post_gate,
+                        "reference_raw": reference_raw,
+                        "reference_normalized": reference_normalized,
+                        "audio_delta": audio_delta,
+                        "reference_delta": reference_delta,
+                        "combined_delta": combined_delta,
+                        "masked_audio_delta": audio_delta * weights,
+                        "masked_reference_delta": reference_delta * weights,
+                        "masked_combined_delta": combined_delta * weights,
+                    },
+                )
+            except Exception:
+                logging.exception("%s coupling measurement failed; disabling telemetry", LOG_PREFIX)
+                transformer_options["h3_coupling_measurement"] = None
         delta = delta * video_weights[:, None].to(delta.dtype)
         full = full.clone()
         full[video] = full[video] + delta
@@ -870,6 +929,7 @@ class MiniMaxH3AVInternalTrace(io.ComfyNode):
             static_manifest["attention_capture"] = "native_qk_value_output_neutral"
         else:
             static_manifest["attention_capture"] = "disabled_by_user"
+        transformer_options["h3_coupling_measurement"] = session.record_coupling
 
         comfy.patcher_extension.add_wrapper_with_key(
             comfy.patcher_extension.WrappersMP.OUTER_SAMPLE,

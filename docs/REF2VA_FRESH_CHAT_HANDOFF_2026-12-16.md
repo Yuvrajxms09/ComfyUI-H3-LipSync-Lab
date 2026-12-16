@@ -328,3 +328,85 @@ audio/reference cancellation is decisive. The one next test is diagnostic-only
 instrumentation of custom audio residual, gate, reference residual, signed
 cancellation, and native editable-video-to-audio key mass/time on the same pair.
 Do not repeat strength/reference/gate/Score Bias sweeps.
+
+
+## 2026-12-16 final Rap God root-cause diagnostic
+
+The output-neutral diagnostic matrix is complete under
+\`runs/ref2va_rapgod_root_cause_diagnostic_20261216/README.md\`. It used the
+same cleaned Rap God PCM16 mono 32-kHz WAV (4.450 s, SHA-256
+\`2c56dd1b3bc4a965b7281789c059b62703db18a819402832eb23cb920cec74a6\`) on
+four completed persistent-baseline runs:
+
+- successful Titanic Leo, \`576x576\`;
+- failing Jude, \`576x1024\`;
+- successful RDJ low, \`1248x704\`;
+- failing RDJ high, \`1920x1088\`.
+
+All four used the official Ref2VA checkpoint, FP16 video VAE, FP32 audio VAE,
+dense attention, 25-step \`res_multistep\`/simple sampling, seed \`424242\`,
+LipForcing, exact audio lock, coupling \`.05/.15\`, energy gate on, reference
+steps \`0..100\`, and \`score_bias_enabled=false\`. Every history completed and
+every trace was retrieved through its server-side marker.
+
+### Conclusion before any future test
+
+This is not an audio transport, duration, audio-lock, or energy-gate bug. The
+custom early audio residual and gate are present and nearly the same across
+Leo, Jude, RDJ low, and RDJ high. There is no first-two-second audio blackout.
+The observed early failure means the model receives the Rap God signal but does
+not convert it into the correct mouth latent direction for the failing source
+condition.
+
+The evidence separates two mechanisms:
+
+1. **RDJ high has a concrete resolution/packing mismatch.** RDJ low has aligned
+   target/reference video grids, each \`27,456\` rows. RDJ high has \`65,280\`
+   target-video rows but only \`32,256\` reference rows because the native
+   reference canvas remains capped. Audio remains \`356\` rows. The target-audio
+   share drops from \`0.591%\` to \`0.344%\`; editable-video attention shifts
+   from approximately \`0.68\` target-video mass and \`0.16\` reference mass to
+   \`0.76\` target-video mass and \`0.10\` reference mass. This is the direct
+   resolution-dependent RDJ failure signature.
+
+2. **Jude is a source-conditioned learned-mapping failure, not merely a
+   resolution failure.** Jude's target/reference grids are aligned. It has
+   slightly lower global editable mask coverage than Leo and a larger late
+   block-49 target/reference trajectory disruption, while its custom audio
+   residual is comparable. RDJ low succeeds despite having even lower native
+   audio attention than Jude, so scalar audio dilution cannot be the cause.
+   Jude's visual queries preserve identity and produce some generic movement,
+   but the learned joint-attention path does not reliably map this Rap God
+   sequence to phoneme-shaped mouth motion at the correct times.
+
+Qwen vision contributes reference/video vision conditioning and text hidden
+states; it is not a phoneme recognizer. H3 exposes audio-VAE latent rows to the
+same packed DiT attention system. The current coupling node is a residual
+amplitude heuristic, not a learned phoneme-to-mouth mapper. Therefore
+\`audio_strength\`, \`reference_strength\`, gate changes, and Score Bias can
+alter motion amplitude or attention allocation but cannot repair the missing
+source-conditioned mapping.
+
+### Engineering decision
+
+The manager-level root cause is:
+
+> The current Ref2VA model has a source- and resolution-dependent joint-attention
+> failure mode. Rap God is correctly encoded and injected, but the learned
+> visual-to-audio-to-mouth mapping is unstable for Jude, while high-resolution
+> RDJ additionally enters a mismatched target/reference token-grid regime.
+
+Do not repeat current-weight audio-strength, reference-strength, energy-gate,
+routing, block-range, or fixed Score Bias 2 sweeps. The previous experiments
+already established that higher audio strength broadens motion and source-mouth
+drift, reference \`1.0\` damages the lower face, gate-off/reference-zero does not
+restore timing, and Score Bias 2 increases movement without defensible word
+timing. This is now a permanent no-repeat lock.
+
+The one next falsifiable engineering test, if product work is explicitly
+reopened, is a separately scoped trained phoneme/landmark-conditioned audio
+adapter with the accepted Ref2VA checkpoint, VAE, attention backend, mask,
+seed, and sampling contract fixed. It must improve event-localized mouth timing
+on Jude and high-RDJ while preserving matched-neutral upper-face, background,
+identity, and lower-face texture metrics. Until such a new mechanism exists,
+the dense native Ref2VA baseline remains production.
