@@ -209,3 +209,23 @@ Despacito/Discord Score Bias 2 at
 `runs/ref2va_vhs_three_1920x1088_despacito_discord_score_bias2_sequential_20261216/`;
 full diagnostic report and retrieved RDJ/Jude outputs at
 `runs/ref2va_rapgod_root_cause_diagnostic_20261216/README.md`.
+
+## Jude audio inventory — 2026-12-17
+
+Jude has actually been run at `576x1024` on six audio identities, plus the
+same cleaned Rap God content in a seven-case coupling/neutral diagnostic batch:
+
+- cleaned Rap God: `runs/ref2va_resolution_rdj_native_1920x1088_rapgod_20261214/inputs/rdj_rap_god_cleaned_4p45_32k_mono.wav` — baseline, Score Bias 2, and strength/reference/gate variants; **very bad**;
+- unclean Rap God: `/Users/yuvraj/Downloads/lip-sync-benchmark/02-jude-480p/input-audio-55.1s-to-59.1s.wav` — baseline and Score Bias 2; **very bad**;
+- cleaned Despacito: `runs/ref2va_melband_clean_despacito_full_20261213/dspacito_vocals_from3s_4p45_32k_mono.wav` — baseline and Score Bias 2; **good/very good** by operator review;
+- Discord: `runs/ref2va_rdj_audio_fit_20261215/discord_voice_first4p45_32k_mono.wav` — baseline and Score Bias 2; **good/very good** by operator review;
+- Chris Evans: `runs/cloud_h3_tom_holland_coupling_short_ab_20261211/inputs/chris_evans_4p45s_32k_mono.wav` — baseline and Score Bias 2 completed;
+- cleaned DemoDay15: `runs/ref2va_melband_clean_demoday15_20261213/demoday15_vocals_32k_mono_4p45.wav` — baseline and Score Bias 2 completed.
+
+No separate Jude quality verdict is recorded for the Chris Evans or DemoDay15
+arms in the current ledger. Reusable audio already characterized on other
+Ref2VA sources includes Tom Cruise, the distinct Emily Rap God clip, Output 8,
+Love2, Umbrella, and cleaned man-speak. Exact paths and prior-use context are
+in the Jude audio inventory section of
+`docs/REF2VA_FRESH_CHAT_HANDOFF_2026-12-16.md` and the complete catalog at
+`runs/ref2va_singing_audio_source_catalog_20261213/README.md`.

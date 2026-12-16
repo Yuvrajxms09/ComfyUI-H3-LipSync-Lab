@@ -210,3 +210,10 @@ the Despacito/Discord artifacts are under
 The latter scheduler record has five completed manifests and one submitted
 case without a completion manifest; retain the operator's visual report but do
 not claim the sixth case as machine-completed proof.
+
+For the exact list of audio identities already run on Jude and reusable audio
+files characterized on other sources, read the `Jude audio inventory —
+2026-12-17` section in
+`docs/REF2VA_FRESH_CHAT_HANDOFF_2026-12-16.md`. Do not infer audio identity
+from a directory name; use the manifest path, exact WAV path, hash, and fitted
+duration recorded there.

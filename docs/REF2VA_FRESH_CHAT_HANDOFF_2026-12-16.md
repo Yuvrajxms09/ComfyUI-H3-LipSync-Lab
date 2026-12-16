@@ -146,6 +146,48 @@ Every render record must state source, audio and cleaning status, fitted
 duration, resolution, steps, worker endpoint, prompt ID, completed history,
 output path, and manifest proof.
 
+## Jude audio coverage and reusable audio inventory — 2026-12-17
+
+### Audio actually run on Jude
+
+All entries below used the same Jude source at `576x1024`; the listed baseline
+and Score Bias arms are separate completed renders unless noted.
+
+| Audio | Exact staged file | Jude runs | Jude verdict/status |
+| --- | --- | --- | --- |
+| Cleaned Rap God | `runs/ref2va_resolution_rdj_native_1920x1088_rapgod_20261214/inputs/rdj_rap_god_cleaned_4p45_32k_mono.wav` | Baseline, Score Bias 2, plus strength/reference/gate batch | Very bad; negative case. The coupling batch used the same Rap God content and tested `.05/.10/.20` audio, reference `0/.15/.30/1.0`, and gate on/off. |
+| Unclean Rap God | `/Users/yuvraj/Downloads/lip-sync-benchmark/02-jude-480p/input-audio-55.1s-to-59.1s.wav` | Baseline and Score Bias 2 | Very bad; 4.000 s stereo/48-kHz input. Downloaded outputs were 3.75 s, so the missing final 0.25 s is not evidence. |
+| Cleaned Despacito | `runs/ref2va_melband_clean_despacito_full_20261213/dspacito_vocals_from3s_4p45_32k_mono.wav` | Baseline and Score Bias 2 | Good/very good per operator review. |
+| Discord voice | `runs/ref2va_rdj_audio_fit_20261215/discord_voice_first4p45_32k_mono.wav` | Baseline and Score Bias 2 | Good/very good per operator review. |
+| Chris Evans voice | `runs/cloud_h3_tom_holland_coupling_short_ab_20261211/inputs/chris_evans_4p45s_32k_mono.wav` | Baseline and Score Bias 2 | Completed; no separate Jude quality verdict is recorded in the current ledger. |
+| Cleaned DemoDay15 | `runs/ref2va_melband_clean_demoday15_20261213/demoday15_vocals_32k_mono_4p45.wav` | Baseline and Score Bias 2 | Completed; no separate Jude quality verdict is recorded in the current ledger. |
+
+Neutral-silence controls also exist for the cleaned Rap God strength tests, but
+they are diagnostic controls, not usable speech/audio candidates:
+`runs/ref2va_jude_clean_rapgod_neutral_controls_20261216/`.
+
+### Other already-used audio candidates available for Jude
+
+These were used successfully or characterized on other Ref2VA sources and are
+available as H3-fit files for a future explicitly authorized Jude run. They
+have not been run on Jude in the current ledger:
+
+| Audio | Ready-to-use file | Previously used/characterized on |
+| --- | --- | --- |
+| Tom Cruise voice | `runs/cloud_h3_tom_holland_coupling_short_ab_20261211/inputs/tom_cruise_4p45s_32k_mono.wav` | Titanic Leo, Tom Holland, and other accepted Ref2VA comparisons |
+| Emily Rap God clip | `runs/cloud_h3_titanic_4s_20261211/emily_rap_god_audio_ab/inputs/emily_rap_god_4s_32k_mono_h3fit.wav` | Titanic Leo and Hemsworth; distinct from the failing canonical Rap God clip |
+| Output (8) singing clip | `runs/ref2va_tom_holland_singing_baseline_20261213/output_8_extracted_fit445/inputs/output_8_extracted_first_4p45s.wav` | Titanic Leo singing baseline characterization |
+| Love2 | `runs/ref2va_score_bias_selection_inputs_20261213/inputs/audio_fit/tom_holland_love2_4p450000s_32k_mono.wav` | Tom Holland baseline/Score Bias comparison |
+| Umbrella excerpt | `runs/ref2va_tom_holland_singing_baseline_20261213/umbrella_00m20_00m25_fit445/inputs/umbrella_00m20_00m25_first_4p45s.wav` | Tom Holland singing baseline characterization |
+| Cleaned man-speak | `runs/ref2va_rdj_audio_fit_20261215/man_speak_first4p45_cleaned_32k_mono.wav` | RDJ and other historical Ref2VA speech cases |
+
+The complete catalog is
+`runs/ref2va_singing_audio_source_catalog_20261213/README.md`. Do not treat
+similarly named source files as interchangeable: the canonical Rap God,
+unclean Rap God, and Emily Rap God are different assets with different hashes
+and durations. Any future Jude run must record the exact WAV hash and fitted
+duration before submission.
+
 ## Current quality assessment
 
 - Dense baseline is the production default and is accepted on multiple
