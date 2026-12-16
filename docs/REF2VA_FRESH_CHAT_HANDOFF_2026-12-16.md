@@ -410,3 +410,30 @@ seed, and sampling contract fixed. It must improve event-localized mouth timing
 on Jude and high-RDJ while preserving matched-neutral upper-face, background,
 identity, and lower-face texture metrics. Until such a new mechanism exists,
 the dense native Ref2VA baseline remains production.
+
+## Qualification: successful high-resolution Rap God counterexamples
+
+The successful baseline runs named **What Makes People Attractive**, **How to
+Make Mean Women Tiptoe**, and **Let Them** used the same cleaned Rap God WAV
+at \`1504x1088\`. Their success means high resolution is not a sufficient
+failure condition and \`1504x1088\` is not yet a proven universal limit.
+
+Using the current \`adapt_canvas\` rules, those runs still have a larger
+target grid than reference grid, but their target video has approximately
+51,136 rows versus RDJ high's 65,280. The fixed 356 audio rows therefore
+compete with less target-token mass. This makes resolution a context-load
+stress factor. It does not explain why some sources remain successful.
+
+The corrected model is a source-conditioned attention-basin failure under
+variable packed-context load. RDJ high crosses the failure boundary for that
+source; the successful 1504x1088 sources remain in a favorable basin. Jude
+fails at 576x1024 with aligned target/reference grids, so Jude cannot be
+explained by resolution alone. Its visual queries are incompatible with the
+current learned audio-to-mouth mapping for this source.
+
+A single RDJ-only 1504x1088 baseline comparison would be logically useful:
+same source, same Rap God WAV, same seed and graph, resolution as the only
+changed variable. Improvement would prove that context load contributes to
+RDJ's failure; no improvement would show that RDJ source compatibility is
+dominant. Either outcome would not diagnose Jude and is not a reason to run
+another parameter sweep.
