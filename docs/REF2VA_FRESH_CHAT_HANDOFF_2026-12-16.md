@@ -167,3 +167,119 @@ source/audio duration contract, resolution, worker endpoint, expected output,
 and hard failure condition. After completion, save the full run record and one
 blunt verdict. Do not start another current-weight branch merely because a
 result looks plausible.
+
+## 2026-12-16 Jude cleaned Rap God coupling batch
+
+The operator explicitly requested a sequential value test on the Jude
+Bellingham + canonical cleaned Rap God negative case. The complete ledger is
+`runs/ref2va_jude_clean_rapgod_coupling_batch_20261216_padded/README.md`.
+
+The first direct-4.040813-second attempt is retained as a transport failure:
+the graph requested the reviewed 4.45-second/107-frame H3 reference while the
+runner staged 97 source frames, so Ref2VA returned 90 frames/3.75 seconds.
+The corrected batch used the exact canonical waveform plus zero tail padding,
+107 frames, and passed the output contract for all seven sequential cases.
+
+Tested on the persistent baseline worker with all production settings fixed:
+audio `.05/.10/.20` at reference `.15`, reference `0/.30/1.0` at audio `.05`,
+and gate off at `.05/.15`. `.30` produced severe black mouth/teeth artifacts;
+`1.0` collapsed the lower face into blocky blur; audio `.10/.20` increased
+mouth motion but reduced event localization and increased source-mouth drift;
+reference `0` and gate off did not rescue the case. Three matched silence
+controls confirmed that stronger audio mostly broadened generic motion.
+
+Decision: no tested strength or gate value fixes Jude + cleaned Rap God. Keep
+the production `.05/.15` baseline unchanged. The only next falsifiable probe,
+if reopened, is one Ref2VA `audio_routing=nearest` test with `.05/.15`, gate on,
+and all other settings fixed; require improved event localization without
+neutral/off-event drift.
+
+## 2026-12-16 Jude alternate-audio baseline batch
+
+The operator requested the Jude source with cleaned Despacito and Discord
+audio using the persistent baseline only. Both cases completed sequentially
+under `runs/ref2va_jude_baseline_audio_batch_20261216/` with the accepted
+`.05/.15` coupling, dense native Ref2VA graph, 576x1024, 25 steps, and the
+corrected 107-frame/4.458333-second contract. Both manifests prove
+`score_bias_enabled=false`.
+
+Outputs:
+
+- cleaned Despacito: `cases/jude_cleaned_despacito_baseline/output/persistent_baseline_01.mp4`, prompt `5835bf53-52f3-45fb-86e5-b4b240af2455`
+- Discord: `cases/jude_discord_baseline/output/persistent_baseline_01.mp4`, prompt `384bb160-668d-4c0d-9481-9671728c6147`
+
+Execution verdict: completed and contract-valid. Visual quality verdict is
+pending review; do not treat completion as a lipsync success.
+
+## 2026-12-16 Rap God cross-source failure diagnosis
+
+The operator's current visual assessment is broader than the Jude-only entry:
+the reviewed non-Rap-God audio cases lip-sync well, while the specific Rap God
+excerpt family gets only sparse/partial word alignment on Jude Bellingham, RDJ,
+and Chris Hemsworth. Chris Evans is currently assessed as an average/intermediate
+result. The operator reports good Rap God lip-sync on Titanic Leo, Let Them, How
+to Make Mean Women Tiptoe, and What Makes People Attractive. The defect is
+therefore an audio–source interaction, not a universal Rap God failure. This is
+a quality assessment of the reviewed cases; it does not claim that every
+historical source/audio pair was re-reviewed in one matrix.
+
+The cleaned asset is `rap_god_vocals_32k_mono.wav`, extracted from
+`lipsync/song_audios/rap_goddd.mp3`, then transported as a 4.450-second PCM16
+mono 32-kHz file with digital-silence padding. The unclean Jude asset is a
+different 4.000-second stereo benchmark WAV. Both fail in the operator's
+review. The successful Emily Rap God case is a different extracted clip and
+does not contradict this track-specific result.
+
+The graph, exact audio lock, and staged audio contract are verified, and the
+Jude strength sweep found no rescue: larger audio strength creates broader
+motion and more source-mouth drift, while reference `1.0` damages the lower
+face. Score Bias 2 increases available audio-key emphasis but cannot repair a
+diffuse or poorly aligned learned audio representation, so it produces
+stronger mouth/teeth motion without reliable word timing.
+
+The leading diagnosis is therefore a source-dependent learned audio-conditioning
+or temporal-representation interaction, not simple perceptual audio difficulty
+and not merely insufficient audio strength. The same audio representation can
+work on one face/video contract and fail on another because source geometry,
+mouth state, reference tokens, and editable LipForcing rows change the way
+audio keys become mouth residuals. The RDJ 1920x1088 result has a known
+resolution confound; the 704-class RDJ artifacts remain the cleaner comparator.
+The new first-two-seconds observation is not explained by audio silence: the
+exact cleaned Rap God transport has strong events at H3 frames `6`, `14`, and
+`29` (approximately `0.23`, `0.58`, and `1.19` seconds), and the same
+byte-identical 4.450-second WAV was used by successful Leo/landscape runs and
+failed Jude/RDJ runs. H3 is parallel rather than autoregressive, so this is not
+a causal warm-up delay. The code audit points to source-conditioned target
+queries, global audio residual routing, post-attention energy gating, moving-
+reference subtraction, and per-frame LipForcing row weights as the interacting
+mechanisms. The existing trace records native audio/reference attention and
+mask metadata but not custom residual/gate norms.
+
+The operator also reports a resolution interaction on RDJ: the same Rap God
+case works well at the reviewed 704-class and `960x544` lower-resolution
+canvases, but fails at the approximately 1080-short-edge `1920x1088` canvas.
+Jude still fails at `576x1024`, so low resolution is not a universal fix. The
+failure matrix must therefore treat source identity and resolution jointly;
+do not reduce the diagnosis to either “Rap God is bad” or “1080p is bad.”
+
+The full evidence and exactly one next test—an output-neutral packed-audio,
+editable-row, native-attention, and custom-residual trace comparison between
+successful Leo and failing Jude—are recorded in
+`runs/ref2va_rapgod_cross_source_diagnosis_20261216/README.md`.
+
+### Permanent no-repeat lock for the Rap God failure
+
+The Jude cleaned Rap God coupling batch is now a closed negative-result
+reference. It already tested audio `.05/.10/.20`, reference `0/.15/.30/1.0`,
+energy gate on/off, normalized residuals, and the fixed `25..49` block range.
+Higher audio strength only broadened motion and increased source-mouth drift;
+reference `.30` damaged the mouth/teeth, reference `1.0` caused lower-face
+collapse, and reference `0` or gate-off did not restore timing. Fixed Score Bias
+2 increased available audio-key emphasis but did not produce a defensible
+timing improvement or solve Jude/RDJ/Hemsworth.
+
+Do not repeat generic audio-strength, reference-strength, gate, routing, block,
+or fixed Score Bias 2 sweeps for this failure. Any future work must begin with
+the output-neutral trace test in the diagnosis README or introduce a genuinely
+new mechanism with one falsifiable hypothesis. Do not alter the accepted `.05/.15`
+production baseline based on another unguided parameter result.
