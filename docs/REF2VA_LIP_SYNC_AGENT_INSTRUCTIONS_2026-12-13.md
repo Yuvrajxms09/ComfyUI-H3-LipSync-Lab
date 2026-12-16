@@ -145,3 +145,43 @@ were rejected as **very bad lipsync**. The outputs and provenance are in
 `runs/ref2va_jude_inputaudio_*_20261216/`, and the consolidated record linked
 above. Do not use either Jude case as a positive quality example or confuse the
 unclean file `input-audio-55.1s-to-59.1s.wav` with the cleaned Rap God WAV.
+
+## Rap God/Jude evidence lock — 2026-12-16
+
+Read the full evidence ledger at
+runs/ref2va_rapgod_root_cause_diagnostic_20261216/README.md before making
+any claim about this failure. This is a closed documentation record; it does
+not authorize a new inference.
+
+The matched output-neutral trace used the same cleaned Rap God WAV on Leo
+576x576, Jude 576x1024, RDJ low 1248x704, and RDJ high 1920x1088. The
+persistent baseline contract was fixed: official Ref2VA, FP16 video VAE,
+FP32 audio VAE, dense attention, LipForcing, exact audio lock, 25-step
+res_multistep/simple, seed 424242, audio/reference .05/.15, gate on, and
+score_bias_enabled=false. Prompt IDs were c4ffbc38-236c-4b11-95cc-f575e94943cb,
+149b691c-10a7-4204-90eb-076fe618b992, 504c1eca-005b-4966-8836-60f54284233d,
+and 6e32c28c-7242-428b-bb20-5699a377815d respectively.
+
+Key metrics: early masked audio/reference RMS and cancellation ratio were
+Leo .9927/3.4492/.8119, Jude .9746/3.3331/.8113, RDJ low .9278/3.2490/.8127,
+and RDJ high .9587/3.2639/.8083; early gates were .9855/.9761/.9788/.9824.
+Global mask means/active fractions were Leo .11234/13.44%, Jude .09385/11.36%,
+RDJ low .03408/4.11%, and RDJ high .02979/3.58%.
+
+Interpretation lock:
+
+- Jude works with Despacito/Discord and other audios; therefore Jude source
+  failure and mask failure are not established.
+- Rap God works on Leo and several 1504x1088 videos; therefore Rap God failure
+  and high resolution alone are not established.
+- RDJ low works while RDJ high fails; resolution/context is a contributor in
+  that RDJ case, not a universal explanation for Jude.
+- The four-way trace was not a same-source Jude Rap God versus good-audio A/B.
+  It rules out transport/gate/residual absence but cannot prove the exact
+  pair-level tensor mechanism.
+
+Use the phrase source-audio-context interaction as the evidence-level summary.
+Do not present source-conditioned learned mapping as a confirmed microscopic
+root cause. Do not claim a current-baseline Jude fix. Do not run new
+inference, strength/reference/gate sweeps, or Score Bias tests unless the
+operator explicitly reopens the scope.

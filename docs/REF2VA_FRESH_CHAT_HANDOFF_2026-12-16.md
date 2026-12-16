@@ -208,8 +208,9 @@ Outputs:
 - cleaned Despacito: `cases/jude_cleaned_despacito_baseline/output/persistent_baseline_01.mp4`, prompt `5835bf53-52f3-45fb-86e5-b4b240af2455`
 - Discord: `cases/jude_discord_baseline/output/persistent_baseline_01.mp4`, prompt `384bb160-668d-4c0d-9481-9671728c6147`
 
-Execution verdict: completed and contract-valid. Visual quality verdict is
-pending review; do not treat completion as a lipsync success.
+Execution verdict: completed and contract-valid. The operator subsequently
+reviewed both outputs as good/very good lipsync examples; retain that as the
+visual verdict for the Jude alternate-audio controls.
 
 ## 2026-12-16 Rap God cross-source failure diagnosis
 
@@ -237,23 +238,19 @@ face. Score Bias 2 increases available audio-key emphasis but cannot repair a
 diffuse or poorly aligned learned audio representation, so it produces
 stronger mouth/teeth motion without reliable word timing.
 
-The leading diagnosis is therefore a source-dependent learned audio-conditioning
-or temporal-representation interaction, not simple perceptual audio difficulty
-and not merely insufficient audio strength. The same audio representation can
-work on one face/video contract and fail on another because source geometry,
-mouth state, reference tokens, and editable LipForcing rows change the way
-audio keys become mouth residuals. The RDJ 1920x1088 result has a known
-resolution confound; the 704-class RDJ artifacts remain the cleaner comparator.
-The new first-two-seconds observation is not explained by audio silence: the
-exact cleaned Rap God transport has strong events at H3 frames `6`, `14`, and
-`29` (approximately `0.23`, `0.58`, and `1.19` seconds), and the same
-byte-identical 4.450-second WAV was used by successful Leo/landscape runs and
-failed Jude/RDJ runs. H3 is parallel rather than autoregressive, so this is not
-a causal warm-up delay. The code audit points to source-conditioned target
-queries, global audio residual routing, post-attention energy gating, moving-
-reference subtraction, and per-frame LipForcing row weights as the interacting
-mechanisms. The existing trace records native audio/reference attention and
-mask metadata but not custom residual/gate norms.
+The earlier working hypothesis was a source-dependent learned audio-conditioning
+or temporal-representation interaction. It remains a hypothesis, not a proven
+microscopic cause. The evidence-level classification is the narrower
+source-audio-context interaction: the same Rap God transport succeeds on some
+sources and fails on others, while Jude succeeds with other audios. The RDJ
+1920x1088 result has a resolution/context confound, but that cannot explain
+Jude because Jude fails at 576x1024 and other sources succeed at 1504x1088.
+The first-two-seconds observation is not explained by missing audio transport:
+the cleaned WAV has strong H3 events at frames `6`, `14`, and `29`, and the
+same byte-identical file was used by successful Leo/landscape and failed
+Jude/RDJ runs. The code audit lists source queries, audio residual routing,
+energy gating, moving-reference subtraction, and LipForcing weights as possible
+interaction sites; the trace did not isolate which one is causal.
 
 The operator also reports a resolution interaction on RDJ: the same Rap God
 case works well at the reviewed 704-class and `960x544` lower-resolution
@@ -262,10 +259,9 @@ Jude still fails at `576x1024`, so low resolution is not a universal fix. The
 failure matrix must therefore treat source identity and resolution jointly;
 do not reduce the diagnosis to either “Rap God is bad” or “1080p is bad.”
 
-The full evidence and exactly one next test—an output-neutral packed-audio,
-editable-row, native-attention, and custom-residual trace comparison between
-successful Leo and failing Jude—are recorded in
-`runs/ref2va_rapgod_cross_source_diagnosis_20261216/README.md`.
+The full evidence and its limits are recorded in
+`runs/ref2va_rapgod_root_cause_diagnostic_20261216/README.md`. No new test is
+authorized by this historical section.
 
 ### Permanent no-repeat lock for the Rap God failure
 
@@ -351,50 +347,32 @@ every trace was retrieved through its server-side marker.
 
 ### Conclusion before any future test
 
-This is not an audio transport, duration, audio-lock, or energy-gate bug. The
-custom early audio residual and gate are present and nearly the same across
-Leo, Jude, RDJ low, and RDJ high. There is no first-two-second audio blackout.
-The observed early failure means the model receives the Rap God signal but does
-not convert it into the correct mouth latent direction for the failing source
-condition.
+The completed trace rules out missing audio transport, duration mismatch,
+missing exact audio lock, an early gate blackout, and an absent custom residual
+for the four tested cases. It does not prove that any one of source, mask,
+audio, resolution, or coupling is the microscopic cause. RDJ high does show a
+measured packed-context difference from RDJ low: target-audio share falls from
+\`.591%\` to \`.344%\`, and editable attention shifts toward target-video rows.
+That is a resolution/context contributor for RDJ, not a universal explanation.
+Jude has aligned target/reference grids and slightly lower mask coverage than
+Leo, but the trace does not establish a Jude-specific tensor failure.
 
-The evidence separates two mechanisms:
-
-1. **RDJ high has a concrete resolution/packing mismatch.** RDJ low has aligned
-   target/reference video grids, each \`27,456\` rows. RDJ high has \`65,280\`
-   target-video rows but only \`32,256\` reference rows because the native
-   reference canvas remains capped. Audio remains \`356\` rows. The target-audio
-   share drops from \`0.591%\` to \`0.344%\`; editable-video attention shifts
-   from approximately \`0.68\` target-video mass and \`0.16\` reference mass to
-   \`0.76\` target-video mass and \`0.10\` reference mass. This is the direct
-   resolution-dependent RDJ failure signature.
-
-2. **Jude is a source-conditioned learned-mapping failure, not merely a
-   resolution failure.** Jude's target/reference grids are aligned. It has
-   slightly lower global editable mask coverage than Leo and a larger late
-   block-49 target/reference trajectory disruption, while its custom audio
-   residual is comparable. RDJ low succeeds despite having even lower native
-   audio attention than Jude, so scalar audio dilution cannot be the cause.
-   Jude's visual queries preserve identity and produce some generic movement,
-   but the learned joint-attention path does not reliably map this Rap God
-   sequence to phoneme-shaped mouth motion at the correct times.
-
-Qwen vision contributes reference/video vision conditioning and text hidden
-states; it is not a phoneme recognizer. H3 exposes audio-VAE latent rows to the
-same packed DiT attention system. The current coupling node is a residual
-amplitude heuristic, not a learned phoneme-to-mouth mapper. Therefore
-\`audio_strength\`, \`reference_strength\`, gate changes, and Score Bias can
-alter motion amplitude or attention allocation but cannot repair the missing
-source-conditioned mapping.
+Qwen vision contributes reference/video conditioning and text hidden states; it
+is not a phoneme recognizer. H3 exposes audio-VAE rows to the packed DiT
+attention system. The coupling node is a residual-amplitude heuristic, not a
+learned phoneme-to-mouth mapper. These architectural facts explain why
+strength, gate, and Score Bias changes can alter motion without guaranteeing
+timing, but they do not identify the failing pair's exact internal cause.
 
 ### Engineering decision
 
-The manager-level root cause is:
+The manager-level evidence statement is:
 
-> The current Ref2VA model has a source- and resolution-dependent joint-attention
-> failure mode. Rap God is correctly encoded and injected, but the learned
-> visual-to-audio-to-mouth mapping is unstable for Jude, while high-resolution
-> RDJ additionally enters a mismatched target/reference token-grid regime.
+> The current Ref2VA system shows a source-audio-context interaction. Rap God
+> is transported and injected in the tested cases, but word-level mouth timing
+> is reliable only for some source/audio/canvas combinations. RDJ high also
+> enters a measured target/reference token-grid asymmetry; this explains a
+> contributor in RDJ, not Jude's complete pair-level mechanism.
 
 Do not repeat current-weight audio-strength, reference-strength, energy-gate,
 routing, block-range, or fixed Score Bias 2 sweeps. The previous experiments
@@ -403,13 +381,9 @@ drift, reference \`1.0\` damages the lower face, gate-off/reference-zero does no
 restore timing, and Score Bias 2 increases movement without defensible word
 timing. This is now a permanent no-repeat lock.
 
-The one next falsifiable engineering test, if product work is explicitly
-reopened, is a separately scoped trained phoneme/landmark-conditioned audio
-adapter with the accepted Ref2VA checkpoint, VAE, attention backend, mask,
-seed, and sampling contract fixed. It must improve event-localized mouth timing
-on Jude and high-RDJ while preserving matched-neutral upper-face, background,
-identity, and lower-face texture metrics. Until such a new mechanism exists,
-the dense native Ref2VA baseline remains production.
+No current-baseline fix is established. Until the operator explicitly reopens
+testing with a new falsifiable mechanism, the dense native Ref2VA baseline
+remains production and no parameter sweep is authorized.
 
 ## Qualification: successful high-resolution Rap God counterexamples
 
@@ -424,19 +398,16 @@ target grid than reference grid, but their target video has approximately
 compete with less target-token mass. This makes resolution a context-load
 stress factor. It does not explain why some sources remain successful.
 
-The corrected model is a source-conditioned attention-basin failure under
-variable packed-context load. RDJ high crosses the failure boundary for that
-source; the successful 1504x1088 sources remain in a favorable basin. Jude
-fails at 576x1024 with aligned target/reference grids, so Jude cannot be
-explained by resolution alone. Its visual queries are incompatible with the
-current learned audio-to-mouth mapping for this source.
+The current evidence supports only a source-audio-context interaction under
+variable packed-context load. RDJ high has a measured context-load difference,
+but the successful 1504x1088 sources show that resolution alone is insufficient.
+Jude fails at 576x1024 with aligned target/reference grids, so resolution alone
+cannot explain Jude. A source-conditioned learned-mapping failure remains a
+hypothesis label, not a confirmed microscopic cause.
 
-A single RDJ-only 1504x1088 baseline comparison would be logically useful:
-same source, same Rap God WAV, same seed and graph, resolution as the only
-changed variable. Improvement would prove that context load contributes to
-RDJ's failure; no improvement would show that RDJ source compatibility is
-dominant. Either outcome would not diagnose Jude and is not a reason to run
-another parameter sweep.
+An RDJ-only 1504x1088 comparison could separate a resolution contribution from
+an RDJ-source contribution, but it is not authorized by this documentation-only
+request and would not diagnose Jude. Do not schedule it implicitly.
 
 ## 2026-12-16 correction: Rap God edge-case ledger
 
@@ -476,3 +447,41 @@ There is no confirmed current-baseline fix for Jude. The prior strength,
 reference, gate, and Score Bias experiments did not restore word timing. No
 additional inference or parameter sweep is scheduled; this ledger is the
 complete documented state until the user explicitly reopens testing.
+
+## Diagnostic test and metrics provenance
+
+The complete test artifacts are under
+runs/ref2va_rapgod_root_cause_diagnostic_20261216/README.md. The four runs
+used the same cleaned Rap God PCM16 mono 32-kHz WAV, duration 4.450 s, SHA-256
+2c56dd1b3bc4a965b7281789c059b62703db18a819402832eb23cb920cec74a6. The
+production contract was fixed: official Ref2VA, FP16 video VAE, FP32 audio
+VAE, dense attention, LipForcing, exact audio lock, 25-step
+res_multistep/simple, seed 424242, audio/reference .05/.15, energy gate on,
+reference steps 0..100, persistent baseline worker, and
+score_bias_enabled=false.
+
+Prompt IDs: Leo c4ffbc38-236c-4b11-95cc-f575e94943cb; Jude
+149b691c-10a7-4204-90eb-076fe618b992; RDJ low
+504c1eca-005b-4966-8836-60f54284233d; RDJ high
+6e32c28c-7242-428b-bb20-5699a377815d. Each completed trace contained 180
+attention rows, 60 block rows, 396 coupling rows, 832 frame rows, 3 mask
+rows, and 26 step rows.
+
+Early coupling metrics, in Leo/Jude/RDJ-low/RDJ-high order, were gate
+.9855/.9761/.9788/.9824, masked audio RMS .9927/.9746/.9278/.9587, masked
+reference RMS 3.4492/3.3331/3.2490/3.2639, and cancellation ratios
+.8119/.8113/.8127/.8083. Global mask mean/active fractions were
+.11234/13.44%, .09385/11.36%, .03408/4.11%, and .02979/3.58%.
+
+Packed target-audio shares were 1.525%, .874%, .591%, and .344%. RDJ low had
+27,456 target and 27,456 reference video rows; RDJ high had 65,280 target
+and 32,256 reference rows. These metrics rule out missing transport, missing
+audio lock, early gate blackout, and absent residual. They do not identify a
+phoneme mechanism.
+
+The four-way trace was not a same-source Jude Rap God versus good-audio A/B.
+Because Jude works with Despacito/Discord and Rap God works on several other
+videos, audio-only, source-only, and resolution-only explanations are all
+insufficient. The evidence-level label is source-audio-context interaction;
+source-conditioned learned mapping remains a hypothesis, not a confirmed
+microscopic root cause. No current-baseline Jude fix is established.

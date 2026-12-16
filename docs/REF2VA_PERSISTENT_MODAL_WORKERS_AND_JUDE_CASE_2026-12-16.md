@@ -138,3 +138,51 @@ Neither Jude case is a positive H3 quality reference.
 The unclean-audio rerun submitted 96 frames for 4.0 seconds but both downloaded
 MP4s contain 90 frames / 3.75 seconds. The missing final 0.25 seconds is an
 output-contract discrepancy and must be recorded in future reviews.
+
+## Rap God cross-source diagnostic metrics and interpretation lock
+
+The full report is runs/ref2va_rapgod_root_cause_diagnostic_20261216/README.md.
+No new inference is authorized by this record.
+
+The diagnostic used one exact cleaned Rap God WAV: PCM16 mono, 32 kHz,
+4.450 s, SHA-256
+2c56dd1b3bc4a965b7281789c059b62703db18a819402832eb23cb920cec74a6. The
+baseline contract was fixed: official Ref2VA, FP16 video VAE, FP32 audio VAE,
+dense attention, LipForcing, exact audio lock, 25-step res_multistep/simple,
+seed 424242, audio/reference .05/.15, gate on, reference steps 0..100, and
+score_bias_enabled=false. The four completed prompt IDs were:
+
+- Leo 576x576: c4ffbc38-236c-4b11-95cc-f575e94943cb
+- Jude 576x1024: 149b691c-10a7-4204-90eb-076fe618b992
+- RDJ low 1248x704: 504c1eca-005b-4966-8836-60f54284233d
+- RDJ high 1920x1088: 6e32c28c-7242-428b-bb20-5699a377815d
+
+Each trace contained 180 attention rows, 60 block rows, 396 coupling rows,
+832 frame rows, 3 mask rows, and 26 step rows. Early coupling metrics were:
+
+| Case | Gate | Mask mean | Audio RMS | Reference RMS | Cancellation |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Leo | .9855 | .8744 | .9927 | 3.4492 | .8119 |
+| Jude | .9761 | .8611 | .9746 | 3.3331 | .8113 |
+| RDJ low | .9788 | .8612 | .9278 | 3.2490 | .8127 |
+| RDJ high | .9824 | .8742 | .9587 | 3.2639 | .8083 |
+
+Global mask mean/active fractions were Leo .11234/13.44%, Jude .09385/11.36%,
+RDJ low .03408/4.11%, and RDJ high .02979/3.58%. Target-audio shares were
+1.525%, .874%, .591%, and .344%. RDJ low target/reference video rows were
+both 27,456; RDJ high had 65,280 target-video rows and 32,256 reference rows.
+
+The operator's broader edge cases must remain in the interpretation: Jude
+works with Despacito/Discord and other audios; Rap God works on Leo and the
+1504x1088 What Makes People Attractive, How to Make Mean Women Tiptoe, and Let
+Them cases; RDJ low works while RDJ high fails; Hemsworth is bad and Chris
+Evans is average. Thus audio-only, source-only, and resolution-only causes are
+all insufficient.
+
+The four-way trace was not a same-source Jude audio A/B. It proves normal audio
+transport, audio lock, early editable rows, gate state, and residual presence,
+but it does not prove the exact Jude-plus-Rap-God tensor mechanism. Treat
+source-audio-context interaction as the evidence-level summary. Treat
+source-conditioned learned mapping only as a hypothesis, never as a confirmed
+microscopic root cause. No current-baseline Jude fix is established and no new
+inference is scheduled.
