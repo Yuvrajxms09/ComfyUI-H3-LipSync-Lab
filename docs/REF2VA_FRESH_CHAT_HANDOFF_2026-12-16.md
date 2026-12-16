@@ -437,3 +437,42 @@ changed variable. Improvement would prove that context load contributes to
 RDJ's failure; no improvement would show that RDJ source compatibility is
 dominant. Either outcome would not diagnose Jude and is not a reason to run
 another parameter sweep.
+
+## 2026-12-16 correction: Rap God edge-case ledger
+
+No additional inference is authorized from this section. The observations must
+be interpreted as a matrix; no single isolated cause is established.
+
+| Case | Result | Interpretation |
+| --- | --- | --- |
+| Jude 576x1024 + cleaned Despacito or Discord | Good/very good, per completed baseline batch | Jude is not globally unusable and the source is not sufficient to predict failure |
+| Jude 576x1024 + cleaned Rap God | Very bad; only some words align and useful motion is weak in roughly the first two seconds | Rap God-specific Jude failure |
+| Jude 576x1024 + unclean Rap God | Also very bad | Cleaning is not the sole cause |
+| Leo + cleaned Rap God | Good | Rap God is not globally unusable |
+| RDJ low / 704-class + Rap God | Good | RDJ is not globally incompatible with Rap God |
+| RDJ 1920x1088 + Rap God | Bad | Resolution/context affects this RDJ case, but is not a universal cause |
+| What Makes People Attractive, How to Make Mean Women Tiptoe, and Let Them at 1504x1088 + Rap God | Good | High resolution alone is not sufficient to cause failure |
+| Hemsworth + Rap God | Bad; Chris Evans was reported average | The same audio has source-dependent outcomes |
+
+The previous four-way trace used the same cleaned Rap God WAV while changing
+source and canvas. It proved that audio transport, exact audio lock, early
+editable rows, gate state, and custom residual presence were normal. It did
+not compare Jude plus Rap God against Jude plus a known-good audio with the
+same output-neutral instrumentation. Therefore it did not prove a specific
+Jude-only tensor mechanism.
+
+The global mask numbers do not prove a misplaced mouth mask. The trace shows
+an active lower-face region, but not a mouth-landmark measurement. Since the
+same Jude source works with other audios, mask weakness or source corruption
+alone cannot explain the Rap God-only failure.
+
+The corrected engineering statement is a source-audio-context interaction:
+audio-only, source-only, resolution-only, and fixed coupling-parameter causes
+are each insufficient. “Source-conditioned learned-mapping failure” is a
+hypothesis label, not a confirmed microscopic root cause, and must not be
+reported as certainty.
+
+There is no confirmed current-baseline fix for Jude. The prior strength,
+reference, gate, and Score Bias experiments did not restore word timing. No
+additional inference or parameter sweep is scheduled; this ledger is the
+complete documented state until the user explicitly reopens testing.
