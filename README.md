@@ -176,7 +176,10 @@ The repository's initial publication was syntax-checked and its example API grap
 
 ## Boundaries
 
-- no masking, inpainting, compositing, donor frames, or ControlNet;
+- no model-conditioning masking, inpainting, donor frames, or ControlNet;
+- the optional `LipForcingNotebookPostprocess` node performs only post-decode
+  pixel compositing and pinned `AlignRestore` paste-back; it does not alter H3
+  conditioning or claim better phoneme timing;
 - no checkpoint or sampler changes;
 - no full activation dumps;
 - no edits to ComfyUI or third-party custom nodes;

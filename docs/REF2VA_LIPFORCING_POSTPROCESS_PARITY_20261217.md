@@ -21,10 +21,13 @@ manifest.
 
 ## What was implemented
 
-The implementation is in the local project checkout:
+The implementation is committed in both the project archive and this
+custom-node repository:
 
-- `ComfyUI-LipForcingMask/nodes.py`
-  (`LipForcingNotebookPostprocess`);
+- `lipforcing_postprocess.py` in this repository, registered by `nodes.py` as
+  `LipForcingNotebookPostprocess`;
+- `ComfyUI-LipForcingMask/nodes.py` in the project archive, carrying the same
+  implementation for the persistent Modal image;
 - `scripts/run_ref2va_persistent_lipforcing_alignrestore.py` for the persistent
   baseline endpoint;
 - `scripts/postprocess_ref2va_lipforcing_restore.py` for the standalone
