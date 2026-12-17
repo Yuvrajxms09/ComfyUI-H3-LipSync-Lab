@@ -18,6 +18,8 @@ Read, in order:
 4. `docs/REF2VA_PERSISTENT_MODAL_WORKERS_AND_JUDE_CASE_2026-12-16.md`
 5. `docs/REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`
 6. `/Users/yuvraj/Desktop/minimax_h3/runs/ref2va_jude_inputaudio_comparison_20261216/README.md`
+7. `docs/REF2VA_JUDE_RAPGOD_CANONICAL_DIAGNOSTIC_HANDOFF_2026-12-17.md`
+8. `docs/REF2VA_LIPFORCING_POSTPROCESS_PARITY_20261217.md`
 
 Initial review is read-only. Do not open Chrome, Colab, Modal, or a new
 runtime, and do not render, until the operator explicitly requests execution.

@@ -2,6 +2,12 @@
 
 Read `REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md` before proposing any Ref2VA
 lipsync work.
+For the optional notebook-style pixel postprocessor, read
+`REF2VA_LIPFORCING_POSTPROCESS_PARITY_20261217.md`. It is an artifact-control
+layer, not a production baseline change or a phoneme-timing fix.
+For the closed Jude/Rap God failure, read
+`REF2VA_JUDE_RAPGOD_CANONICAL_DIAGNOSTIC_HANDOFF_2026-12-17.md` before making
+any diagnosis, proposing a parameter sweep, or describing a root cause.
 Read `MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md` before any explicitly
 authorized runtime work; it locks the correct source contract, Volume, GPU,
 Torch/CUDA versions, schema preflight, and no-restart rule.

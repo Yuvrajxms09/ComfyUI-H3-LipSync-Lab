@@ -6,6 +6,13 @@ This document is the operational handoff for the already deployed Ref2VA
 workers. It supersedes any older instruction that creates a temporary Modal
 runner per input or invokes the retired one-shot score-bias controller.
 
+For the consolidated, paste-ready Rap God failure diagnosis and no-repeat
+decision, also read
+`REF2VA_JUDE_RAPGOD_CANONICAL_DIAGNOSTIC_HANDOFF_2026-12-17.md`.
+For the separately labeled notebook-style post-decode experiment, also read
+`REF2VA_LIPFORCING_POSTPROCESS_PARITY_20261217.md`; it does not change the
+production baseline or establish a timing fix.
+
 ## Persistent worker roles
 
 Both services use the same validated code-defined image and Volume:
