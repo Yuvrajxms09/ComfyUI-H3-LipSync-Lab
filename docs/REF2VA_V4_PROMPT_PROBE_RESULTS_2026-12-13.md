@@ -114,7 +114,8 @@ The V4-style enhanced output is **rejected**. It did not produce a demonstrated
 lipsync improvement. DemoDay15 has more generic mouth motion, and Tom Cruise
 has no meaningful improvement. The extra aperture is not supported by cleaner
 target-versus-neutral event timing and is therefore a regression risk, not a
-quality gain. The accepted dense baseline remains the production reference.
+quality gain. The accepted dense baseline remains the control/regression
+reference; ordinary output uses the fixed Score Bias 2 plus AlignRestore lane.
 
 The transcript was correct for the supplied audio, but the resulting outputs
 did not improve lipsync. The manually timed V4 prompt must not be promoted,

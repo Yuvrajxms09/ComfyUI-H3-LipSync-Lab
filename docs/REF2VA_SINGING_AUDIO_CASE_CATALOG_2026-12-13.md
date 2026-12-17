@@ -69,10 +69,11 @@ teeth/tongue, beard or cheek preservation, and dark-mouth texture separately.
 Large rhythmic mouth openings alone are not evidence of better lipsync.
 
 The first characterization set is complete: one fixed Tom Holland source was
-run with each of the four audios under the accepted dense Ref2VA settings and
+run with each of the four audios under the accepted native Ref2VA settings and
 the existing exact-audio event-sheet protocol. For routine target generation,
-use target only; add a same-seed neutral control only when making a
-causal/engineering claim or when explicitly requested. Do not launch a full
+use the selected Score Bias 2 plus AlignRestore lane; use the dense baseline
+only for an explicit control. Add a same-seed neutral control only when making
+a causal/engineering claim or when explicitly requested. Do not launch a full
 source/audio matrix or strength/prompt sweep merely because these assets are
 catalogued. Keep every singing/rap verdict separate from the ordinary-speech
 baseline and from the rejected V4 prompt probe.
@@ -157,8 +158,10 @@ mapping, RDJ `960x544` preparation, audio fitting rules, and recorded result
 are in
 `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`.
 
-Future renders use the accepted dense baseline only. No score-bias arm,
-identity-wrapper arm, or baseline-via-score-bias transport is permitted.
+Future ordinary renders use only the fixed persistent Score Bias 2 plus
+AlignRestore lane. The dense baseline remains available for explicit controls;
+the old identity-wrapper and baseline-via-score-bias transports are not
+permitted for new runs.
 
 ## Neutral-control policy after this set
 
@@ -167,5 +170,6 @@ user-requested target renders and singing/rap characterization renders, use
 the target-only Modal arm by default to avoid doubling GPU cost. Run a neutral
 control only when testing a behavior-changing patch, making a causal or
 audio-specific engineering claim, or when the operator explicitly requests
-one. The target-only baseline-only procedure is documented in
-`docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`.
+one. The selected target-only procedure is documented in
+`docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`; the
+baseline-only runbook remains a control reference.

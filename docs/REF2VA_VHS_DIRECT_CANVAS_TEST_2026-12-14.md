@@ -2,11 +2,13 @@
 
 Status: **CURRENT OPERATIONAL WORKFLOW.** The completed outputs below retain
 historical directory names from the earlier transport, but that transport is
-retired. Future direct-VHS renders must use the baseline-only path documented
-in `REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`.
+retired. Future ordinary direct-VHS renders must use the fixed Score Bias 2
+plus AlignRestore runner. Use the baseline-only path documented in
+`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md` only for controls.
 
 This is the evidence record for the canonical direct VideoHelperSuite loader.
-It does not replace the accepted native Ref2VA quality baseline. The
+It does not change the native Ref2VA conditioning path or replace the dense
+baseline control. The
 cross-document audit and higher-resolution decision are in
 [`REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`](REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md).
 
@@ -112,8 +114,9 @@ canvas aspect differs from the source. This choice is about reliable,
 consistent canvas handling; it is not a claim that VHS alone creates better
 phoneme accuracy than the older native-reference `ImageScale` graph.
 
-This preference does not change the production-quality decision: the accepted
-dense native Ref2VA graph remains the regression reference. The higher-
+This preference does not change the native conditioning path: the accepted
+dense native Ref2VA graph remains the regression reference, while the selected
+ordinary-output lane adds fixed Score Bias 2 and AlignRestore. The higher-
 resolution limitation and the exact boundary of this VHS result are documented
 in [`REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`](REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md).
 

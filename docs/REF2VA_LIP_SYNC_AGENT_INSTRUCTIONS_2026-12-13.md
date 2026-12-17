@@ -1,4 +1,4 @@
-# Ref2VA Lipsync Agent Instructions — Closed Current-Weight Branch
+# Ref2VA Lipsync Agent Instructions — Selected Score Bias 2 + AlignRestore Lane
 
 Read `REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md` before proposing any Ref2VA
 lipsync work.
@@ -12,18 +12,34 @@ Read `MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md` before any explicitly
 authorized runtime work; it locks the correct source contract, Volume, GPU,
 Torch/CUDA versions, schema preflight, and no-restart rule.
 
-## Current status — baseline only
+## Current status — Score Bias 2 + notebook postprocessing selected
 
-The accepted dense Ref2VA path is the only production path. The operator-
-requested cross-video score-bias comparison is historical and complete; its
-results are retained only to document rejection. The native time-local
-audio-key score-bias experiment is permanently closed as a production path,
-not a pending work item and not permission for a sweep. Read
-`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md` before any runtime work. Never invoke
-the retired one-shot score-bias controller, set `H3_SCORE_BIAS_*`, or use a
-score-bias identity implementation to simulate a baseline. If the operator
-explicitly reopens one fixed Score Bias 2 A/B, use only the separate persistent
-Score Bias worker documented in the 2026-12-16 persistent-worker section.
+On 2026-12-17 the operator selected the fixed Score Bias 2 lane plus the
+notebook-parity post-decode mouth composite and `AlignRestore` as the default
+output lane for this project. This selection is based on visual quality: Score
+Bias 2 produces stronger, more useful lip/jaw movement on difficult edge cases,
+while baseline and Score Bias are generally neck-and-neck on easier cases. The
+operator's RDJ edge-case review found the Score Bias 2 result materially more
+useful on the Discord/Despacito cases; the baseline showed little or no visible
+lip movement in the weak comparisons. This is an operator visual verdict, not a
+phoneme-level metric or a claim that Score Bias fixes the Jude + Rap God case.
+
+The selected lane is still a fixed configuration, not permission for a sweep:
+
+- Score Bias 2: bias `2.0`, temporal scale `8.0`;
+- notebook-equivalent mouth composite followed by pinned `AlignRestore`;
+- official Ref2VA, FP16 video VAE, FP32 audio VAE, dense/default attention;
+- 25 steps, `res_multistep`, simple scheduler, seed `424242`;
+- LipForcing latent mask, exact audio lock, coupling `.05/.15`, blocks `25..49`;
+- energy gate enabled and reference subtraction steps `0..100`;
+- no LoRA or acceleration adapter.
+
+The native dense baseline remains the control/regression lane. Earlier
+baseline-only locks in this file and in `REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`
+are historical control rules; they do not override this explicit operator
+selection. Never invoke the retired one-shot score-bias controller, use
+`--detach`, rebuild the image, or redownload weights. Use only the persistent
+Score Bias worker and the checked-in AlignRestore runner below.
 
 The transcript-related branch is closed as well. The manually timed V4-style
 prompt probe is documented separately and rejected: it used the correct
@@ -36,7 +52,7 @@ for new learned conditioning or a new model path.
 
 Do not run any new current-weight heuristic experiment:
 
-- score-bias amplitude, time-scale, or window sweeps;
+- score-bias amplitude, time-scale, or window sweeps; use only fixed `2.0/8.0`;
 - reference-key competition controls;
 - per-block energy-gate refreshes or gate schedules;
 - audio routing or nearest/window variants;
@@ -56,7 +72,8 @@ prompt wording, or transcript segmentation sweeps. The transcript-related
 branch is closed; these are not pending work items.
 
 Do not promote or repeat the rejected V4-style prompt probe. The accepted dense
-baseline remains the production reference.
+baseline remains the control/regression reference; the fixed Score Bias 2 plus
+AlignRestore lane is the ordinary-output selection.
 
 ## Reopening criteria
 
@@ -83,9 +100,11 @@ selection.
 For the exact Modal image/dependency contract, known failure modes, RDJ
 provenance, and the final stop rule, read
 `REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`. Reuse the code-defined Modal
-`image` only through a baseline-only runner. Do not invoke the historical
-score-bias runner or set `H3_SCORE_BIAS_*`; if a baseline-only runner is not
-available, stop before preflight. Do not use a generic/latest image, a new
+`image` only through the selected persistent Score Bias 2 + AlignRestore
+runner or the persistent baseline control runner. Do not invoke the retired
+one-shot score-bias transport or set `H3_SCORE_BIAS_*`; if neither reviewed
+runner is available, stop before preflight. Do not use a generic/latest image,
+a new
 CUDA profile, a second ComfyUI install, or an invented restart path.
 
 Color correction is explicitly out of scope for current lipsync work. The
@@ -93,17 +112,18 @@ historical mild brightness/transfer shift is not a pending action and must not
 consume Modal credits. Do not reopen it unless the operator explicitly asks
 for a separate color task.
 
-## Routine target-only baseline policy
+## Routine target-only selected-lane policy
 
 For ordinary user-requested renders and singing/rap characterization outputs,
-generate the target arm only. A neutral control is not a second production
-candidate and should not be run by default. Use the accepted dense baseline
-through a baseline-only runner. There is no score-bias switch for routine
-output.
+generate the target arm only through the selected persistent Score Bias 2 +
+AlignRestore runner. A neutral control is not a second production candidate
+and should not be run by default. Use the dense baseline runner only when a
+baseline control, regression comparison, or explicitly requested A/B is needed.
 
 Use a neutral only for a separately authorized causal/engineering diagnostic
-or an explicit operator request. This never authorizes a score-bias variant;
-it only determines whether a diagnostic control is needed.
+or an explicit operator request. A neutral control does not change the selected
+Score Bias 2 + AlignRestore lane; it only determines whether a diagnostic
+control is needed.
 
 ## Persistent Modal worker contract — 2026-12-16
 
@@ -114,27 +134,30 @@ the image, redownload weights, or invoke the retired one-shot
 procedure, endpoints, scheduler pattern, and Jude negative-case record are in
 `REF2VA_PERSISTENT_MODAL_WORKERS_AND_JUDE_CASE_2026-12-16.md`.
 
-The production baseline worker is:
-
-```text
-app:      modal-comfyui-h3-ref2va-persistent-v5
-endpoint: https://support-13279--modal-comfyui-h3-ref2va-persistent-v5-com-3a1139.us-east.modal.run
-client:   scripts/run_ref2va_persistent_baseline.py
-proof:    completed manifest with score_bias_enabled=false
-```
-
-The explicitly requested experimental Score Bias 2 worker is separate:
+The selected Score Bias 2 + AlignRestore worker is:
 
 ```text
 app:      modal-comfyui-h3-ref2va-score-bias
 endpoint: https://support-13279--modal-comfyui-h3-ref2va-score-bias-comfygpu-ui.us-east.modal.run
-client:   scripts/run_ref2va_persistent_score_bias.py
-proof:    completed manifest with score_bias_enabled=true, bias=2.0, time_scale=8.0
+client:   scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py
+proof:    completed manifest with score_bias_enabled=true, bias=2.0,
+          time_scale=8.0, and postprocess_node=LipForcingNotebookPostprocess
 ```
 
-Use the baseline worker for ordinary output. Use the Score Bias worker only
-when the operator explicitly requests that arm; it is never baseline. For a
-batch, the sequential scheduler must call one persistent client, wait for its
+The dense baseline control worker is separate:
+
+```text
+app:      modal-comfyui-h3-ref2va-persistent-v5
+endpoint: https://support-13279--modal-comfyui-h3-ref2va-persistent-v5-com-3a1139.us-east.modal.run
+client:   scripts/run_ref2va_persistent_lipforcing_alignrestore.py
+proof:    completed manifest with score_bias_enabled=false and
+          postprocess_node=LipForcingNotebookPostprocess
+```
+
+Use the selected Score Bias 2 + AlignRestore worker for ordinary output. Use
+the baseline worker for controls and regression comparisons; it is never the
+selected output lane. For a batch, the sequential scheduler must call one
+persistent client, wait for its
 internal completed-history/download return, mark the case complete, then call
 the next case. Save `scheduler_status.json`, per-case logs, prompt IDs,
 histories, manifests, and MP4s. If the chat is going to end, run the checked-in

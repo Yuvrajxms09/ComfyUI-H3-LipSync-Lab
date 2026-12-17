@@ -5,7 +5,8 @@
 The current `LipForcingNotebookPostprocess` implementation is the correct
 notebook-equivalent post-decode blending and `AlignRestore` path for a decoded
 Ref2VA frame. It is **not** a new H3 conditioning mechanism and it is **not** a
-phoneme-timing fix.
+phoneme-timing fix. The operator selected it as the postprocessing stage for
+the fixed Score Bias 2 ordinary-output lane on 2026-12-17.
 
 The postprocessor is an optional visual-preservation layer. It can reduce
 decoded face drift, jaw/neck halos, seams, and identity changes outside the
@@ -14,10 +15,11 @@ word timing, or solve the Jude/Rap God failure by itself. If the mouth motion
 is wrong at the H3 output, this step preserves or pastes back pixels; it does
 not invent the missing motion.
 
-It must not replace the accepted dense native Ref2VA baseline in production
-comparisons. A run using this node must be labeled as a post-decode
-postprocessing experiment, with `score_bias_enabled=false` recorded in its
-manifest.
+The dense native Ref2VA baseline remains the control/regression lane. A run
+using this node must be labeled with its actual Score Bias state. Selected
+ordinary output uses `score_bias_enabled=true`, bias `2.0`, time scale `8.0`,
+and this node; baseline controls use `score_bias_enabled=false`. Never infer
+the mode from a filename.
 
 ## What was implemented
 
@@ -180,5 +182,20 @@ When handing this work to another agent, use this wording:
 > a matched direct-decode comparison and separate timing evidence.
 
 Do not reuse the invalid pre-resize output. Do not silently enable this node in
-the accepted production baseline; use the dated runner and manifest so the
-postprocess change remains explicit.
+the dense baseline control; use the dated runner and manifest so the selected
+Score Bias 2 + postprocess lane or baseline control remains explicit.
+
+## 2026-12-17 selected-lane evidence
+
+The selected fixed runner is
+`scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py`. Its
+completed 17-case batch is
+`runs/ref2va_score_bias2_alignrestore_parallel_batch_20261217/`; every
+manifest proves Score Bias 2 and `LipForcingNotebookPostprocess`. The matched
+three-case baseline + postprocess RDJ control is
+`runs/ref2va_rdj_baseline_alignrestore_sequential_20261217/`.
+
+The operator's decision is quality-based: Score Bias 2 gives stronger movement
+on difficult cases and is close to baseline on easier cases. The postprocessor
+is credited with source-pixel preservation and boundary cleanup only; the
+observed movement advantage is attributed to Score Bias 2, not to AlignRestore.

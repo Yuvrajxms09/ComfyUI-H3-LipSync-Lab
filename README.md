@@ -8,15 +8,18 @@ It is the current operational handoff: completed work, fixed production
 settings, rejected branches, exact Modal path, direct-VHS behavior, and stop
 conditions.
 
-The active execution lock is
-[`docs/REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`](docs/REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md).
-The only permitted current-weight render is the accepted dense Ref2VA
-baseline. Score-bias scripts, switches, and identity shims are historical and
-retired; do not invoke them or use them to simulate a baseline.
+The active ordinary-output lane is documented in
+[`docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`](docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md).
+It uses the fixed persistent Score Bias 2 worker (`bias=2.0`, temporal scale
+`8.0`) followed by `LipForcingNotebookPostprocess` and pinned `AlignRestore`.
+The dense baseline plus the same postprocessor remains the control/regression
+lane. The older baseline-only lock is retained as historical control and
+transport provenance; it does not override the 2026-12-17 operator selection.
 
-The current-weight Ref2VA lipsync investigation is complete. The historical
-baseline-vs-score-bias comparison across additional existing source videos is
-retained only as rejection evidence. The complete
+The current-weight Ref2VA lipsync investigation is complete. The older
+baseline-vs-score-bias selection matrix remains historical evidence; the fixed
+2026-12-17 Score Bias 2 + AlignRestore selection is recorded separately in the
+selected-lane document above. The complete
 hypothesis ledger, native tensor-path findings, Modal provenance, Titanic and
 Hemsworth score-bias results, final comparison media, and future-agent stop
 rule are documented in
@@ -26,9 +29,10 @@ failed-attempt record, prompt ids, output inventory, and preflight/recovery
 rules are in
 [`docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`](docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md).
 
-The dense accepted Ref2VA workflow is the only production default. The fixed
-native score-bias test is rejected and closed, including the narrow
-source-specific Hemsworth result. Do not reopen current-weight score, gate, routing,
+The dense accepted Ref2VA workflow remains the fixed comparison reference. The
+fixed Score Bias 2 + AlignRestore lane is selected for ordinary output because
+it gives stronger movement on difficult edge cases, while easier cases are
+generally neck-and-neck. Do not reopen current-weight score, gate, routing,
 reference, residual, strength, block, time-scale, or backend sweeps. The
 comparison contract is in
 [`docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md`](docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md).
@@ -98,7 +102,10 @@ The consolidated 2026-12-15 results ledger is
 It is the source of truth for the newer 720/1080 and direct-VHS outputs,
 longer audio files, tested source videos, baseline-run preparation, Modal
 runtime contract, historical score-bias provenance corrections, and the
-future baseline-only continuation rules.
+baseline-control continuation rules.
+
+The 2026-12-17 selected-lane evidence and exact 17-case batch are recorded in
+[`docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`](docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md).
 
 Output-neutral MiniMax H3 instrumentation for comparing a good-lip-sync Ref2VA trajectory with a source-preserving FL2VA/source-latent trajectory.
 

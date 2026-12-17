@@ -4,7 +4,9 @@ Date: 2026-12-16
 
 This document is the operational handoff for the already deployed Ref2VA
 workers. It supersedes any older instruction that creates a temporary Modal
-runner per input or invokes the retired one-shot score-bias controller.
+runner per input or invokes the retired one-shot score-bias controller. As of
+2026-12-17, the selected ordinary-output lane is fixed Score Bias 2 plus the
+notebook-parity postprocessor; the dense baseline remains the control lane.
 
 For the consolidated, paste-ready Rap God failure diagnosis and no-repeat
 decision, also read
@@ -25,17 +27,17 @@ Both services use the same validated code-defined image and Volume:
 - FP16 video VAE, FP32 audio VAE, dense/default attention
 - VHS direct-load graph, LipForcing mask, exact audio lock
 
-### Production baseline worker
+### Dense baseline control worker
 
 - App: `modal-comfyui-h3-ref2va-persistent-v5`
 - Endpoint: `https://support-13279--modal-comfyui-h3-ref2va-persistent-v5-com-3a1139.us-east.modal.run`
 - Client: `scripts/run_ref2va_persistent_baseline.py`
 - Required proof: completed `run_manifest.json` with `score_bias_enabled=false`.
 
-Use this worker for ordinary inference, regression outputs, and all production
-comparisons.
+Use this worker for baseline controls, regression outputs, and explicit A/B
+comparisons. It is not the selected ordinary-output lane.
 
-### Explicit Score Bias 2 worker
+### Selected Score Bias 2 worker
 
 - App: `modal-comfyui-h3-ref2va-score-bias`
 - Endpoint: `https://support-13279--modal-comfyui-h3-ref2va-score-bias-comfygpu-ui.us-east.modal.run`
@@ -44,9 +46,12 @@ comparisons.
 - Required proof: completed `run_manifest.json` with
   `score_bias_enabled=true`, `bias=2.0`, and `time_scale=8.0`.
 
-Use this worker only when the operator explicitly requests a historical or
-experimental Score Bias 2 comparison. It is never baseline and must never be
-labelled baseline. Do not use `modal-comfyui/h3_score_bias_check.py`,
+For ordinary selected outputs, use the dedicated
+`scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py` client.
+It adds `LipForcingNotebookPostprocess` after H3 VAE decode and requires the
+manifest to contain `postprocess_node=LipForcingNotebookPostprocess` in addition
+to the Score Bias proof above. The postprocessor is pixel-space restoration,
+not a new H3 conditioning path. Do not use `modal-comfyui/h3_score_bias_check.py`,
 `score_bias_identity.py`, or a newly built score-bias image for this purpose.
 
 ## Correct run procedure
@@ -109,6 +114,24 @@ durable state and outputs are the source of truth.
 For a baseline/Score Bias A/B, use two separate persistent workers. They may
 run in parallel only when explicitly requested; otherwise schedule the cases
 sequentially to control GPU load and simplify provenance.
+
+## 2026-12-17 selected-lane decision and evidence
+
+The operator selected Score Bias 2 + AlignRestore instead of baseline +
+AlignRestore for ordinary outputs. The reason is visual movement on edge cases:
+Score Bias 2 produces stronger, more useful lip/jaw motion, while baseline and
+Score Bias are close on easier videos. In the reviewed RDJ Discord/Despacito
+cases, the operator judged Score Bias 2 materially better; the baseline showed
+little or no visible lip movement in the weak comparison. This is a visual
+selection decision, not a claim that Score Bias repairs Jude + Rap God or that
+it provides a universal phoneme-timing guarantee.
+
+The 17 completed selected-lane cases are under
+`runs/ref2va_score_bias2_alignrestore_parallel_batch_20261217/`. The three
+completed baseline + AlignRestore RDJ controls are under
+`runs/ref2va_rdj_baseline_alignrestore_sequential_20261217/`. The exact
+completed manifests, prompt IDs, histories, output paths, and postprocess node
+proof are authoritative; filenames and queued prompts are not.
 
 ## Jude Bellingham media inventory
 

@@ -16,11 +16,17 @@ also read [`REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`](REF2VA_CURRE
 
 ## One-sentence status
 
-The accepted dense native MiniMax H3 Ref2VA workflow is the production default;
-the current-weight lipsync heuristic search is closed; direct
+The selected ordinary-output lane is fixed Score Bias 2 plus notebook-parity
+`LipForcingNotebookPostprocess`/`AlignRestore`; the dense native MiniMax H3
+Ref2VA workflow remains the control/regression reference; direct
 `VHS_LoadVideo` is the canonical operational loader for new target-canvas
 graphs; and the native high-resolution quality problem has no proven
 single-code fix.
+
+Read `REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md` for the
+current selection, fixed values, manifests, and exact run evidence. The
+baseline-only lock below is historical control/transport provenance, not the
+selected ordinary-output policy.
 
 ## Read in this order
 
@@ -39,15 +45,18 @@ single-code fix.
    explicitly authorized target render.
 
 The older dated audits and runbooks are evidence records. If a historical
-document says “planned,” “pending,” or “do not run VHS,” check the 2026-12-14
-documents above: the score-bias matrix is closed, and the narrow direct-VHS
-test was later explicitly completed.
+document says “planned,” “pending,” or “do not run VHS,” check the current
+selection document and 2026-12-14 documents above. The older score-bias
+selection matrix is historical, while the fixed 2026-12-17 Score Bias 2 +
+AlignRestore lane is explicitly selected; the narrow direct-VHS test was later
+completed.
 
 ## What is already complete
 
-### Production baseline
+### Shared production settings and selected lane
 
-Keep this fixed for ordinary target output:
+Keep these native Ref2VA settings fixed for both the selected lane and its
+baseline control:
 
 ```text
 checkpoint: minimax_h3_ref2va_pruned_int8_convrot.safetensors
@@ -70,9 +79,13 @@ reference subtraction steps: 0..100
 LoRA/acceleration adapter: none
 ```
 
-The dense native graph is the quality regression reference. Do not change its
+For ordinary target output, use the selected persistent Score Bias 2 runner
+with `bias=2.0`, `time_scale=8.0`, and
+`LipForcingNotebookPostprocess`/pinned `AlignRestore`. For a baseline
+comparison or regression control, use the persistent baseline runner with
+`score_bias_enabled=false` and the same postprocessor. Do not change the
 checkpoint, VAE, attention backend, mask geometry, sampler, strength, block
-range, or prompt format for routine output.
+range, or prompt format for either lane.
 
 ### Closed current-weight research branches
 
@@ -169,9 +182,12 @@ defensible conclusion is a high-resolution quality/conditioning envelope
 problem plus a separate latent-grid dimension issue. Do not spend more GPU
 credits on loader or resolution sweeps.
 
-## Modal: baseline-only path
+## Modal: selected lane and baseline-control paths
 
-Use only the existing code-defined image through a baseline-only transport:
+Use only the existing code-defined image and the persistent workers. The
+selected ordinary-output path and its exact manifest proof are documented in
+`REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`. The baseline-
+only path below is retained for controls and historical transport provenance:
 
 Execution correction: the clean `modal-comfyui/h3_ref2va_baseline.py` transport
 was attempted and failed at first denoise with native CUDA `invalid argument`;
@@ -215,11 +231,13 @@ Before queueing any explicitly authorized render:
 7. verify output dimensions, frame count, duration, and soundtrack with
    `ffprobe`.
 
-For routine target output use the accepted dense baseline only. Do not invoke
-`h3_score_bias_check.py`, use `score_bias_identity.py`, set `H3_SCORE_BIAS_*`,
-or interpret a `score_bias/` directory as baseline. If a baseline-only
-transport is unavailable, stop before preflight. Use a neutral only for a
-causal/behavior-changing claim or an explicit request.
+For routine target output use only the fixed persistent Score Bias 2 plus
+AlignRestore runner. Do not invoke `h3_score_bias_check.py`, use
+`score_bias_identity.py`, set ad-hoc `H3_SCORE_BIAS_*` values, or interpret a
+`score_bias/` directory as proof. Use the baseline-only transport only for a
+control/regression comparison; if the requested persistent runner is
+unavailable, stop before preflight. Use a neutral only for a causal/
+behavior-changing claim or an explicit request.
 
 ## Correct source contracts
 

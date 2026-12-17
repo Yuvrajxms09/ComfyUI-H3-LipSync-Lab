@@ -13,12 +13,18 @@ file remains the compact Modal and stop-rule record.
 
 ## Current decision
 
-Keep the dense native MiniMax H3 Ref2VA workflow as the production default.
-The current-weight lipsync investigation is closed. The native time-local
-score/logit bias was tested once with a fixed `+2.0`, H3 time scale `8.0`
-operation and did not produce a repeatable event-localized improvement. The
-Hemsworth portrait was a narrow case-specific positive, not a global
-replacement; Titanic and the singing/rap comparisons did not justify it.
+The operator selected fixed Score Bias 2 plus notebook-parity post-decode
+mouth compositing/`AlignRestore` for ordinary output on 2026-12-17. The dense
+native Ref2VA workflow remains the control/regression reference. Score Bias 2
+was selected because it gives stronger, more useful movement on difficult edge
+cases; easier videos are generally neck-and-neck. The operator's RDJ
+Discord/Despacito review favored Score Bias 2 over the weak baseline comparison
+with little or no visible lip movement. This is a visual selection verdict,
+not phoneme-level timing proof and not a Jude + Rap God fix.
+
+The fixed selected values are bias `2.0` and H3 time scale `8.0`. The selected
+runner is `scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py`;
+the dense baseline + postprocess runner remains the control.
 
 Do not spend more GPU time on score-bias amplitudes/windows, reference-key
 competition, gate refresh, routing, residual normalization, strength, block or
@@ -27,11 +33,12 @@ variants, or resolution sweeps. A material new result requires a new trained
 checkpoint, matching audio adapter, learned conditioning objective, or a new
 model path.
 
-The score-bias branch is permanently rejected for execution. Historical
-score-bias scripts, environment variables, and `score_bias/` artifact paths
-must not appear in a future baseline command. Preserve the historical result
-documents only as audit evidence. The active rule is in
-`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`.
+The retired one-shot score-bias branch remains rejected for execution.
+Historical score-bias scripts, environment variables, and `score_bias/`
+artifact paths must not appear in a baseline-control command. Use only the
+selected persistent Score Bias 2 runner for ordinary selected outputs, and the
+persistent baseline runner for controls. The selected-lane record is in
+`REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`.
 
 The timestamped transcript used in the V4-style prompt probe was correct for
 the exact input audio. That branch was rejected because the prompt did not

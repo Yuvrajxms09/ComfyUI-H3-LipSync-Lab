@@ -24,7 +24,7 @@ Read, in order:
 Initial review is read-only. Do not open Chrome, Colab, Modal, or a new
 runtime, and do not render, until the operator explicitly requests execution.
 
-## Production baseline
+## Historical dense baseline and selected output lane
 
 The current production path is the dense native Ref2VA baseline:
 
@@ -39,10 +39,22 @@ The current production path is the dense native Ref2VA baseline:
   steps `0..100`;
 - no LoRA or acceleration adapter.
 
-Routine output uses the baseline arm. Score Bias 2 is experimental provenance,
-not production. Do not invoke the retired `h3_score_bias_check.py` transport,
-add a score/logit bias to the baseline, rebuild the image, redownload weights,
-or use Modal `--detach`.
+The dense baseline remains the control/regression arm. On 2026-12-17 the
+operator selected the fixed Score Bias 2 + notebook-parity post-decode
+composite/`AlignRestore` lane for ordinary output because it gives stronger,
+more useful lip/jaw movement on difficult edge cases. On easier videos the two
+lanes are generally neck-and-neck. The operator's RDJ Discord/Despacito review
+found the Score Bias 2 result materially better, while the baseline showed
+little or no visible lip movement in the weak comparison. This is a visual
+operator verdict, not phoneme-level timing proof, and it does not rescue the
+known Jude + Rap God failure.
+
+Do not invoke the retired `h3_score_bias_check.py` transport, sweep the bias or
+time scale, rebuild the image, redownload weights, or use Modal `--detach`.
+Use the persistent Score Bias worker with
+`scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py` for the
+selected lane. Use the baseline client only for a documented control or
+regression comparison.
 
 Routine target-only output does not require a neutral control. A neutral
 control is only for a new causal/engineering claim or when explicitly asked.
@@ -72,6 +84,20 @@ client:   scripts/run_ref2va_persistent_score_bias.py
 fixed:    bias=2.0, time_scale=8.0
 proof:    completed run_manifest.json with score_bias_enabled=true
 ```
+
+### Selected Score Bias 2 + AlignRestore runner
+
+```text
+client:   scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py
+fixed:    bias=2.0, time_scale=8.0
+post:     LipForcingNotebookPostprocess
+proof:    completed run_manifest.json with score_bias_enabled=true,
+          bias=2.0, time_scale=8.0, and postprocess_node set
+```
+
+The postprocessor performs the notebook-equivalent aligned mouth composite and
+pinned `AlignRestore` paste-back. It is a pixel-space preservation layer; it
+does not alter H3 conditioning or independently prove better phoneme timing.
 
 Never label a file “baseline” from its filename alone. Verify the completed
 manifest and the worker/client used. A queued prompt or a prompt ID is not
@@ -148,6 +174,25 @@ Every render record must state source, audio and cleaning status, fitted
 duration, resolution, steps, worker endpoint, prompt ID, completed history,
 output path, and manifest proof.
 
+## 2026-12-17 selected-lane evidence
+
+The complete 17-case Score Bias 2 + AlignRestore batch is recorded under
+`runs/ref2va_score_bias2_alignrestore_parallel_batch_20261217/`. All 17 cases
+completed with downloaded MP4s, `score_bias_enabled=true`, fixed bias `2.0`,
+time scale `8.0`, and `LipForcingNotebookPostprocess`. The scheduler used two
+separate persistent Score Bias workers and strictly sequential lanes.
+
+The matched three-case baseline + AlignRestore RDJ control is recorded under
+`runs/ref2va_rdj_baseline_alignrestore_sequential_20261217/`; all three cases
+completed with `score_bias_enabled=false` and the same postprocessor.
+
+Decision: use Score Bias 2 + AlignRestore for selected ordinary outputs because
+the operator values its stronger movement on difficult cases. Keep the dense
+baseline + AlignRestore outputs as the control. Do not generalize this to a
+universal timing fix: the Jude + cleaned/unclean Rap God cases remain very bad
+under both arms, and the evidence-level diagnosis remains
+source-audio-context interaction.
+
 ## Jude audio coverage and reusable audio inventory — 2026-12-17
 
 ### Audio actually run on Jude
@@ -192,15 +237,19 @@ duration before submission.
 
 ## Current quality assessment
 
-- Dense baseline is the production default and is accepted on multiple
-  documented source/audio pairs.
+- Dense baseline + AlignRestore is the control/regression reference. The
+  selected ordinary-output lane is Score Bias 2 + AlignRestore because it
+  gives stronger movement on difficult edge cases; easier videos are generally
+  neck-and-neck.
 - Jude Bellingham + cleaned Rap God and Jude Bellingham + unclean Rap God are
   both very bad and rejected.
 - RDJ + Rap God at `1920x1088` is a known bad high-resolution case; the
   `704`-class RDJ result is the stronger reference. High resolution is not
   universally bad, but is unreliable on some sources.
-- Score Bias 2 usually makes mouth/teeth motion stronger or broader without a
-  defensible timing improvement. It is not the production choice.
+- Score Bias 2 usually makes mouth/teeth motion stronger or broader. The
+  operator selected the fixed `2.0/8.0` lane for ordinary output because that
+  movement is more useful on difficult cases. This remains a visual quality
+  decision, not a universal timing guarantee.
 - Do not infer a result from a filename, directory name, queued request, or
   plausible graph. Use the completed manifest and visual/evidence review.
 

@@ -167,4 +167,5 @@ exact input audio and is rejected solely because it did not improve lipsync and
 introduced generic-motion/regression risk. Treat the transcript branch as
 closed. The accepted dense Ref2VA baseline remains the production reference; a
 future transcript attempt requires an explicit scope change and new learned
-conditioning/model justification.
+conditioning/model justification. The dense baseline is the control/regression
+reference; it is not the current ordinary-output selection.

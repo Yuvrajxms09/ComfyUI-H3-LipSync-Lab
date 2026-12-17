@@ -16,8 +16,17 @@ not document a bad interval for either until the operator identifies it.
 
 ## Executive status
 
-The accepted production path is the dense native Ref2VA baseline. It is the
-only current-weight path to use for ordinary future outputs:
+The dense native Ref2VA baseline remains the fixed control/regression path. On
+2026-12-17 the operator selected the fixed Score Bias 2 + notebook-parity
+post-decode `AlignRestore` lane for ordinary future outputs because it gives
+stronger, more useful movement on difficult edge cases. Baseline and Score Bias
+are generally neck-and-neck on easier videos. The operator's RDJ
+Discord/Despacito review judged Score Bias 2 materially more useful, while the
+weak baseline comparison showed little or no visible lip movement. This is a
+visual selection verdict, not phoneme-level timing proof and not a claim that
+Score Bias repairs Jude + Rap God.
+
+The selected ordinary-output path is:
 
 ```text
 official minimax_h3_ref2va_pruned_int8_convrot.safetensors
@@ -36,14 +45,51 @@ MiniMaxH3AudioReferenceCoupling:
   reference routing ref_img
   reference subtraction steps 0..100
 no LoRA or acceleration adapter
-no native score/logit bias
+selected Score Bias 2 hook: bias=2.0, time_scale=8.0
+postprocess: LipForcingNotebookPostprocess + pinned AlignRestore
 ```
 
-The current-weight score-bias branch is rejected and closed. The transcript
-probe is also closed: the timestamped transcript was correct for the exact
-input WAV; it was rejected because the V4-style prompt did not improve
-lipsync and introduced generic-motion/regression risk, not because the
-timestamps were inaccurate. Do not reopen it.
+The canonical LipForcing mask contract is fixed across the Ref2VA baseline
+runs:
+
+```text
+LipForcingMask:
+  fixed_mask_path = weights/mask(1).png
+  onnx_provider = CPUExecutionProvider
+
+MVEx_MaskToLatentSpace:
+  spatial_method = max
+  temporal_method = max
+  grow_spatial = 0
+  grow_temporal = 0
+  compression = auto
+```
+
+There is no separate mask-expansion or mask-blur stage in this contract. The
+optional notebook-style postprocessor's erosion, Gaussian blur, and soft
+paste-back happen after H3 decoding and are not H3 mask growth.
+
+The post-decode notebook-parity path is available on both persistent H3
+endpoints. The baseline runner is
+`../scripts/run_ref2va_persistent_lipforcing_alignrestore.py`; the explicit
+Score Bias 2 counterpart is
+`../scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py`. Both
+insert `LipForcingNotebookPostprocess` between decoded H3 frames and
+`CreateVideo`, using the same fixed mask, mouth-only composite, and pinned
+`AlignRestore.restore_img` implementation. The Score Bias 2 runner changes
+only the native H3 attention hook (`bias=2.0`, `time_scale=8.0`) and records
+that provenance separately. It does not change postprocessing or H3 mask
+conditioning. A completed history plus the saved manifest/trace is still
+required to prove an active score-bias render; node exposure alone proves
+availability, not execution.
+
+The earlier native time-local score-bias research branch is rejected as a
+universal timing fix and remains closed for sweeps. The fixed Score Bias 2
+worker is nevertheless the operator-selected output lane for the documented
+edge-case quality benefit. The transcript probe is also closed: the timestamped
+transcript was correct for the exact input WAV; it was rejected because the
+V4-style prompt did not improve lipsync and introduced generic-motion/regression
+risk, not because the timestamps were inaccurate. Do not reopen it.
 
 The mild darker-face/color-transfer observation is separate from lipsync and
 is out of scope. Do not spend Modal credits on color correction, VAE swaps,
@@ -78,31 +124,31 @@ completed history:
 | `score_bias_enabled=true`, normally `bias=2.0`, `time_scale=8.0` | score-bias artifact; not baseline evidence |
 | no completed history or no downloaded MP4 | not a completed result |
 
-The approved future rule is stricter than the historical classification:
-future runs must use the checked-in no-op scheduler
+The historical baseline-control rule is stricter than the classification:
+baseline-control runs must use the checked-in no-op scheduler
 `scripts/run_ref2va_historical_noop_baseline.py` or one of its reviewed
 sequential wrappers. That scheduler deliberately uses the historical
 controller and `score_bias_identity.py` only as transport compatibility, while
 hard-setting zero bias and `baseline_target` only. Do not invoke the
-controller directly, hand-copy its environment, or create an active-bias arm.
-If the scheduler or its gate is unavailable, stop at preflight.
+controller directly or hand-copy its environment. For selected ordinary
+output, use only the persistent fixed Score Bias 2 + AlignRestore runner
+documented in `REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`.
+If the required scheduler or runner gate is unavailable, stop at preflight.
 
-### Baseline-only comparison rule
+### Baseline control comparison rule
 
-Future comparisons are baseline-only. Before opening or measuring a candidate,
-inspect its saved manifest and require completed history, a downloaded MP4,
-`score_bias_enabled=false`, `bias=0.0`, `time_scale=0.0`, an identity/no-op
-implementation, and `baseline_target` only. Compare verified baseline outputs
-with the source video and exact WAV; do not compare them with an active
-score-bias artifact.
+Before opening or measuring a candidate, inspect its saved manifest and require
+completed history and a downloaded MP4. The baseline control requires
+`score_bias_enabled=false`; the selected lane requires `score_bias_enabled=true`,
+bias `2.0`, time scale `8.0`, and
+`postprocess_node=LipForcingNotebookPostprocess`. Compare selected outputs with
+the dense baseline control and exact WAV when an A/B is requested; do not infer
+either mode from a filename.
 
-Any artifact with `score_bias_enabled=true`, nonzero bias/time scale,
-`score_bias_target`, multiple selection arms, or ambiguous provenance is
-excluded from visual review, event metrics, resolution conclusions, and winner
-selection. `scripts/compare_h3_baseline_score_bias.py` and the historical
-selection directories are retained only for provenance; do not run them. If a
-case has only a score-bias output, state that no verified baseline comparison
-is available and stop there.
+Any artifact without a completed history, downloaded MP4, or unambiguous
+manifest provenance is excluded from review. The historical selection scripts
+and retired one-shot score-bias transport remain closed; use only the
+persistent selected runner or the persistent baseline control runner.
 
 ## 2. Fixed native baseline and prompt
 
@@ -749,9 +795,9 @@ resolution ban:
 - use 960x544 for the proven RDJ lower-resolution case;
 - treat 1080-class output as case-dependent and not the production default;
 - do not start another resolution/loader sweep to search for a fix;
-- a new 1080 test is only a user-authorized baseline render for a specific
-  source/audio case, with no score bias and no claim that it changes the
-  model's quality envelope.
+- a new 1080 test is only a user-authorized render for a specific source/audio
+  case; ordinary output uses the fixed selected Score Bias 2 lane, while a
+  baseline control must be explicitly requested and separately manifested.
 
 ## 9. Longer-than-15-second behavior
 
@@ -776,7 +822,7 @@ These are the errors that must not recur:
 | Mistake | Corrective rule |
 |---|---|
 | Generic/latest Modal image or mismatched CUDA/Torch | reuse `modal-comfyui/comfyui.py`, the H3 volume, RTX-PRO-6000, ComfyUI 0.39.0, Torch cu130 |
-| Treating `score_bias/` path as proof of bias or no bias | inspect `bias_config.json`; future runs must use a baseline-only transport and unambiguous output path |
+| Treating `score_bias/` path as proof of bias or no bias | inspect `bias_config.json`; future runs must use the explicit selected or baseline-control runner and unambiguous output path |
 | Reusing the old score-bias runner for a new “disabled” baseline | stop if a baseline-only transport is unavailable |
 | Supplying Mac paths to remote ComfyUI | stage flat basenames in the remote input directory and verify `/object_info`/history inputs |
 | Wrong VHS output type wired to `GetVideoComponents` | wire `VHS_LoadVideo.IMAGE` directly to reference, mask, and source-VAE image inputs |
@@ -803,23 +849,27 @@ render:
    `docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`, and the relevant run
    README.
 2. State the exact source, exact audio, effective duration, canvas, and one
-   target-only baseline operation before running.
+   target-only selected-lane operation before running. If a baseline control
+   is requested, say so explicitly.
 3. Verify the live Modal or Colab runtime and schemas. Do not create a new
    runtime, image, CUDA profile, or dependency stack.
 4. Use direct `VHS_LoadVideo` with explicit 32-aligned dimensions, external
-   exact WAV, fixed baseline settings, and no score bias.
+   exact WAV, fixed native settings, and the selected Score Bias 2 plus
+   AlignRestore runner. Use the baseline runner only for an explicit control.
 5. Save the graph, input/audio hashes, schema/system/queue evidence, prompt
    id, completed history, output, `ffprobe`, and a concise visual verdict.
 6. Do not add a neutral control unless the request makes a causal claim or
    explicitly asks for one.
-7. Do not reopen score bias, timestamped prompts, resolution sweeps, color
-   correction, generic backend swaps, LoRA, VAE changes, mask geometry, or
-   strength/routing/gate schedules for current weights.
+7. Do not reopen score-bias amplitude/time-scale sweeps, timestamped prompts,
+   resolution sweeps, color correction, generic backend swaps, LoRA, VAE
+   changes, mask geometry, or strength/routing/gate schedules for current
+   weights. The fixed selected Score Bias 2 lane is already the ordinary
+   output policy.
 
-The only defensible route to a material lipsync improvement beyond this
-baseline is a new learned conditioning objective, a matching trained audio
-adapter/checkpoint, or a genuinely new model path. Existing current-weight
-heuristic seams are closed.
+The only defensible route to a material lipsync improvement beyond the
+selected lane is a new learned conditioning objective, a matching trained
+audio adapter/checkpoint, or a genuinely new model path. Existing
+current-weight heuristic sweeps are closed.
 
 ## 12. Output proof and comparison procedure
 
@@ -1068,3 +1118,26 @@ and do not replace the accepted 25-step baseline with the 30/35-step outputs
 without visual review. For another run, use these exact scripts and settings
 only when the operator explicitly requests this proven transport; otherwise
 stop at preflight rather than silently inventing a new baseline runner.
+
+## 2026-12-15 RDJ 1248x704 Despacito target-only baseline
+
+Completed the requested 704-pixel-class RDJ target with
+`scripts/run_ref2va_historical_noop_baseline.py` and the reviewed direct-VHS
+graph. The successful retry is
+`runs/ref2va_vhs_rdj_despacito_baseline_1248x704_retry_20261215/`. Its
+manifest proves the exact cleaned Despacito WAV, `1248x704`, 25 steps,
+`score_bias_enabled=false`, `bias=0.0`, `time_scale=0.0`,
+`score_bias_identity.py`, and `baseline_target` only. Output ffprobe is
+H.264 1248x704, 24 fps, 107 frames, 4.458333 seconds, with AAC 32-kHz
+audio. The first attempt failed before inference on a remote/local import
+guard mismatch; the compatibility fix was limited to running that
+environment-dependent guard under `modal.is_local()` while retaining local
+preparation validation.
+
+The older 23-step artifact at
+`runs/ref2va_score_bias_selection_20261213_rdj_despacito_23step_rdj_despacito/`
+is not valid baseline-only comparison media: it records
+`score_bias_enabled=true`, `bias=2.0`, `time_scale=8.0`,
+`score_bias_multi_arm.py`, and both baseline and score-bias arms. Exactly one
+next test is authorized: matched event-frame review of this 1248x704 target
+against the accepted 1920x1088 25-step baseline.

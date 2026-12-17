@@ -5,92 +5,74 @@ chat must start with the first document; it is the current operational
 handoff, not a research prompt:
 
 1. `docs/REF2VA_FRESH_CHAT_HANDOFF_2026-12-14.md`
-2. `docs/REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md`
-3. `docs/REF2VA_FRESH_CHAT_START_HERE_2026-12-14.md`
-4. `README.md`
-5. `docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md`
-6. `docs/REF2VA_LIP_SYNC_AGENT_INSTRUCTIONS_2026-12-13.md`
-7. `docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`
-8. `docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`
-9. `docs/REF2VA_FINAL_BASELINE_MODAL_RUNBOOK_2026-12-13.md`
-10. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
-11. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
-12. `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md` (historical only)
-13. `docs/REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`
-14. `docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`
-15. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`
-16. `docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`
+2. `docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`
+3. `docs/REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md` (historical control lock)
+4. `docs/REF2VA_FRESH_CHAT_START_HERE_2026-12-14.md`
+5. `README.md`
+6. `docs/REF2VA_LIP_SYNC_FINAL_AUDIT_2026-12-13.md`
+7. `docs/REF2VA_LIP_SYNC_AGENT_INSTRUCTIONS_2026-12-13.md`
+8. `docs/MODAL_REF2VA_EXECUTION_RUNBOOK_2026-12-13.md`
+9. `docs/REF2VA_MODAL_TARGET_ONLY_BASELINE_RUNBOOK_2026-12-13.md`
+10. `docs/REF2VA_FINAL_BASELINE_MODAL_RUNBOOK_2026-12-13.md`
+11. `docs/REF2VA_TIMESTAMPED_TRANSCRIPT_EXPERIMENT_2026-12-13.md`
+12. `docs/REF2VA_SINGING_AUDIO_CASE_CATALOG_2026-12-13.md`
+13. `docs/REF2VA_BASELINE_VS_SCORE_BIAS_VIDEO_SELECTION_2026-12-13.md` (historical only)
+14. `docs/REF2VA_CROSS_CHAT_HANDOFF_2026-12-14.md`
+15. `docs/REF2VA_DOCUMENTATION_AUDIT_AND_HIGH_RESOLUTION_LIMIT_2026-12-14.md`
+16. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`
+17. `docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`
 
-## Current decision — baseline only
+## Current decision — selected Score Bias 2 + AlignRestore lane
 
-The accepted dense native Ref2VA baseline is the only permitted current-weight
-production path. The native time-local score/logit bias is permanently closed
-and rejected. Do not invoke the score-bias runner, set score-bias environment
-variables, import a score-bias implementation, or add a score/logit bias to a
-graph. The dated score-bias documents and artifacts are historical evidence
-only; they are not a runner recipe or baseline reference. Read
-`docs/REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md` for the hard execution lock.
+On 2026-12-17 the operator selected fixed Score Bias 2 plus the
+notebook-parity `LipForcingNotebookPostprocess`/`AlignRestore` stage for
+ordinary current-weight output. The dense native Ref2VA baseline remains the
+control/regression lane. Score Bias 2 was selected because it produces
+stronger, more useful lip/jaw movement on difficult edge cases; on easier
+videos the two lanes are generally neck-and-neck. The operator's RDJ
+Discord/Despacito review judged Score Bias 2 materially more useful, while the
+weak baseline comparison showed little or no visible lip movement. This is a
+visual quality selection, not phoneme-level timing proof and not a claim that
+Score Bias fixes Jude + Rap God.
 
-The current-weight MiniMax H3 Ref2VA lipsync heuristic investigation is closed.
-The authorized cross-video selection test is complete for four usable pairs and
-is recorded in
-`runs/ref2va_score_bias_selection_20261213/README.md`. It compared the accepted
-baseline with the already-defined fixed score-bias arm; it was not a sweep or a
-new heuristic search. The score-bias arm did not produce a repeatable
-event-localized lipsync improvement and is rejected as a production
-replacement. Keep the dense accepted Ref2VA workflow as the production
-default. The older RDJ native 960x544 selection attempt timed out before
-output. Both the historical ImageScale source-fit 960x544 workflow and the
-later direct-VHS 960x544 workflow completed; direct VHS is now the canonical
-operational loader for new target-canvas graphs, including lower-resolution
-renders. Use source/native dimensions through the same direct-VHS wiring when
-the native canvas is desired. Neither loader result by itself proves a
-lipsync-quality improvement. The separate mild color/brightness shift
-is historical and explicitly out of scope for current lipsync work. Do not
-spend Modal or engineering time on color correction, retagging, luma
-calibration, VAE display changes, or player metadata unless the operator
-explicitly reopens that task.
-The completed cross-video selection did not reproduce a score-bias improvement:
-Hemsworth was effectively tied, Titanic was effectively tied, and the two Tom
-Holland singing/rap cases favored the baseline because score-bias changes were
-broader rather than event-localized. It is not a global replacement. The RDJ
-branch in that 2026-12-13 selection matrix timed out before output and is not a
-quality result; the separate 2026-12-14 direct-VHS RDJ render completed. The
-transcript-related branch is also closed. The manually timestamped V4-style
-prompt probe was completed using the correct transcript for the exact input
-audio and rejected because it did not improve lipsync and added generic
-motion/regression risk. No new transcript render is authorized; do not reopen
-the branch. See
-`docs/REF2VA_V4_PROMPT_PROBE_RESULTS_2026-12-13.md`.
-Do not promote or repeat that output.
+Use only the fixed selected configuration documented in
+`docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`. Do not run
+score-bias amplitude, time-scale, routing, gate, reference, strength, block,
+resolution, or backend sweeps. Do not use the retired one-shot controller,
+temporary Modal workers, `--detach`, image rebuilds, or weight downloads.
 
-### Baseline-only comparison lock — 2026-12-15
+The older 2026-12-13 cross-video selection is historical evidence, not the
+current decision. It found Hemsworth and Titanic effectively tied and favored
+baseline on two Tom Holland singing/rap cases because Score Bias movement was
+broader rather than event-localized. The newer operator-reviewed edge cases
+are the reason for selecting the fixed `2.0/8.0` lane now. The older RDJ
+branch timed out before output and is not a quality result. Direct VHS remains
+the canonical loader for new target-canvas graphs. Color/brightness work and
+the transcript branch remain closed.
 
-All future visual, audio-event, resolution, and winner comparisons must use
-only completed outputs whose saved manifest proves native baseline behavior:
-`score_bias_enabled=false`, `bias=0.0`, `time_scale=0.0`, identity/no-op
-implementation, and `baseline_target` only. Compare those outputs against the
-source video and exact supplied WAV as needed.
+### Dense baseline control comparison lock — 2026-12-15
 
-Never compare an active score-bias output against a baseline, include it in a
-winner decision, or use it as evidence of a resolution or lipsync result.
-Exclude manifests with `score_bias_enabled=true`, nonzero bias/time scale,
-`score_bias_target`, multi-arm selection, or ambiguous provenance. The old
-score-bias comparison script and selection directories are archival only and
-must not be run. If a requested case has no verified baseline output, report
-that the baseline comparison is unavailable; do not substitute the score-bias
-artifact.
+Baseline controls and regression comparisons must use completed outputs whose
+manifest proves native baseline behavior: `score_bias_enabled=false`,
+`bias=0.0`, `time_scale=0.0`, identity/no-op implementation, and
+`baseline_target` only. The selected ordinary lane instead requires
+`score_bias_enabled=true`, fixed bias `2.0`, time scale `8.0`, and
+`postprocess_node=LipForcingNotebookPostprocess`. Compare the two lanes only
+when the exact source/audio contract and completed manifests are available.
+
+Do not treat a queued prompt, filename, or directory as proof. Require
+completed history, downloaded media, and manifest provenance for either lane.
+The old score-bias comparison script and one-shot transport remain archival and
+must not be run. If a requested case has no verified baseline control, report
+that limitation rather than silently substituting another source or audio.
 
 The singing/rap inputs are catalogued separately in the workspace run package
 and are not ordinary-speech acceptance evidence. Before testing one, read the
 singing/rap catalog and normalize the source/audio contract explicitly. For a
-routine user-requested target render, run only the target arm; do not spend a
-second GPU pass on a neutral control. Use the accepted dense baseline only.
-There is no active score-bias mode. The historical five-pair
-baseline/score-bias matrix is closed and must never be rerun. The only retained
-transport exception is the checked-in historical no-op scheduler contract for
-already-validated baseline behavior; it requires the identity implementation,
-`baseline_target` only, and the pre-image hard gate documented below.
+routine target render, run only the selected target arm; do not spend a second
+GPU pass on a neutral control. Use the dense baseline only for controls. The
+historical no-op transport exception remains valid only for already-validated
+baseline behavior and requires its identity implementation and hard gate.
 
 ### Explicit runner exception recorded 2026-12-15
 

@@ -4,8 +4,8 @@ Status: **Historical ImageScale source-fit test; Tom smoke stopped before denois
 
 This is historical evidence only. The score-bias transport mentioned below is
 retired and must not be reused for a new resolution or loader run. Any future
-authorized render must use the accepted dense baseline through a baseline-only
-transport.
+authorized ordinary render must use the fixed Score Bias 2 plus AlignRestore
+runner; use the dense baseline only through its baseline-control transport.
 
 This document records the earlier built-in `ImageScale` source-fit graph. It
 is not the later direct `VHS_LoadVideo` graph. The direct VHS graph is now the
@@ -13,7 +13,8 @@ preferred operational lower-resolution workflow because it supplies one
 target-canvas `IMAGE` to the reference, LipForcing, and source-VAE branches;
 its crop and loader semantics are recorded in
 [`REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`](REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md).
-The production-quality default remains the accepted native Ref2VA graph.
+The dense native Ref2VA graph remains the control/regression reference; the
+current ordinary-output selection is Score Bias 2 plus AlignRestore.
 
 This document records the one narrow resolution experiment reopened by the
 operator on 2026-12-14. It does not reopen the closed score, gate, routing,

@@ -1,7 +1,12 @@
 # Ref2VA baseline-only execution lock — 2026-12-14
 
-Status: **ACTIVE. The only permitted current-weight Ref2VA render path is the
+Status: **HISTORICAL CONTROL LOCK. The only permitted current-weight Ref2VA
+baseline-control path is the
 accepted dense baseline.**
+
+This document is retained for baseline controls and regression provenance. It
+does not override the operator-selected ordinary-output lane documented in
+`REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`.
 
 This lock supersedes any older runbook sentence that tells an agent to invoke
 the score-bias runner, set `H3_SCORE_BIAS_*` variables, use

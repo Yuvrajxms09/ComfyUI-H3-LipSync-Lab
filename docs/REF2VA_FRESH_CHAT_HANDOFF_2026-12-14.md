@@ -4,6 +4,14 @@ This is the current continuation handoff for a new agent. It is an execution
 handoff, not permission to render. Start by reading this file and the linked
 baseline/VHS documents completely.
 
+> **Superseded operational policy — 2026-12-17:** This dated handoff preserves
+> the 2026-12-14 baseline/VHS evidence and transport failures. It is not the
+> current ordinary-output selection. Use
+> [`REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`](REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md)
+> for ordinary output: fixed Score Bias 2 plus notebook-parity
+> `LipForcingNotebookPostprocess`/`AlignRestore`. The dense baseline remains
+> available as a control/regression path.
+
 For the complete 2026-12-15 output matrix, input/audio inventory, historical
 score-bias-versus-baseline classification, and the exact future-run contract,
 read [`REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md`](REF2VA_CURRENT_RESULTS_AND_RUN_CONTRACT_2026-12-15.md).
