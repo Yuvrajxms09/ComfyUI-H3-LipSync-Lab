@@ -136,6 +136,17 @@ LipForcing mask, native 24 FPS, duration trimming, notebook-parity AlignRestore,
 and natural mouth/teeth texture. The production workflow remains unchanged
 until a completed A/B proves both speed and quality.
 
+## Known failure boundary
+
+Hemsworth + Discord is a separate failed case at `448x864` input and output,
+24 FPS, 107 frames, using the fixed Score Bias 2 + MelBand + LipForcing +
+AlignRestore lane. The operator found that the result largely reproduced the
+source video's existing mouth movement instead of following the simple Discord
+audio. Therefore the failure pattern is not limited to Rap God, difficult
+audio, 1080-class resolution, Jude, or RDJ. Treat source/reference dominance as
+an unproven diagnostic hypothesis, not a conclusion; `.15` reference strength
+is only the custom subtraction coefficient, not a native source-strength knob.
+
 ## LipForcing asset provenance
 
 - Mask source: [Lip_Sync_mask](https://github.com/GYUabc123/Lip_Sync_mask),

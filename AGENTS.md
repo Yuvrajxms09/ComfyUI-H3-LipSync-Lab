@@ -124,6 +124,28 @@ The corresponding local archive is
 Its `history.json` contains the execution timestamps; its manifest contains
 the fixed-lane and media-contract proof.
 
+### Additional known failure: Hemsworth + Discord
+
+The operator reviewed Chris Hemsworth with the simple Discord audio and found
+failed lipsync: the output largely reproduced the source video's existing
+mouth/lip movement instead of following the supplied speech. This is a distinct
+failure from the Rap God cases and must not be classified as only a 1080p or
+difficult-audio problem.
+
+- source and output resolution: `448x864`
+- output: 24 FPS, 107 frames, 4.458333 s video
+- run: `runs/ref2va_hemsworth_discord_score_bias2_melband_alignrestore_20261219/`
+- prompt: `c197ea6e-6b17-48ab-bca5-9390a7a3e016`
+- fixed settings: Score Bias `2.0`/time scale `8.0`, audio/reference `.05/.15`,
+  blocks `25..49`, energy gate on, fixed zero-growth mask, exact audio lock,
+  MelBand conditioning, and AlignRestore postprocessing
+
+The source-dominance explanation is a hypothesis only. `reference_strength=.15`
+scales the custom moving-reference subtraction residual; it is not a native
+source-video-strength control. Do not start a strength sweep or claim root
+cause from this case alone. A future diagnostic must compare completed source,
+reference, and audio residual traces against a working Hemsworth audio case.
+
 ### New-chat speed-optimization checklist
 
 Before proposing or running a speed change:
