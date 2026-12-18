@@ -1,12 +1,17 @@
-# Ref2VA MelBandRoFormer audio-preprocessing result
+# Ref2VA MelBandRoFormer audio-preprocessing result — historical standalone path
 
 Date: 2026-12-13
 
 ## Decision
 
-MelBandRoFormer vocal separation is now a documented, optional preprocessing
-step for music and rap inputs. It is not a change to the native Ref2VA graph,
-not a score-bias mechanism, and not a new model path.
+This document records the earlier standalone MelBand experiments. It is not
+the current production contract. The selected production workflow now embeds
+MelBandRoFormer in the checked-in Ref2VA graph; see
+`REF2VA_MELBAND_SCORE_BIAS_ALIGNRESTORE_PRODUCTION_20261218.md`.
+
+The historical result established that vocal separation can improve H3 audio
+conditioning for difficult music/rap inputs. It is not a score-bias mechanism
+and does not change the final-audio contract.
 
 The result is confirmed on the Tom Holland + Rap God case: the cleaned-vocal
 baseline is visibly preferred to the byte-identical raw-audio baseline. The
@@ -20,10 +25,12 @@ but matched-frame review is currently a near-tie rather than a second clear
 win. It is therefore recorded as a completed test and a useful output, not as
 proof of a universal improvement.
 
-## Separation boundary
+## Historical separation boundary
 
-MelBandRoFormer runs in a separate ComfyUI audio-only graph. The production
-H3 graph is not modified and does not contain MelBand nodes.
+At the time of these experiments MelBandRoFormer ran in a separate
+ComfyUI audio-only graph. The current production H3 graph has since been
+updated to contain the MelBand loader and sampler directly. The standalone
+outputs and comparisons below remain historical evidence only.
 
 The Modal setup is the established H3 setup:
 
@@ -91,17 +98,15 @@ the graph required 142,400. The retry used the exact 4.45-second trim and
 completed successfully. This was an audio-contract correction, not a model or
 workflow change.
 
-## Operating rule
+## Historical operating rule
 
-For a new music or rap case, keep the raw-audio baseline available, run the
-standalone MelBand preprocessor once, convert the stem to the exact H3 audio
-contract, and run one target-only native Ref2VA render. Compare raw versus
-cleaned with the source, seed, graph, and resolution fixed. Promote the cleaned
-version only when the visual review shows better event-localized articulation
-without identity, upper-face, beard, teeth, tongue, dark-mouth, or background
-regression.
+For the historical standalone path, a new music or rap case kept the
+raw-audio baseline available, ran the standalone MelBand preprocessor once,
+converted the stem to the exact H3 audio contract, and ran one target-only
+native Ref2VA render. That procedure is superseded by the integrated
+production graph, which performs the conditioning separation inside the same
+workflow and then muxes the original input audio back into the delivered MP4.
 
-Do not call this a score-bias result. Do not add MelBand nodes to the H3
-workflow. Do not infer a universal gain from the Rap God case alone, and do
-not spend a neutral-control render on a routine target output unless making a
-new causal engineering claim.
+Do not use this historical document as the current runner specification. Do
+not infer a universal gain from the Rap God case alone. The current workflow
+and audio roles are defined in the 2026-12-18 production document.

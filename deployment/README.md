@@ -14,6 +14,12 @@ The script stages the official Ref2VA checkpoint, Qwen text encoder, FP16 video
 VAE, FP32 audio VAE, fixed LipForcing mask, and the required InsightFace
 detectors. It writes SHA-256 values to h3_ref2va_model_manifest.json.
 
+The production workflow also requires
+`diffusion_models/MelBandRoformer_fp16.safetensors` from
+`Kijai/MelBandRoFormer_comfy`. In the current Modal deployment it is populated
+by `modal-comfyui/scripts/populate_melband_volume.py` into the same
+`hf-hub-cache-ref2va-lipsync` Volume.
+
 It expects an authenticated Modal secret named huggingface-secret when the
 selected model files require it. Credentials are never stored in this repo.
 
@@ -30,8 +36,8 @@ scale 8.0.
 
 ## Image versus application boundary
 
-The Modal image installs runtime dependencies and custom nodes. The inference
-client owns input upload, graph patching, preflight, history recovery, output
-download, and manifest creation. A different production platform can reuse the
-same graph, nodes, hook, model manifest, and client contract without using
-Modal.
+The Modal image installs runtime dependencies and custom nodes. The production
+inference client owns input staging, duration-grid padding, graph patching,
+history recovery, output download, original-audio muxing, and manifest
+creation. A different production platform can reuse the same graph, nodes,
+hook, model manifest, and client contract without using Modal.

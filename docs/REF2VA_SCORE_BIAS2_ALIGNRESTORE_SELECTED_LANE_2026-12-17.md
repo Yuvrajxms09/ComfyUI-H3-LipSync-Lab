@@ -7,6 +7,12 @@ mouth composite and pinned `AlignRestore` for ordinary Ref2VA output. The
 dense native baseline plus the same postprocessor remains the control and
 regression lane.
 
+As of 2026-12-18, the ordinary production graph also includes MelBand
+RoFormer. MelBand vocals condition H3, while the production runner muxes the
+original uploaded audio back into the delivered MP4. The current entrypoints
+are documented in
+`REF2VA_MELBAND_SCORE_BIAS_ALIGNRESTORE_PRODUCTION_20261218.md`.
+
 The reason is visual quality, not a claimed universal timing fix: Score Bias 2
 produces stronger and more useful lip/jaw movement on difficult edge cases,
 while baseline and Score Bias are generally neck-and-neck on easier videos.
@@ -22,10 +28,16 @@ source-audio-context interaction, not a confirmed microscopic tensor cause.
 
 ## Fixed configuration
 
-The selected runner is:
+The selected production runner is:
 
 ```text
-../scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py
+../scripts/run_ref2va_persistent_score_bias_melband_alignrestore.py
+```
+
+The selected production workflow is:
+
+```text
+../examples/ref2va_production_score_bias_melband_alignrestore_vhs_graph_template_api.json
 ```
 
 It runs on the persistent Score Bias worker:
@@ -70,6 +82,20 @@ This is algorithmically equivalent to the notebook's post-decode restoration
 path. It does not port LipForcing's trained masked-video conditioning into H3,
 and it cannot create missing phoneme timing. Score Bias changes H3 attention;
 AlignRestore controls the decoded pixel boundary and source preservation.
+
+## Audio roles
+
+The production graph uses this route:
+
+```text
+raw uploaded audio -> MelBandRoFormer vocals -> MiniMaxH3TimedAudio
+                   -> MiniMaxH3ExactAudioLock -> H3 conditioning
+```
+
+The runner then muxes the raw uploaded audio into the final MP4. The MelBand
+vocal stem is not the delivered soundtrack, is not time-stretched, and is not
+looped. The runner applies the native 24-FPS duration contract before staging
+and trims or tail-pads only as required by the requested duration.
 
 ## Evidence and provenance
 
@@ -117,12 +143,15 @@ claim the absent final segment was tested.
 
 ## Agent execution rule
 
-For a routine output, use the selected persistent Score Bias 2 + AlignRestore
-runner and fixed values above. For a baseline control or regression A/B, use
+For a routine output, use the selected persistent Score Bias 2 + MelBand +
+AlignRestore runner and fixed values above. For a baseline control or
+regression A/B, use
 the separate persistent baseline AlignRestore runner. Never use the retired
 one-shot score-bias controller, `--detach`, a temporary worker, an unrecorded
-graph, or a bias/time-scale sweep. Require live schema preflight, completed
-history, downloaded MP4, and manifest proof before calling a case complete.
+graph, or a bias/time-scale sweep. Require completed history, downloaded MP4,
+and manifest proof before calling a case complete. The production runner
+intentionally does not perform live schema/object-info validation; the
+checked-in workflow is the source of truth.
 
 ## FPS decision — 2026-12-18
 

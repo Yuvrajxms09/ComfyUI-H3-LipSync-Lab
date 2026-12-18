@@ -111,25 +111,39 @@ reopening of score-bias research. Use this transport only when the operator
 explicitly asks for this proven baseline-behavior path; keep the bias disabled
 and require completed history plus downloaded MP4.
 
-## Audio preprocessing finding — 2026-12-13
+## Current MelBand production lane — 2026-12-18
 
-Read `docs/REF2VA_MELBAND_AUDIO_PREPROCESSING_2026-12-13.md` before using
-MelBandRoFormer. It is a separate audio-only preprocessing job, never a node
-inside the native H3 graph. The cleaned-vocal baseline was visibly better than
-raw audio on Tom Holland + Rap God: mouth closures and aperture transitions
-were cleaner without identity or texture regression. Hemsworth + DemoDay15 was
-also completed with cleaned audio, but the matched-frame review was a near-tie.
-Therefore the established claim is **confirmed benefit for the Rap God case and
-a qualified music/rap hypothesis**, not “MelBand always improves lipsync.”
+Read `docs/REF2VA_MELBAND_SCORE_BIAS_ALIGNRESTORE_PRODUCTION_20261218.md` for
+the current contract. MelBandRoFormer is now part of the canonical H3 API
+workflow, not a separate preprocessing job:
 
-When testing a new music/rap case, retain the raw baseline, run the standalone
-MelBand job once, convert its 44.1 kHz stereo result to mono PCM16 32 kHz, and
-trim after resampling to the exact H3 timeline. For a 4.45-second graph this is
-142,400 samples. Preserve the start; only trailing padding is allowed. Keep
-the H3 graph, checkpoint, VAE, sampler, mask, seed, and coupling unchanged.
-Do not add MelBand nodes to the production workflow, run score-bias sweeps, or
-claim an improvement from audio cleanup without a direct raw-versus-cleaned
-review.
+```text
+LoadAudio(raw input)
+  -> MelBandRoFormerSampler output 0 (vocals)
+  -> MiniMaxH3TimedAudio
+  -> MiniMaxH3ExactAudioLock
+  -> H3 conditioning
+```
+
+The production runner is
+`scripts/run_ref2va_persistent_score_bias_melband_alignrestore.py`. It loads
+the checked-in workflow, stages source video and original audio, applies the
+native 24-FPS duration contract, submits fixed Score Bias 2, waits for
+completed history, and muxes the original uploaded audio into the delivered
+MP4. MelBand vocals are conditioning-only and are never delivered as the final
+soundtrack. The runner intentionally does not perform live `/object_info`
+validation; the checked-in workflow is the source of truth.
+
+The MelBand checkpoint is
+`diffusion_models/MelBandRoformer_fp16.safetensors` from
+`Kijai/MelBandRoFormer_comfy`, stored in Volume
+`hf-hub-cache-ref2va-lipsync`. Keep the H3 checkpoint, VAEs, mask, seed,
+coupling, Score Bias 2, and AlignRestore settings fixed. Do not run strength,
+routing, resolution, FPS, or score-bias sweeps.
+
+The older standalone findings remain in
+`docs/REF2VA_MELBAND_AUDIO_PREPROCESSING_2026-12-13.md` as historical evidence
+only. They must not override this production lane.
 
 The validated Modal contract is fixed at Volume
 `hf-hub-cache-ref2va-lipsync`, GPU `RTX-PRO-6000`, ComfyUI `0.39.0`, Python
