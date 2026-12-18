@@ -63,20 +63,30 @@ def add_notebook_postprocess(graph: dict, duration: float) -> dict:
     if "132" not in graph or graph["132"].get("class_type") != "PrimitiveFloat":
         raise ValueError("Graph is missing the reviewed duration node 132")
     graph["132"]["inputs"]["value"] = duration
-    graph["notebook_lipforcing_postprocess"] = {
-        "class_type": POSTPROCESS_NODE,
-        "inputs": {
-            "images": ["122", 0],
-            "source_images": ["r2v_source_video", 0],
-            "onnx_provider": "CPUExecutionProvider",
-            "lipforcing_root": "/root/LipForcing",
-            "fixed_mask_path": "weights/mask(1).png",
-        },
-        "_meta": {
-            "title": "LipForcing notebook mouth composite + AlignRestore",
-        },
+    postprocess_id = "notebook_lipforcing_postprocess"
+    postprocess = graph.get(postprocess_id)
+    if postprocess is None:
+        postprocess = {
+            "class_type": POSTPROCESS_NODE,
+            "inputs": {},
+            "_meta": {
+                "title": "LipForcing notebook mouth composite + AlignRestore",
+            },
+        }
+        graph[postprocess_id] = postprocess
+    elif postprocess.get("class_type") != POSTPROCESS_NODE:
+        raise ValueError(
+            f"Workflow node {postprocess_id!r} must be {POSTPROCESS_NODE}, "
+            f"found {postprocess.get('class_type')!r}"
+        )
+    postprocess["inputs"] = {
+        "images": ["122", 0],
+        "source_images": ["r2v_source_video", 0],
+        "onnx_provider": "CPUExecutionProvider",
+        "lipforcing_root": "/root/LipForcing",
+        "fixed_mask_path": "weights/mask(1).png",
     }
-    graph["130"]["inputs"]["images"] = ["notebook_lipforcing_postprocess", 0]
+    graph["130"]["inputs"]["images"] = [postprocess_id, 0]
     return graph
 
 
