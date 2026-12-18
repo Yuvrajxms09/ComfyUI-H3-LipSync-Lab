@@ -6,8 +6,6 @@ Production handoff for the validated MiniMax H3 Ref2VA lipsync workflow.
 
 - [Download the production API workflow](examples/ref2va_production_vhs_graph_template_api.json)
 - [Run Score Bias 2 + postprocessing](scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py)
-- [Run the baseline control](scripts/run_ref2va_persistent_lipforcing_alignrestore.py)
-- [Read the runner guide](scripts/README.md)
 
 The selected flow is VHS source video plus external PCM16 mono WAV, native
 Ref2VA generation, fixed LipForcing mask, Exact Audio Lock, Score Bias 2, then
@@ -24,6 +22,9 @@ Download these files from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Or
 
 Do not substitute FL2VA weights, the INT8 video VAE, LoRAs, or acceleration
 adapters.
+
+These are the four H3 model files. The lipsync runtime also uses the auxiliary
+LipForcing assets listed below; they are not additional H3 diffusion weights.
 
 ## Required custom nodes
 
@@ -58,10 +59,16 @@ Fixed generation settings: 25 steps, res_multistep/simple, denoise 1.0, seed
 ## LipForcing assets
 
 - Fixed mask: `weights/mask(1).png`
+- Mask source: [Lip_Sync_mask](https://github.com/GYUabc123/Lip_Sync_mask),
+  revision `3dcc25eb66ed6401f48bfa2c8fe60fce655f55ab`
 - Detector files: `det_10g.onnx` and `2d106det.onnx` under the pinned
   LipForcing buffalo_l directory
+- Detector source: [InsightFace buffalo_l release](https://github.com/deepinsight/insightface/releases/tag/v0.7)
 - Mask conversion: max spatial/temporal, grow spatial 0, grow temporal 0,
   compression auto, CPUExecutionProvider
+
+No SAM3 weights, extra vision encoder, LoRA, acceleration adapter, or second
+video/audio VAE is used by the selected production workflow.
 
 ## Modal volume bootstrap
 
