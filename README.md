@@ -4,7 +4,7 @@ Production handoff for the validated MiniMax H3 Ref2VA lipsync workflow.
 
 ## Start here
 
-- [Download the production API workflow](examples/ref2va_production_vhs_graph_template_api.json)
+- [Download the final Score Bias 2 + AlignRestore API workflow](examples/ref2va_production_score_bias_alignrestore_vhs_graph_template_api.json)
 - [Run Score Bias 2 + postprocessing](scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py)
 
 The selected flow is VHS source video plus external PCM16 mono WAV, native
