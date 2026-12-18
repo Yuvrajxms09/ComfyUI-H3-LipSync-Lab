@@ -623,3 +623,24 @@ and resolution-only explanations are insufficient. The completed diagnostic
 trace rules out missing audio transport, missing exact audio lock, early gate
 blackout, and absent residual, but does not identify a microscopic Jude tensor
 cause or establish a fix.
+
+## 2026-12-18 30-FPS rejection and production lock
+
+The operator rejected the internal 30-FPS lane for production after reviewing
+the completed short RDJ Iron Man + cleaned Rap God output. It used true
+internal 30-FPS H3 generation with Score Bias 2 and notebook-parity AlignRestore,
+but produced visible mouth/articulation artifacts and was judged unusable. The
+extra frames made motion smoother without producing better audio-timed lip
+movement. Do not describe this as a successful 30-FPS improvement.
+
+The exact rejected run is
+`runs/ref2va_rdj_30fps_107grid_score_bias2_alignrestore_20261218/`, prompt
+`9b1e7e21-edb7-45f2-98d3-4e1aba5bc676`. Its actual downloaded output is
+1920x1088, 30 FPS, 107 frames, 3.566667 s. The manifest contains a stale
+`trimmed_outputs` claim of 134 frames/4.466667 s; the MP4's measured metadata
+is authoritative. The full evidence and acceptance decision are recorded in
+`docs/REF2VA_24FPS_PRODUCTION_AND_30FPS_REJECTION_20261218.md`.
+
+Production remains native 24 FPS. Do not schedule or recommend another 30-FPS
+H3 render unless the operator explicitly reopens the FPS question with a new
+falsifiable hypothesis.

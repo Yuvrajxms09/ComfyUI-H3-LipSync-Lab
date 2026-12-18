@@ -123,3 +123,13 @@ the separate persistent baseline AlignRestore runner. Never use the retired
 one-shot score-bias controller, `--detach`, a temporary worker, an unrecorded
 graph, or a bias/time-scale sweep. Require live schema preflight, completed
 history, downloaded MP4, and manifest proof before calling a case complete.
+
+## FPS decision — 2026-12-18
+
+The selected lane remains native 24 FPS. A true internal 30-FPS RDJ + cleaned
+Rap God run with the same Score Bias 2 and AlignRestore stages produced visible
+mouth/articulation artifacts in the short output and was rejected as unusable.
+30 FPS is therefore not an alternative selected lane and must not be scheduled
+for ordinary output. See
+`REF2VA_24FPS_PRODUCTION_AND_30FPS_REJECTION_20261218.md` for the exact run,
+measured metadata, and rejection evidence.

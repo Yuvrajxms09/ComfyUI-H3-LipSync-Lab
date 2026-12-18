@@ -50,6 +50,18 @@ branch timed out before output and is not a quality result. Direct VHS remains
 the canonical loader for new target-canvas graphs. Color/brightness work and
 the transcript branch remain closed.
 
+### 30-FPS rejection lock — 2026-12-18
+
+The internal 30-FPS H3 lane is rejected for production. The completed short
+RDJ + cleaned Rap God test used true 30-FPS generation with Score Bias 2 and
+notebook-parity AlignRestore, but the operator found visible mouth/articulation
+artifacts and judged it unusable. The extra frames made motion smoother without
+improving audio-timed lip movement. Keep native 24 FPS as the production
+contract and do not schedule another 30-FPS render unless the operator
+explicitly reopens the question. Full provenance and the measured duration
+metadata are in
+`docs/REF2VA_24FPS_PRODUCTION_AND_30FPS_REJECTION_20261218.md`.
+
 ### Dense baseline control comparison lock — 2026-12-15
 
 Baseline controls and regression comparisons must use completed outputs whose

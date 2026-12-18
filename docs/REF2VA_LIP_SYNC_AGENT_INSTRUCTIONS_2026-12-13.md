@@ -240,9 +240,90 @@ The latter scheduler record has five completed manifests and one submitted
 case without a completion manifest; retain the operator's visual report but do
 not claim the sixth case as machine-completed proof.
 
+## Isolated 30-FPS H3 generation experiment — 2026-12-18
+
+The production contract remains 24 FPS. A separate experimental worker was
+deployed as `modal-comfyui-h3-ref2va-score-bias-30fps-experimental` at
+`https://support-13279--modal-comfyui-h3-ref2va-score-bias-30fps--830faf.us-east.modal.run`.
+This was a true internal 30-FPS H3 generation test, not a CreateVideo-only
+retag: the H3 node duration expression, VHS input rate, frame/audio temporal
+scale, exact-audio-lock mapping, and CreateVideo rate were all 30 FPS. The
+audio latent rate stayed 40 Hz, so the experimental frame scale was 40/30.
+
+Matched case: RDJ Iron Man source at `1920x1088` with the exact prior failing
+4.45-second cleaned Rap God WAV, official Ref2VA, FP16 video VAE, FP32 audio
+VAE, dense attention, 25 `res_multistep`/simple steps, seed `424242`, Score
+Bias 2 (`bias=2.0`, `time_scale=8.0`), coupling audio/reference `.05/.15`,
+blocks `25..49`, energy gate on, exact audio lock, and
+`LipForcingNotebookPostprocess` AlignRestore. Prompt ID:
+`4db867d4-9c7f-4ad7-aadb-7ce618140703`.
+
+The H3-valid internal sequence was 141 frames at 30 FPS / 4.7 seconds
+(17k+5 grid), with cloned last-frame and padded-audio tail. The downloaded raw
+output is
+`runs/ref2va_rdj_rapgod_1920x1088_score_bias2_alignrestore_30fps_experimental_20261218_retry3/output/persistent_score_bias_notebook_alignrestore_01.mp4`.
+The inspection copy is the same output trimmed to 134 frames at 30 FPS with
+the original mono audio:
+`persistent_score_bias_notebook_alignrestore_01_trimmed_to_input.mp4` in the
+same directory. Its verified video is 1920x1088, 30 FPS, 134 frames, and
+4.466667 seconds; the audio is 4.45 seconds plus only the frame-grid tail.
+The completed manifest is `run_manifest.json` in that run root and proves
+`score_bias_enabled=true`, `fps=30`, `h3_generation_fps=30`, and the
+postprocessor node. This is an experimental result only; do not change the
+24-FPS production default or generalize quality from one render.
+
 For the exact list of audio identities already run on Jude and reusable audio
 files characterized on other sources, read the `Jude audio inventory —
 2026-12-17` section in
 `docs/REF2VA_FRESH_CHAT_HANDOFF_2026-12-16.md`. Do not infer audio identity
 from a directory name; use the manifest path, exact WAV path, hash, and fitted
 duration recorded there.
+
+## Matched 24-FPS forced-grid follow-up — 2026-12-18
+
+To remove the invalid/truncated transport confound from the earlier 24-FPS
+comparison, the same RDJ source and exact 4.45-second cleaned Rap God WAV used
+by the 30-FPS experiment were run through the ordinary Score Bias 2 + AlignRestore
+worker with an explicit valid H3 frame grid of 141 frames. Because 141 frames at
+24 FPS is 5.875 seconds, the internal generation timeline contains the required
+cloned-source-frame and padded-audio tail. This is a controlled forced-grid
+experiment, not a change to the normal 24-FPS production duration policy.
+
+Worker endpoint:
+`https://support-13279--modal-comfyui-h3-ref2va-score-bias-comfygpu-ui.us-east.modal.run`.
+Prompt ID: `a8fa67b8-2a67-44d3-8fd6-d31d72de263e`.
+The run used official Ref2VA, FP16 video VAE, FP32 audio VAE, dense attention,
+25-step `res_multistep`/simple, seed `424242`, Score Bias 2 (`2.0`, time scale
+`8.0`), coupling `.05/.15`, blocks `25..49`, energy gate on, exact audio lock,
+and `LipForcingNotebookPostprocess` AlignRestore.
+
+Run root:
+`runs/ref2va_rdj_rapgod_1920x1088_score_bias2_alignrestore_24fps_141grid_20261218/`.
+The full H3 output is 1920x1088, 24 FPS, 141 frames, 5.875 seconds. The
+inspection copy is
+`output/persistent_score_bias_notebook_alignrestore_01_trimmed_to_input.mp4`:
+1920x1088, 24 FPS, 107 frames, 4.458333 seconds, with the original 4.45s mono
+audio. `run_manifest.json` proves `score_bias_enabled=true`,
+`h3_frame_grid_override=141`, `fps=24`, and
+`postprocess_node=LipForcingNotebookPostprocess`.
+
+## 30-FPS production rejection — 2026-12-18
+
+The internal 30-FPS branch is now rejected for production. The short RDJ
+107-frame output under
+`runs/ref2va_rdj_30fps_107grid_score_bias2_alignrestore_20261218/` used true
+30-FPS H3 generation, Score Bias 2, and `LipForcingNotebookPostprocess`, but
+the operator reviewed it as visibly artifacted and unusable. The observed
+failure was broad, persistent open/teeth-heavy mouth motion with generic
+transitions rather than reliable syllable-timed articulation. 30 FPS did not
+provide a defensible timing or word-correspondence gain.
+
+The actual short output probes as 1920x1088, 30 FPS, 107 frames, 3.566667 s.
+The manifest's stale `trimmed_outputs` entry claiming 134 frames and 4.466667
+s must not be used as provenance; always verify the downloaded MP4 with
+`ffprobe`. The full record is
+`docs/REF2VA_24FPS_PRODUCTION_AND_30FPS_REJECTION_20261218.md`.
+
+Do not launch or recommend 30-FPS H3 inference for this workflow unless the
+operator explicitly reopens the FPS question. Use native 24 FPS for production
+and label all existing 30-FPS outputs experimental/rejected.

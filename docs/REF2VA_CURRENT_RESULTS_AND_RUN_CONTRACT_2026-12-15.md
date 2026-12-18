@@ -83,6 +83,16 @@ conditioning. A completed history plus the saved manifest/trace is still
 required to prove an active score-bias render; node exposure alone proves
 availability, not execution.
 
+The internal 30-FPS H3 generation lane is rejected for production. The short
+RDJ + cleaned Rap God 30-FPS run used true internal 30-FPS generation, Score
+Bias 2, and notebook-parity AlignRestore, but produced visible
+mouth/articulation artifacts and was judged unusable. The additional frames
+made motion smoother without producing better audio-timed lip movement. Keep
+native 24 FPS as the production contract and do not schedule another 30-FPS
+render unless the operator explicitly reopens the FPS question. Full
+provenance and the measured short-run metadata are in
+`REF2VA_24FPS_PRODUCTION_AND_30FPS_REJECTION_20261218.md`.
+
 The earlier native time-local score-bias research branch is rejected as a
 universal timing fix and remains closed for sweeps. The fixed Score Bias 2
 worker is nevertheless the operator-selected output lane for the documented
