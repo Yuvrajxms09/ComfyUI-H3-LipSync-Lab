@@ -11,7 +11,7 @@ The selected flow is VHS source video plus external PCM16 mono WAV, native
 Ref2VA generation, fixed LipForcing mask, Exact Audio Lock, Score Bias 2, then
 notebook-parity mouth compositing and AlignRestore.
 
-## Model weights
+## Weights and runtime assets
 
 Download these files from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3):
 
@@ -23,8 +23,15 @@ Download these files from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Or
 Do not substitute FL2VA weights, the INT8 video VAE, LoRAs, or acceleration
 adapters.
 
-These are the four H3 model files. The lipsync runtime also uses the auxiliary
-LipForcing assets listed below; they are not additional H3 diffusion weights.
+These are the four H3 model files. The lipsync runtime also requires these
+auxiliary LipForcing and AlignRestore assets:
+
+- `weights/mask(1).png` — fixed LipForcing mouth mask
+- `checkpoints/auxiliary/models/buffalo_l/det_10g.onnx` — InsightFace face detector
+- `checkpoints/auxiliary/models/buffalo_l/2d106det.onnx` — InsightFace 106-point facial landmark model
+
+The two ONNX files locate and align the face for masking and postprocessing;
+they are not additional H3 generation weights.
 
 ## Required custom nodes
 
@@ -56,13 +63,10 @@ Fixed generation settings: 25 steps, res_multistep/simple, denoise 1.0, seed
 424242, 24 FPS, audio/reference coupling 0.05/0.15, blocks 25..49, Score Bias
 2.0, time scale 8.0, energy gate enabled, and no LoRA or adapter.
 
-## LipForcing assets
+## LipForcing asset provenance
 
-- Fixed mask: `weights/mask(1).png`
 - Mask source: [Lip_Sync_mask](https://github.com/GYUabc123/Lip_Sync_mask),
   revision `3dcc25eb66ed6401f48bfa2c8fe60fce655f55ab`
-- Detector files: `det_10g.onnx` and `2d106det.onnx` under the pinned
-  LipForcing buffalo_l directory
 - Detector source: [InsightFace buffalo_l release](https://github.com/deepinsight/insightface/releases/tag/v0.7)
 - Mask conversion: max spatial/temporal, grow spatial 0, grow temporal 0,
   compression auto, CPUExecutionProvider
