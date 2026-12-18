@@ -103,6 +103,19 @@ Fixed generation settings: 25 steps, res_multistep/simple, denoise 1.0, seed
 2.0, time scale 8.0, energy gate enabled, and no LoRA or adapter. MelBand is
 conditioning-only; final audio is always the original input audio.
 
+## Current optimization priority
+
+The current engineering priority is inference speed. Benchmark ComfyUI
+execution time from `execution_start` to `execution_success` separately from
+end-to-end local output finalization. Keep the production settings above fixed
+for speed A/B tests and verify that mouth/teeth quality, duration, FPS, and
+audio identity remain unchanged.
+
+All non-Pika LoRAs tried in this project degraded natural mouth/teeth quality
+and are rejected. Do not retry them. Pika is the only permitted LoRA candidate,
+and only in a separately labelled experiment; the production workflow remains
+no-LoRA unless a completed Pika comparison is explicitly accepted.
+
 ## LipForcing asset provenance
 
 - Mask source: [Lip_Sync_mask](https://github.com/GYUabc123/Lip_Sync_mask),

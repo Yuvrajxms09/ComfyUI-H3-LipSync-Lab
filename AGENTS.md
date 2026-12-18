@@ -43,6 +43,70 @@ score-bias amplitude, time-scale, routing, gate, reference, strength, block,
 resolution, or backend sweeps. Do not use the retired one-shot controller,
 temporary Modal workers, `--detach`, image rebuilds, or weight downloads.
 
+### CEO speed priority and LoRA scope — 2026-12-19
+
+The current engineering priority is reducing inference wall time without
+regressing the selected lip-sync quality. Record ComfyUI execution time and
+end-to-end local output-finalization time separately. Any optimization must be
+an isolated A/B against the fixed selected lane with identical inputs,
+duration grid, resolution, seed, and quality review.
+
+The production workflow remains no-LoRA/no-adapter. All non-Pika LoRAs tried
+so far damaged natural mouth/teeth appearance, including darker mouth interiors
+and altered lip/teeth contours; do not retry them. Pika is the sole permitted
+LoRA candidate, and only as a separately named experimental A/B. It cannot
+replace the selected production lane without completed history, downloaded
+output, and visual acceptance. Runtime optimizations that do not alter the
+conditioning contract are preferred.
+
+### Latest verified production output — 2026-12-19
+
+The latest completed timing reference is the Park + Discord target run. It is
+an ordinary selected-lane output, not a new parameter experiment:
+
+- source: `man_park_v2v_test.mp4`
+- audio: `discord_voice_first4p45_32k_mono.wav`
+- worker: persistent Score Bias worker
+- prompt: `b70df994-81c8-4ff9-8c2c-4ff79101beb7`
+- output contract: `576x1024`, native `24 FPS`, `107` frames,
+  `4.458333 s` video, original Discord audio muxed after inference
+- conditioning: uploaded audio -> MelBand vocals -> H3 timed audio
+- fixed lane: Score Bias `2.0`, time scale `8.0`, audio/reference `.05/.15`,
+  blocks `25..49`, energy gate on, LipForcing mask, notebook-parity
+  `LipForcingNotebookPostprocess`
+- completion proof: completed ComfyUI history, downloaded MP4, and
+  `run_manifest.json`
+- timing: ComfyUI execution `313.929 s` (`5m 13.9s`); accepted submission to
+  finalized local file approximately `5m 18s`
+- visual verdict: pending operator review; do not treat completion as quality
+  acceptance
+
+The corresponding local archive is
+`runs/ref2va_man_park_discord_score_bias2_melband_alignrestore_20261219/`.
+Its `history.json` contains the execution timestamps; its manifest contains
+the fixed-lane and media-contract proof.
+
+### New-chat speed-optimization checklist
+
+Before proposing or running a speed change:
+
+1. Read this file, the selected-lane document, and the 24-FPS production
+   rejection document.
+2. State one speed hypothesis and one changed runtime variable. Keep source,
+   audio, duration grid, resolution, seed, graph, and quality settings fixed.
+3. Record `execution_start` -> `execution_success` from ComfyUI history and
+   separately record local final-output time. Do not use media duration as
+   inference time.
+4. Require completed history, downloaded media, `run_manifest.json`, and
+   `ffprobe` output before comparing the result.
+5. Review mouth/teeth texture, articulation, duration, FPS, and audio identity
+   against the fixed reference. A faster but visibly worse output is a
+   regression, not an optimization.
+
+Do not use a rejected LoRA, change the production graph, or reopen the closed
+30-FPS/strength/mask/resolution sweeps merely to chase speed. The only LoRA
+branch that may be opened is a separately labelled Pika A/B.
+
 The older 2026-12-13 cross-video selection is historical evidence, not the
 current decision. It found Hemsworth and Titanic effectively tied and favored
 baseline on two Tom Holland singing/rap cases because Score Bias movement was
