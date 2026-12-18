@@ -154,9 +154,10 @@ not a stable image contract, and verify `/system_stats` before every
 explicitly authorized run. The correct
 Hemsworth source is `hemsworth_448x864_107f.mp4` at 448x864, 107 frames; never
 substitute the raw 462x868 source or the 576x320 derivative. Do not restart a
-Modal worker or create a fresh CUDA image to work around a mismatch. Require
-live `/system_stats`, `/queue`, and `/object_info` proof before any explicitly
-authorized future run.
+Modal worker or create a fresh CUDA image to work around a mismatch. The
+production runner intentionally does not perform live `/system_stats`,
+`/queue`, or `/object_info` preflight; deployment ownership is responsible for
+installing the checked-in workflow's required runtime and assets.
 
 For any explicitly authorized paired run, the prepared audio and source-video
 timeline must have matching effective durations. Trim overlong audio at the H3 boundary;

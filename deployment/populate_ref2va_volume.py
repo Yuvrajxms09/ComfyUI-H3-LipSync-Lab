@@ -21,6 +21,8 @@ import modal
 APP_NAME = "h3-ref2va-volume-bootstrap"
 VOLUME_NAME = os.getenv("MODAL_VOLUME_NAME", "hf-hub-cache-ref2va-lipsync")
 HF_REPO = "Comfy-Org/MiniMax-H3"
+MELBAND_REPO = "Kijai/MelBandRoFormer_comfy"
+MELBAND_FILENAME = "MelBandRoformer_fp16.safetensors"
 
 MODEL_SPECS = (
     {
@@ -174,6 +176,33 @@ def populate() -> None:
             }
         )
         print(f"READY {spec['filename']} {source.stat().st_size} bytes")
+
+    from huggingface_hub import hf_hub_download
+
+    melband_snapshot = Path(
+        hf_hub_download(
+            repo_id=MELBAND_REPO,
+            filename=MELBAND_FILENAME,
+            repo_type="model",
+            cache_dir="/cache",
+            token=token,
+        )
+    )
+    melband_source = _volume_path(melband_snapshot, root)
+    melband_target = root / "ComfyUI" / "models" / "diffusion_models" / MELBAND_FILENAME
+    _replace_symlink(melband_target, melband_source)
+    model_manifest.append(
+        {
+            "repo_id": MELBAND_REPO,
+            "filename": MELBAND_FILENAME,
+            "source": str(melband_source),
+            "target": f"diffusion_models/{MELBAND_FILENAME}",
+            "bytes": melband_snapshot.stat().st_size,
+            "sha256": _sha256(melband_snapshot),
+            "purpose": "MelBand vocal conditioning before Ref2VA",
+        }
+    )
+    print(f"READY {MELBAND_FILENAME} {melband_snapshot.stat().st_size} bytes")
 
     lipforcing = _download_lipforcing_assets(root)
     workflows = _download_workflow_assets(root, token)

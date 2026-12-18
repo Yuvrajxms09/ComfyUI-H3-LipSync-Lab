@@ -14,16 +14,36 @@ Bias 2, and notebook-parity mouth compositing plus AlignRestore. The runner
 muxes the original input audio back into the final output; the separated vocal
 stem is never used as the delivered soundtrack.
 
+## Runtime patches
+
+Apply these patches to the matching ComfyUI/runtime checkout before starting
+the worker:
+
+- [MiniMax H3 runtime patch](patches/minimax_h3_ref2va_runtime.patch) — keeps
+  H3’s audio/video timing mapping explicit and exposes the packed H3 row-mask
+  metadata consumed by the LipSync Lab attention coupling. The production
+  default remains 24 FPS and therefore keeps the validated `40/24` mapping.
+- [Exact Audio Lock mask-layout patch](patches/ComfyUI-H3-ExactAudioLock-h3-mask-layout.patch)
+  — adapts the standard ComfyUI/MVEx video mask layout to H3’s latent mask
+  layout so the LipForcing edit mask is accepted by Exact Audio Lock.
+
+These are compatibility/glue patches. They do not perform MelBand separation,
+Score Bias 2, or AlignRestore. Those behaviors come from the custom nodes,
+worker hook, and workflow listed below.
+
 ## Weights and runtime assets
 
-Download these files from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3):
+H3 weights from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3):
 
 - diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors
 - text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
 - vae/minimax_h3_video_vae_fp16.safetensors
 - vae/minimax_h3_audio_vae_fp32.safetensors
-- `diffusion_models/MelBandRoformer_fp16.safetensors` from
-  [Kijai/MelBandRoFormer_comfy](https://huggingface.co/Kijai/MelBandRoFormer_comfy)
+
+Audio-conditioning weight from
+[Kijai/MelBandRoFormer_comfy](https://huggingface.co/Kijai/MelBandRoFormer_comfy):
+
+- diffusion_models/MelBandRoformer_fp16.safetensors
 
 Do not substitute FL2VA weights, the INT8 video VAE, LoRAs, or acceleration
 adapters.
@@ -55,12 +75,31 @@ Install these pinned repositories under ComfyUI/custom_nodes:
 Also install [LipForcing](https://github.com/cvlab-kaist/LipForcing) at
 `fc864771eb347ca3ccaaef9c0b583ff6ccc9f184`.
 
-## Runtime patches
+The canonical graph uses these non-core node families:
 
-Apply these patches to the matching runtime:
+| Graph nodes | Supplied by |
+| --- | --- |
+| `VHS_LoadVideo`, `SaveVideo` | VideoHelperSuite |
+| `ComfyMathExpression` | ComfyUI built-in math nodes |
+| `MVEx_MaskToLatentSpace` | MaskVidExperiments |
+| `MiniMaxH3TimedAudio`, `MiniMaxH3ExactAudioLock` | Exact Audio Lock |
+| `LipForcingMask` | LipForcingMask |
+| `MelBandRoFormerModelLoader`, `MelBandRoFormerSampler` | MelBand RoFormer |
+| `MiniMaxH3AudioReferenceCoupling`, `LipForcingNotebookPostprocess`, trace node | LipSync Lab / pinned worker overlay |
 
-- [MiniMax H3 runtime patch](patches/minimax_h3_ref2va_runtime.patch)
-- [Exact Audio Lock mask-layout patch](patches/ComfyUI-H3-ExactAudioLock-h3-mask-layout.patch)
+The remaining H3, sampler, VAE, latent, and video nodes are supplied by
+ComfyUI and the MiniMax H3 runtime. KJNodes is installed by the broad H3 Modal
+profile, but the canonical graph does not require a KJNodes class directly.
+
+## Why the LipSync Lab repository is required
+
+The runtime patches only make the official H3 and Exact Audio Lock code
+compatible with the project’s mask/timing layout. They do not implement the
+project’s lipsync behavior. This repository supplies the production API
+workflow, duration-aware runner, Score Bias 2 client contract, audio-role
+handling, notebook-parity postprocessing node, and the H3 audio/reference
+coupling and trace implementation used by the worker image. Removing it would
+leave generic H3 plus compatibility patches, not this lipsync pipeline.
 
 Validated runtime: ComfyUI 0.39.0, Torch 2.10.x, CUDA 13.0, dense/default
 attention, FP16 video VAE, FP32 audio VAE, and ffmpeg.
@@ -85,11 +124,8 @@ audio separator, not an H3 audio VAE.
 ## Modal volume bootstrap
 
 [Populate the reference model Volume](deployment/populate_ref2va_volume.py).
-It stages the four H3 weights, LipForcing mask, detector files, and writes a
-SHA-256 manifest. The production Volume must also contain
-`diffusion_models/MelBandRoformer_fp16.safetensors` from
-`Kijai/MelBandRoFormer_comfy`; the existing Modal bootstrap is
-`modal-comfyui/scripts/populate_melband_volume.py`.
+It stages all four H3 weights, the MelBand weight, LipForcing mask, detector
+files, and writes a SHA-256 manifest.
 
 Modal is optional. The inference runner is an API client; it does not build a
 Modal image or create a worker. The same runner can call any ComfyUI service
