@@ -1,5 +1,80 @@
 # Ref2VA lip-sync failure problem
 
+## Paste-ready agent brief — read this first
+
+This entire file is the problem statement and evidence pack. Read it from top
+to bottom before proposing a solution. The task is to perform a senior-level,
+evidence-based root-cause analysis of the H3 lip-sync failures described below,
+not to start an inference run immediately.
+
+### What the agent must explain
+
+Reconcile all of these facts in one technically coherent explanation:
+
+1. The same cleaned Rap God audio works on RDJ at `1248x704` but fails on the
+   same RDJ case at the `1920x1088` H3-aligned canvas.
+2. The same Rap God audio works on several other nominal `1920x1080` videos,
+   whose actual H3-aligned output is also `1920x1088`.
+3. Jude fails with Rap God at `576x1024` but works with other audio identities.
+4. Chris Hemsworth fails with the simple Discord audio at `448x864`, where the
+   result largely follows the source mouth movement instead of Discord speech.
+
+The analysis must determine what is genuinely common across these failures,
+what is specific to RDJ high resolution, and which explanations are ruled out
+by the successful counterexamples. Do not force a single explanation if the
+evidence supports multiple interacting mechanisms.
+
+### Hard operating constraints
+
+- Do not run inference, open Chrome/Colab, launch Modal, rebuild an image,
+  redownload weights, modify the production graph, or start a parameter sweep
+  while doing the initial analysis.
+- Do not repeat any experiment listed under **What has already been tried**.
+- Do not propose another scalar change to audio strength, reference strength,
+  gate, Score Bias, resolution, FPS, mask growth, routing, prompt, audio
+  cleanup, LoRA, VAE, attention backend, or postprocessing and call it a new
+  mechanism.
+- Treat the current Score Bias 2 + MelBand + LipForcing + AlignRestore lane as
+  the production contract and the dense baseline as the regression control.
+- Keep `reference_strength=.15` correctly defined: it scales the custom
+  moving-reference subtraction residual; it is not a native source-video
+  strength knob.
+- Separate confirmed facts, measured correlations, hypotheses, and speculation.
+  Never present “source dominance,” “attention dilution,” or “model
+  limitation” as a proven root cause without evidence.
+
+### Required analysis sequence
+
+1. Build a compact evidence table for every failure and success case, including
+   source, requested canvas, actual H3 canvas, audio identity, lane, and verdict.
+2. Read the existing trace reports and code paths referenced in this file.
+   Verify what each metric actually measures before using it as causal evidence.
+3. Map every proposed mechanism against the completed experiment list. Mark it
+   **already tested**, **partially constrained**, or **genuinely untested**.
+4. Identify only the genuinely untested mechanisms that could explain the
+   cross-case pattern. Prefer read-only source/trace analysis first.
+5. For each surviving mechanism, state the predicted observation, the falsifier,
+   and the minimum artifact needed to test it. Do not recommend a run unless it
+   changes one genuinely new variable and has a hard failure condition.
+6. End with one of two clear outcomes: (a) a minimal, novel next diagnostic
+   that is justified by the evidence, or (b) a defensible conclusion that the
+   current evidence cannot distinguish the remaining mechanisms.
+
+### Required response format
+
+Return the analysis in this order:
+
+1. Root-cause assessment in plain English.
+2. Proven facts and counterexamples.
+3. What the existing traces do and do not prove.
+4. Previously tested ideas that must not be repeated.
+5. Genuinely untested candidate mechanisms, ranked by explanatory power.
+6. Read-only checks required before any new render.
+7. One minimal next step, or an explicit “no justified next experiment.”
+
+No inference is authorized by this file. A future render requires a separate
+explicit user request after the novelty gate above has been satisfied.
+
 **Status:** unresolved engineering problem; documentation only. This file does
 not authorize a render, parameter sweep, Modal run, image rebuild, or graph
 change.
