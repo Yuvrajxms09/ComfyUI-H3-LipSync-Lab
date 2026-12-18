@@ -36,6 +36,10 @@ evidence supports multiple interacting mechanisms.
   mechanism.
 - Treat the current Score Bias 2 + MelBand + LipForcing + AlignRestore lane as
   the production contract and the dense baseline as the regression control.
+- Treat the graph's two audio consumers as separate until proven otherwise:
+  raw audio enters `MiniMaxH3AddGuide` as `cond_audio`, while the MelBand vocal
+  output enters `MiniMaxH3TimedAudio` and `MiniMaxH3ExactAudioLock`. Do not
+  describe this as one raw-to-MelBand-to-H3 path.
 - Keep `reference_strength=.15` correctly defined: it scales the custom
   moving-reference subtraction residual; it is not a native source-video
   strength knob.
@@ -129,11 +133,31 @@ postprocess: LipForcingNotebookPostprocess / notebook-parity AlignRestore
 LoRA/acceleration adapter: none
 ```
 
-The audio path is raw uploaded audio -> MelBandRoFormer vocals for H3
-conditioning -> `MiniMaxH3TimedAudio`. The original supplied audio is muxed
-back into the final MP4. Therefore a final MP4 containing the original audio
-does not prove that H3 followed that audio; the conditioning path and the
-decoded mouth motion must be assessed separately.
+The submitted graph has two distinct audio paths from the same uploaded WAV:
+
+```text
+raw uploaded audio ───────────────────────────────→ MiniMaxH3AddGuide
+                                                     → cond_audio / positive guide conditioning
+
+raw uploaded audio → MelBandRoFormerSampler(vocals)
+                   → MiniMaxH3TimedAudio
+                   → MiniMaxH3ExactAudioLock
+                      → target AV latent audio path
+                      → final CreateVideo audio output
+```
+
+`MiniMaxH3AddGuide` also receives the `frame_idx` output from
+`MiniMaxH3TimedAudio`, so the graph shares the H3 timeline while still using
+the raw uploaded waveform as the guide-audio payload. The original supplied
+audio is muxed back into the final MP4 by the runner. Therefore a final MP4
+containing the original audio does not prove which internal audio signal drove
+each conditioning route; the guide path, locked AV-latent path, and decoded
+mouth motion must be assessed separately.
+
+This raw-guide versus MelBand-locked-audio split is a real, currently
+unisolated mechanism. It is a higher-priority read-only investigation candidate
+than another scalar strength sweep, but it must not be called the root cause
+until the submitted graph and traces demonstrate a causal difference.
 
 `audio_strength=.05` scales the custom normalized audio residual on editable
 target-video rows. `reference_strength=.15` scales subtraction of the custom

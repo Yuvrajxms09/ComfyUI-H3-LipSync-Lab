@@ -85,12 +85,20 @@ AlignRestore controls the decoded pixel boundary and source preservation.
 
 ## Audio roles
 
-The production graph uses this route:
+The submitted production graph has two audio consumers from the same upload:
 
 ```text
+raw uploaded audio ─────────────────────────────→ MiniMaxH3AddGuide
+                                                   → cond_audio / guide conditioning
+
 raw uploaded audio -> MelBandRoFormer vocals -> MiniMaxH3TimedAudio
-                   -> MiniMaxH3ExactAudioLock -> H3 conditioning
+                   -> MiniMaxH3ExactAudioLock -> target AV-latent audio path
 ```
+
+The `frame_idx` from `MiniMaxH3TimedAudio` is also connected to AddGuide, so
+the timeline anchor is shared even though AddGuide receives the raw waveform
+and ExactAudioLock receives the MelBand vocal output. This split is part of the
+submitted graph and has not been causally isolated.
 
 The runner then muxes the raw uploaded audio into the final MP4. The MelBand
 vocal stem is not the delivered soundtrack, is not time-stretched, and is not

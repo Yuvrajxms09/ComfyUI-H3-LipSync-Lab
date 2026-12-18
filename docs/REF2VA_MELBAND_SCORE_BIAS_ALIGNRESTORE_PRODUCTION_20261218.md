@@ -31,16 +31,26 @@ entrypoints.
 
 ## Graph audio contract
 
-The canonical graph has this audio path:
+The canonical submitted graph has two audio paths from the same uploaded WAV:
 
 ```text
-LoadAudio(raw upload)
-  -> MelBandRoFormerSampler
-       output 0: vocals
-  -> MiniMaxH3TimedAudio
-  -> MiniMaxH3ExactAudioLock
-  -> H3 conditioning and internal graph audio
+LoadAudio(raw upload) ────────────────────────────→ MiniMaxH3AddGuide
+                                                    → cond_audio / positive guide conditioning
+
+LoadAudio(raw upload) → MelBandRoFormerSampler
+                         output 0: vocals
+                       → MiniMaxH3TimedAudio
+                       → MiniMaxH3ExactAudioLock
+                          → target AV latent audio path
+                          → final CreateVideo audio output
 ```
+
+`MiniMaxH3AddGuide` receives the raw uploaded audio as its `audio` input and
+receives the `frame_idx` output from `MiniMaxH3TimedAudio`. Thus the timeline
+anchor is shared, but the guide-audio payload and the locked AV-latent audio
+payload are not the same signal: the guide sees raw audio, while the lock sees
+the MelBand vocal output. This is the actual submitted-graph contract and must
+not be collapsed into a single linear raw-audio-to-MelBand description.
 
 The runner then packages the final result as:
 
@@ -52,7 +62,8 @@ The final soundtrack is therefore the original uncleaned input audio at the
 user's original speed. MelBand vocals are never used as the delivered
 soundtrack. The runner does not time-stretch, loop, or replace the original
 audio; it only trims to the requested duration or pads the tail with silence
-when the duration contract requires it.
+when the duration contract requires it. The raw-guide versus MelBand-lock split
+is an unisolated diagnostic variable, not a proven cause of any failure.
 
 ## Fixed generation contract
 

@@ -8,9 +8,11 @@ Production handoff for the validated MiniMax H3 Ref2VA lipsync workflow.
 - [Run the production workflow](scripts/run_ref2va_persistent_score_bias_melband_alignrestore.py)
 
 The production flow is VHS source video plus the original input audio. The
-workflow sends that audio through MelBand RoFormer for vocal conditioning,
-then runs native Ref2VA, the fixed LipForcing mask, Exact Audio Lock, Score
-Bias 2, and notebook-parity mouth compositing plus AlignRestore. The runner
+submitted graph has two audio paths: raw uploaded audio enters
+`MiniMaxH3AddGuide` as `cond_audio`, while the same upload passes through
+MelBand RoFormer, `MiniMaxH3TimedAudio`, and `MiniMaxH3ExactAudioLock` for the
+timed/locked AV-latent path. It then runs native Ref2VA, the fixed LipForcing
+mask, Score Bias 2, and notebook-parity mouth compositing plus AlignRestore. The runner
 muxes the original input audio back into the final output; the separated vocal
 stem is never used as the delivered soundtrack.
 

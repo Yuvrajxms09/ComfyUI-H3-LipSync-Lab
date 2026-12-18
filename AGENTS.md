@@ -108,7 +108,10 @@ an ordinary selected-lane output, not a new parameter experiment:
 - prompt: `b70df994-81c8-4ff9-8c2c-4ff79101beb7`
 - output contract: `576x1024`, native `24 FPS`, `107` frames,
   `4.458333 s` video, original Discord audio muxed after inference
-- conditioning: uploaded audio -> MelBand vocals -> H3 timed audio
+- conditioning graph: raw uploaded audio -> `MiniMaxH3AddGuide`/`cond_audio`;
+  the same upload -> MelBand vocals -> `MiniMaxH3TimedAudio` ->
+  `MiniMaxH3ExactAudioLock` for the target AV-latent audio path; the timed
+  `frame_idx` also anchors AddGuide on the H3 timeline
 - fixed lane: Score Bias `2.0`, time scale `8.0`, audio/reference `.05/.15`,
   blocks `25..49`, energy gate on, LipForcing mask, notebook-parity
   `LipForcingNotebookPostprocess`
@@ -239,14 +242,18 @@ and require completed history plus downloaded MP4.
 
 Read `docs/REF2VA_MELBAND_SCORE_BIAS_ALIGNRESTORE_PRODUCTION_20261218.md` for
 the current contract. MelBandRoFormer is now part of the canonical H3 API
-workflow, not a separate preprocessing job:
+workflow, not a separate preprocessing job. The submitted graph has two audio
+paths from the same `LoadAudio` output:
 
 ```text
-LoadAudio(raw input)
-  -> MelBandRoFormerSampler output 0 (vocals)
-  -> MiniMaxH3TimedAudio
-  -> MiniMaxH3ExactAudioLock
-  -> H3 conditioning
+LoadAudio(raw input) ─────────────────────────────→ MiniMaxH3AddGuide
+                                                    → cond_audio / positive guide
+
+LoadAudio(raw input) → MelBandRoFormerSampler output 0 (vocals)
+                     → MiniMaxH3TimedAudio
+                     → MiniMaxH3ExactAudioLock
+                        → target AV latent audio path
+                        → final output audio path
 ```
 
 The production runner is
@@ -254,9 +261,12 @@ The production runner is
 the checked-in workflow, stages source video and original audio, applies the
 native 24-FPS duration contract, submits fixed Score Bias 2, waits for
 completed history, and muxes the original uploaded audio into the delivered
-MP4. MelBand vocals are conditioning-only and are never delivered as the final
-soundtrack. The runner intentionally does not perform live `/object_info`
-validation; the checked-in workflow is the source of truth.
+MP4. MelBand vocals are used on the timed/locked AV-latent path and are never
+delivered as the final soundtrack. The raw uploaded waveform separately enters
+`MiniMaxH3AddGuide` as `cond_audio`; the current graph has not isolated whether
+that raw-guide versus MelBand-locked split contributes to any failure case.
+The runner intentionally does not perform live `/object_info` validation; the
+checked-in workflow is the source of truth.
 
 The MelBand checkpoint is
 `diffusion_models/MelBandRoformer_fp16.safetensors` from
