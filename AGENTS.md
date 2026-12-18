@@ -59,6 +59,44 @@ replace the selected production lane without completed history, downloaded
 output, and visual acceptance. Runtime optimizations that do not alter the
 conditioning contract are preferred.
 
+### Required speedup research tracks
+
+The next optimization work must explicitly investigate these two references:
+
+- [CodecOPSD](https://github.com/Kiteretsu77/CodecOPSD) — a MiniMax H3
+  Ref2VA token-pruning system that drops redundant reference-condition tokens
+  and uses an on-policy distilled LoRA. Its published Ref2VA results report
+  about 70% fewer condition tokens and about 1.9x faster denoising on average,
+  with larger gains in multi-reference/high-token cases. Its examples use the
+  Pika H3 Flex path and therefore do not prove compatibility with this
+  lipsync graph.
+- [PhotoRoom H3 inference-speed report](https://www.photoroom.com/inside-photoroom/minimax-h3-video-inference-from-30-s-to-2-7-s)
+  — documents compiled dynamic FP8, an AdaLN lookup table, sparse attention,
+  Ulysses sequence parallelism, and parallel VAE decode/MP4 encoding. The
+  report's headline numbers use H200 multi-GPU infrastructure and are not
+  expected to transfer directly to the single persistent worker.
+
+These are research directions, not permission to replace the production
+workflow. CodecOPSD changes the reference-token sequence and requires its own
+pruning/LoRA path; before any render, audit whether it preserves H3 audio rows,
+`minimax_h3_video_rows_t`, exact audio lock, the LipForcing latent mask,
+Score Bias coupling, MelBand conditioning, and notebook-parity AlignRestore.
+Do not assume that a faster Ref2VA video is a faster or better lipsync video.
+
+For the PhotoRoom direction, profile the current request by stage first, then
+evaluate only one change at a time. The useful candidates are Pika's reduced
+step schedule, compiled/quantized denoiser execution, attention acceleration
+that keeps text/audio rows exact, and decode/encode overlap. Ulysses requires a
+multi-GPU execution design and is not a ComfyUI node setting. Sparse attention
+must remain a separately labelled experiment because earlier sparse/backend
+lanes are not part of the accepted production contract. CUDA graphs are not a
+default candidate because H3 has variable clip and prompt shapes.
+
+Every speed candidate must preserve the delivered original audio, requested
+duration contract, native 24 FPS output, mask behavior, mouth/teeth quality,
+and completed-output evidence. A speedup that changes articulation or produces
+unnatural teeth is rejected even if its wall time is lower.
+
 ### Latest verified production output — 2026-12-19
 
 The latest completed timing reference is the Park + Discord target run. It is

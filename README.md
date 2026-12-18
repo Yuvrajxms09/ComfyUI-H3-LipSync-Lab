@@ -116,6 +116,26 @@ and are rejected. Do not retry them. Pika is the only permitted LoRA candidate,
 and only in a separately labelled experiment; the production workflow remains
 no-LoRA unless a completed Pika comparison is explicitly accepted.
 
+### Speedup research references
+
+The two required references for the speed work are:
+
+- [CodecOPSD](https://github.com/Kiteretsu77/CodecOPSD) — H3 Ref2VA
+  condition-token pruning paired with a distilled Pika H3 Flex LoRA. This is
+  promising for reducing attention cost, but it is not a drop-in replacement
+  for the current lipsync graph because it changes the reference-token path.
+- [PhotoRoom's MiniMax H3 inference report](https://www.photoroom.com/inside-photoroom/minimax-h3-video-inference-from-30-s-to-2-7-s)
+  — documents compiled FP8/AdaLN execution, sparse attention, Ulysses
+  multi-GPU sequence parallelism, and parallel VAE/MP4 stages.
+
+Use these as implementation references, not as quality or latency guarantees.
+The current next-step order is: stage-profile the persistent worker, audit the
+Pika/CodecOPSD Ref2VA path, then test one isolated speed change at a time. Any
+candidate must preserve exact audio locking, MelBand conditioning, the fixed
+LipForcing mask, native 24 FPS, duration trimming, notebook-parity AlignRestore,
+and natural mouth/teeth texture. The production workflow remains unchanged
+until a completed A/B proves both speed and quality.
+
 ## LipForcing asset provenance
 
 - Mask source: [Lip_Sync_mask](https://github.com/GYUabc123/Lip_Sync_mask),
