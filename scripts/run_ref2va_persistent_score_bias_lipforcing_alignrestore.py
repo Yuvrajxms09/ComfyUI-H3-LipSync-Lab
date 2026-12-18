@@ -209,7 +209,7 @@ def main() -> int:
 
         descriptors = []
         for node_id, node_output in entry["outputs"].items():
-            for kind in ("gifs", "videos", "images"):
+            for kind in ("files", "gifs", "videos", "images"):
                 for item in node_output.get(kind, []):
                     descriptors.append({"node_id": node_id, "kind": kind, **item})
         (args.run_dir / "output_descriptors.json").write_text(
@@ -225,11 +225,16 @@ def main() -> int:
             )
             output.parent.mkdir(parents=True, exist_ok=True)
             download(base, item, output)
-            downloaded_outputs.append({"path": str(output), "media": media_contract(output)})
+            downloaded = {"path": str(output), "kind": item["kind"]}
+            if item["kind"] == "files":
+                downloaded["format"] = output.suffix.lstrip(".")
+            else:
+                downloaded["media"] = media_contract(output)
+            downloaded_outputs.append(downloaded)
 
         output_contract_warning = None
         for item in downloaded_outputs:
-            video = item["media"].get("video", {})
+            video = item.get("media", {}).get("video", {})
             if video.get("duration") is None:
                 continue
             actual_duration = float(video["duration"])
