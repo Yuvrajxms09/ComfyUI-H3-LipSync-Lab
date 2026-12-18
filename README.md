@@ -1,5 +1,14 @@
 # ComfyUI-H3-LipSync-Lab
 
+## External engineering handoff
+
+For a production integration team, start with
+[`docs/REF2VA_PRODUCTION_HANDOFF.md`](docs/REF2VA_PRODUCTION_HANDOFF.md).
+It identifies the required H3 runtime changes, custom nodes, LipForcing
+assets, Exact Audio Lock, model files, workflow contract, inference runners,
+and the optional Modal reference environment. It also separates required
+integration inputs from local research history and generated artifacts.
+
 ## Ref2VA lipsync investigation status
 
 For a new chat or agent, start with

@@ -1,0 +1,75 @@
+diff --git a/comfy/ldm/minimax/model.py b/comfy/ldm/minimax/model.py
+index fbfff2b37..e4d539d57 100644
+--- a/comfy/ldm/minimax/model.py
++++ b/comfy/ldm/minimax/model.py
+@@ -19,0 +20 @@ import math
++import os
+@@ -33 +34,8 @@ FRAME_PER_TOKEN = (1, 4, 4, 4, 4)
+-FRAME_RESCALE = 5.0 / 3.0
++# H3's audio VAE emits 40 latent frames per second.  The stock 24-fps model
++# therefore maps one pixel frame to 40/24 audio-timeline ticks.  Keep the
++# default exactly unchanged, but make the mapping explicit for the isolated
++# 30-fps experiment instead of changing only the output mux rate.
++H3_GENERATION_FPS = int(os.environ.get("H3_GENERATION_FPS", "24"))
++if H3_GENERATION_FPS <= 0:
++    raise ValueError(f"H3_GENERATION_FPS must be positive, got {H3_GENERATION_FPS}")
++FRAME_RESCALE = 40.0 / H3_GENERATION_FPS
+@@ -764,0 +773,8 @@ class MiniMaxH3Model(nn.Module):
++        # Expose the already-computed H3 edit mask to reversible model patches.
++        # This is a per-target-video-row value in the same order as layout's
++        # final `video` segment; 1 means fully editable and 0 means preserved.
++        video_row_mask = torch.ones(
++            next(stop - start for start, stop, kind in layout.segments if kind == "video"),
++            dtype=torch.float32,
++            device=device,
++        )
+@@ -767,0 +784 @@ class MiniMaxH3Model(nn.Module):
++                video_row_mask = m.to(device=device)
+@@ -774,0 +792 @@ class MiniMaxH3Model(nn.Module):
++            audio_row_mask = torch.ones_like(m, device=device)
+@@ -775,0 +794 @@ class MiniMaxH3Model(nn.Module):
++                audio_row_mask = m.to(device=device)
+@@ -781,0 +801,2 @@ class MiniMaxH3Model(nn.Module):
++        else:
++            audio_row_mask = torch.ones(audio_t * 2, dtype=torch.float32, device=device)
+@@ -807,0 +829,9 @@ class MiniMaxH3Model(nn.Module):
++        # Attention patches use this metadata to restrict any experimental
++        # audio/reference residual to rows H3 is actually allowed to denoise.
++        # Keep the values, not only a boolean, for diagnostics and future
++        # partial-mask weighting.  These fields are output-neutral by design.
++        transformer_options["minimax_h3_video_row_mask"] = video_row_mask
++        transformer_options["minimax_h3_video_rows_t"] = video_rows_t
++        transformer_options["minimax_h3_audio_row_mask"] = audio_row_mask
++        transformer_options["minimax_h3_audio_rows_t"] = audio_rows_t
++
+diff --git a/comfy_extras/nodes_minimax_h3.py b/comfy_extras/nodes_minimax_h3.py
+index 48e738371..06185b45c 100644
+--- a/comfy_extras/nodes_minimax_h3.py
++++ b/comfy_extras/nodes_minimax_h3.py
+@@ -27 +27 @@ import node_helpers
+-from comfy.ldm.minimax.model import FRAME_PER_TOKEN, FRAME_RESCALE
++from comfy.ldm.minimax.model import FRAME_PER_TOKEN, FRAME_RESCALE, H3_GENERATION_FPS
+@@ -36 +36 @@ REF_IMAGE_SHORT_EDGE = 2048
+-FPS = 24
++FPS = H3_GENERATION_FPS
+@@ -118 +118 @@ class EmptyMiniMaxH3LatentAV(io.ComfyNode):
+-            description="Joint video+audio latent for MiniMax H3. Duration snaps to the model's 17k+5 frame grid at 24 fps.",
++            description=f"Joint video+audio latent for MiniMax H3. Duration snaps to the model's 17k+5 frame grid at {FPS} fps.",
+@@ -122 +122 @@ class EmptyMiniMaxH3LatentAV(io.ComfyNode):
+-                io.Int.Input("length", default=124, min=5, max=3600, step=17, tooltip="Frame count at 24 fps, snapped up to the model's 17k+5 grid (124 = ~5s; trained range is ~124-362, longer is untested)"),
++                io.Int.Input("length", default=124, min=5, max=3600, step=17, tooltip=f"Frame count at {FPS} fps, snapped up to the model's 17k+5 grid (124 = ~{124 / FPS:.2f}s; trained range is ~124-362, longer is untested)"),
+@@ -148 +148 @@ class MiniMaxH3ImageToVideo(io.ComfyNode):
+-                io.Int.Input("length", default=124, min=5, max=3600, step=17, tooltip="Frame count at 24 fps, snapped up to the model's 17k+5 grid (124 = ~5s; trained range is ~124-362, longer is untested)"),
++                io.Int.Input("length", default=124, min=5, max=3600, step=17, tooltip=f"Frame count at {FPS} fps, snapped up to the model's 17k+5 grid (124 = ~{124 / FPS:.2f}s; trained range is ~124-362, longer is untested)"),
+@@ -283 +283 @@ class MiniMaxH3ReferenceToVideo(io.ComfyNode):
+-                io.Int.Input("length", default=124, min=5, max=3600, step=17, tooltip="Frame count at 24 fps, (124 = ~5s, trained range is ~124-362)"),
++                io.Int.Input("length", default=124, min=5, max=3600, step=17, tooltip=f"Frame count at {FPS} fps, (124 = ~{124 / FPS:.2f}s, trained range is ~124-362)"),
+@@ -292 +292 @@ class MiniMaxH3ReferenceToVideo(io.ComfyNode):
+-                        input=io.Image.Input("ref_video", tooltip="Reference video frames at 24 fps (2-15s)"),
++                        input=io.Image.Input("ref_video", tooltip=f"Reference video frames at {FPS} fps (2-15s)"),
+@@ -347 +347 @@ class MiniMaxH3ReferenceToVideo(io.ComfyNode):
+-                raise ValueError("MiniMax H3 reference videos need at least 5 frames (~0.2s at 24 fps)")
++                raise ValueError(f"MiniMax H3 reference videos need at least 5 frames (~{5 / FPS:.2f}s at {FPS} fps)")
+@@ -355 +355 @@ class MiniMaxH3ReferenceToVideo(io.ComfyNode):
+-            sample_idx = list(range(0, frames.shape[0], FPS // 2))
++            sample_idx = list(range(0, frames.shape[0], max(1, FPS // 2)))

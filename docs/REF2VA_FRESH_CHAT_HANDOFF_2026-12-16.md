@@ -644,3 +644,30 @@ is authoritative. The full evidence and acceptance decision are recorded in
 Production remains native 24 FPS. Do not schedule or recommend another 30-FPS
 H3 render unless the operator explicitly reopens the FPS question with a new
 falsifiable hypothesis.
+
+## Explicit output duration contract — 2026-12-18
+
+The selected persistent runners accept `--duration` for a user-requested final
+duration. The user duration is independent of H3's internal `17k+5` frame
+grid. The runner calculates the exact 24-FPS output frame count, selects the
+smallest valid H3 grid at or above it, trims the source interval before
+conditioning, clones only the final source frame for internal padding, pads or
+trims the supplied audio, runs H3 plus AlignRestore, and finally trims/remuxes
+to the requested frame count.
+
+The staged WAV also follows H3's rounded 40-Hz audio-latent timeline. This is
+required by `MiniMaxH3ExactAudioLock`; padding the WAV to the raw video-grid
+duration can otherwise exceed H3's audio timeline by a few samples.
+
+Do not use a 124-frame minimum for this contract. Short requests use the next
+valid grid and are delivered at the requested duration. The implementation is
+in the root `scripts/h3_duration_contract.py` and the two persistent runners.
+The verified Leo + cleaned Despacito matrix is in
+`runs/ref2va_leo_despacito_nextgrid_duration_20261218_retry2/`:
+
+```text
+2s -> internal 56 frames -> final 48 frames / 2.000s
+3s -> internal 73 frames -> final 72 frames / 3.000s
+4s -> internal 107 frames -> final 96 frames / 4.000s
+5s -> internal 124 frames -> final 120 frames / 5.000s
+```
