@@ -70,7 +70,6 @@ Install these pinned repositories under ComfyUI/custom_nodes:
 | Package | Repository | Revision |
 | --- | --- | --- |
 | VideoHelperSuite | [GitHub](https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite) | 775ae691ecbab6a6d09a2c186f95d130cf8a10d3 |
-| KJNodes | [GitHub](https://github.com/kijai/ComfyUI-KJNodes) | 2a64f592a9b27166642527dd42f759bc73431286 |
 | MaskVidExperiments | [GitHub](https://github.com/drozbay/MaskVidExperiments) | c32ed8c17e6fe892a174ebf25fe98b1317de97fb |
 | Exact Audio Lock | [GitHub](https://github.com/badgids/ComfyUI-H3-ExactAudioLock) | 559196913108ca9bb58abf6f1a3d06be369532e9 |
 | LipForcingMask | [GitHub](https://github.com/Yuvrajxms09/ComfyUI-LipForcingMask) | 4ca0b1063c6b045e913d9b2652da4148f1721f8f |
@@ -80,31 +79,21 @@ Install these pinned repositories under ComfyUI/custom_nodes:
 Also install [LipForcing](https://github.com/cvlab-kaist/LipForcing) at
 `fc864771eb347ca3ccaaef9c0b583ff6ccc9f184`.
 
-The canonical graph uses these non-core node families:
-
-| Graph nodes | Supplied by |
-| --- | --- |
-| `VHS_LoadVideo`, `SaveVideo` | VideoHelperSuite |
-| `ComfyMathExpression` | ComfyUI built-in math nodes |
-| `MVEx_MaskToLatentSpace` | MaskVidExperiments |
-| `MiniMaxH3TimedAudio`, `MiniMaxH3ExactAudioLock` | Exact Audio Lock |
-| `LipForcingMask` | LipForcingMask |
-| `MelBandRoFormerModelLoader`, `MelBandRoFormerSampler` | MelBand RoFormer |
-| `MiniMaxH3AudioReferenceCoupling`, `LipForcingNotebookPostprocess`, trace node | LipSync Lab / pinned worker overlay |
-
-The remaining H3, sampler, VAE, latent, and video nodes are supplied by
-ComfyUI and the MiniMax H3 runtime. KJNodes is installed by the broad H3 Modal
-profile, but the canonical graph does not require a KJNodes class directly.
-
 ## Why the LipSync Lab repository is required
 
-The runtime patches only make the official H3 and Exact Audio Lock code
-compatible with the project’s mask/timing layout. They do not implement the
-project’s lipsync behavior. This repository supplies the production API
-workflow, duration-aware runner, Score Bias 2 client contract, audio-role
-handling, notebook-parity postprocessing node, and the H3 audio/reference
-coupling and trace implementation used by the worker image. Removing it would
-leave generic H3 plus compatibility patches, not this lipsync pipeline.
+The Lab repository is both a ComfyUI custom-node package and the client-side
+handoff:
+
+- its node code provides H3 audio/reference coupling,
+  `LipForcingNotebookPostprocess`, and trace support;
+- its workflow and runner provide the fixed Score Bias 2 graph, duration
+  contract, input staging, history collection, and original-audio muxing.
+
+The runtime patches only provide H3/mask compatibility. They do not implement
+the lipsync behavior. In another environment, install this repository as a
+custom node and run its client against a compatible ComfyUI API endpoint. The
+Modal builder is optional if that environment can provide the same runtime
+patches, custom nodes, weights, and Score Bias 2 hook.
 
 Validated runtime: ComfyUI 0.39.0, Torch 2.10.x, CUDA 13.0, dense/default
 attention, FP16 video VAE, FP32 audio VAE, and ffmpeg.
