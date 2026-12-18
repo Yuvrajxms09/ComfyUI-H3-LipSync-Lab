@@ -33,6 +33,11 @@ worker hook, and workflow listed below.
 
 ## Weights and runtime assets
 
+Use this single Modal bootstrap to populate the complete production Volume:
+[deployment/populate_ref2va_volume.py](deployment/populate_ref2va_volume.py).
+It stages the H3 weights, MelBand audio-conditioning weight, LipForcing mask,
+InsightFace detector/landmark assets, and the SHA-256 manifest in one step.
+
 H3 weights from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3):
 
 - diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors
@@ -123,9 +128,10 @@ audio separator, not an H3 audio VAE.
 
 ## Modal volume bootstrap
 
-[Populate the reference model Volume](deployment/populate_ref2va_volume.py).
-It stages all four H3 weights, the MelBand weight, LipForcing mask, detector
-files, and writes a SHA-256 manifest.
+The bootstrap above is the only Volume-population script needed for the
+production assets. The Modal image separately installs the pinned LipForcing
+runtime code, which contains the AlignRestore implementation; AlignRestore is
+not a separate model file. The script does not store credentials in this repo.
 
 Modal is optional. The inference runner is an API client; it does not build a
 Modal image or create a worker. The same runner can call any ComfyUI service
