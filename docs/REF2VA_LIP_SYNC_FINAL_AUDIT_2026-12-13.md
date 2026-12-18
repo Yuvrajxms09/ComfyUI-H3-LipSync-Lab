@@ -1,5 +1,13 @@
 # MiniMax H3 Ref2VA Lipsync — Final Current-Weight Audit
 
+> **Historical-document notice — 2026-12-18:** This audit records the
+> 2026-12-13 research decision. Its production-default wording is historical
+> and is superseded for ordinary output by
+> `REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md` and
+> `REF2VA_24FPS_PRODUCTION_AND_30FPS_REJECTION_20261218.md`. The dense path
+> remains the control/regression lane; fixed Score Bias 2 + AlignRestore is the
+> selected ordinary lane. Do not treat this audit as a new work order.
+
 Date: 2026-12-13
 Scope: native Ref2VA, current production checkpoint/runtime, exact supplied WAV
 Decision status: current-weight heuristic investigation closed
@@ -19,11 +27,14 @@ The result is mixed, not a breakthrough:
   identity, upper face, and background remained stable. Source-mouth deviation
   was also higher.
 
-Therefore the accepted dense Ref2VA workflow remains the production default.
-The Hemsworth score-bias output is retained as a case-specific experimental
-alternative, not promoted globally. No more current-weight GPU work is
-justified. Material improvement now requires new learned conditioning, a
-matching trained audio adapter/checkpoint, or a new model path.
+At the time of this 2026-12-13 audit, the accepted dense Ref2VA workflow
+remained the production default. The Hemsworth score-bias output was retained
+as a case-specific experimental alternative, not promoted globally. The later
+operator-reviewed 2026-12-17 edge-case batch selected fixed Score Bias 2 plus
+AlignRestore for ordinary output; the dense path remains the control. No more
+current-weight heuristic sweep is justified. Material improvement still
+requires new learned conditioning, a matching trained audio adapter/checkpoint,
+or a new model path.
 
 ## Locked production baseline
 

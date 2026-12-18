@@ -24,9 +24,9 @@ Read, in order:
 Initial review is read-only. Do not open Chrome, Colab, Modal, or a new
 runtime, and do not render, until the operator explicitly requests execution.
 
-## Historical dense baseline and selected output lane
+## Dense baseline control and selected output lane
 
-The current production path is the dense native Ref2VA baseline:
+The dense native Ref2VA path is the fixed control/regression configuration:
 
 - official `minimax_h3_ref2va_pruned_int8_convrot.safetensors`;
 - FP16 video VAE and FP32 audio VAE;

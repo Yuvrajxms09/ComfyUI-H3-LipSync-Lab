@@ -1,13 +1,20 @@
 # Ref2VA baseline vs score-bias cross-video selection test
 
+> **Historical-document notice — 2026-12-18:** This matrix records the older
+> 2026-12-13 selection decision. Its statement that the score-bias branch was
+> closed is historical and is superseded for ordinary output by the fixed
+> Score Bias 2 + AlignRestore selection in
+> `REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`. Preserve this
+> file for its measurements; do not use its old decision as current policy.
+
 Date: 2026-12-13
 Status: **ARCHIVED AND REJECTED — historical record only; never re-queue**
 
-The score-bias branch is permanently closed. This file records the old
-comparison design and its evidence; it is not a runbook, not an authorization,
-and not a recipe for a future score-bias or identity-wrapper render. Use
-`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md` for the only permitted execution
-path: the accepted dense baseline without any score-bias module or setting.
+The score-bias branch was closed for the 2026-12-13 research decision. This
+file records the old comparison design and its evidence; it is not a runbook,
+not an authorization, and not a recipe for a future sweep or identity-wrapper
+render. Use the current selected-lane document for ordinary output and
+`REF2VA_BASELINE_ONLY_LOCK_2026-12-14.md` only for baseline controls.
 
 The prepared local input package was
 `runs/ref2va_score_bias_selection_inputs_20261213/`. It contains fitted audio,
@@ -136,10 +143,13 @@ identity, framing, eyes, upper face, background, jaw/teeth/lip texture, and
 source-like neutral behavior. A single positive case is not enough.
 
 If results are mixed, if score bias loses on either existing acceptance case,
-or if it adds generic mouth motion or texture regression, keep the dense
-baseline as production default and retain score bias only as a case-specific
-experiment. Whole-video mouth MAE is supporting evidence only; it cannot decide
-the winner without normal-speed review and +/-4-frame audio-event review.
+or if it adds generic mouth motion or texture regression, the 2026-12-13 rule
+kept the dense baseline as production default and retained score bias only as a
+case-specific experiment. That historical rule was superseded by the operator's
+2026-12-17 fixed Score Bias 2 + AlignRestore selection for ordinary output; the
+dense baseline remains the control. Whole-video mouth MAE is supporting
+evidence only; it cannot decide the winner without normal-speed review and
+/-4-frame audio-event review.
 
 The comparison is complete. Do not continue with score-bias amplitude/window sweeps,
 transcript variants, gate refreshes, routing variants, reference competition,
