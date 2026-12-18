@@ -74,7 +74,7 @@ Install these pinned repositories under ComfyUI/custom_nodes:
 | Exact Audio Lock | [GitHub](https://github.com/badgids/ComfyUI-H3-ExactAudioLock) | 559196913108ca9bb58abf6f1a3d06be369532e9 |
 | LipForcingMask | [GitHub](https://github.com/Yuvrajxms09/ComfyUI-LipForcingMask) | 4ca0b1063c6b045e913d9b2652da4148f1721f8f |
 | MelBand RoFormer | [GitHub](https://github.com/kijai/ComfyUI-MelBandRoFormer) | 92c86854e6654f4aacc97484471af95c98ea16d4 |
-| LipSync Lab | this repository | `878de21` |
+| LipSync Lab | this repository | `44dd94b` |
 
 Also install [LipForcing](https://github.com/cvlab-kaist/LipForcing) at
 `fc864771eb347ca3ccaaef9c0b583ff6ccc9f184`.
