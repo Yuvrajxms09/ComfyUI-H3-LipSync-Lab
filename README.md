@@ -1,13 +1,80 @@
 # ComfyUI-H3-LipSync-Lab
 
-## External engineering handoff
+## Production handoff — start here
 
-For a production integration team, start with
-[`docs/REF2VA_PRODUCTION_HANDOFF.md`](docs/REF2VA_PRODUCTION_HANDOFF.md).
-It identifies the required H3 runtime changes, custom nodes, LipForcing
-assets, Exact Audio Lock, model files, workflow contract, inference runners,
-and the optional Modal reference environment. It also separates required
-integration inputs from local research history and generated artifacts.
+This README is the primary handoff for the engineering team. The dated files
+under docs/ are optional provenance and experiment history, not required
+reading for the production integration.
+
+The selected ordinary-output lane is Score Bias 2 plus
+LipForcingNotebookPostprocess. Dense native Ref2VA plus the same postprocessor
+is the regression control.
+
+Required handoff files are listed directly below, and the detailed dated docs
+are optional reference only.
+
+### Required handoff files
+
+Production runners, the canonical API workflow, duration contract, Score Bias
+hook, Modal asset bootstrap, and ComfyUI runtime patch:
+
+- scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py
+- scripts/run_ref2va_persistent_lipforcing_alignrestore.py
+- scripts/run_ref2va_persistent_baseline.py
+- scripts/h3_duration_contract.py
+- examples/ref2va_production_vhs_graph_template_api.json
+- deployment/score_bias_multi_arm.py
+- deployment/populate_ref2va_volume.py
+- patches/minimax_h3_ref2va_runtime.patch
+- patches/ComfyUI-H3-ExactAudioLock-h3-mask-layout.patch
+
+Required custom nodes are VideoHelperSuite, KJNodes, MaskVidExperiments,
+ComfyUI-H3-ExactAudioLock, ComfyUI-LipForcingMask, and this repository.
+The pinned revisions and upstream URLs are recorded in the optional detailed
+handoff document.
+
+### Model and runtime contract
+
+Use ComfyUI 0.39.0 with the native MiniMax H3 Ref2VA implementation and the
+runtime patch in patches/minimax_h3_ref2va_runtime.patch.
+Use the official Ref2VA checkpoint, Qwen text encoder, FP16 video VAE, and
+FP32 audio VAE from Comfy-Org/MiniMax-H3.
+
+Fixed settings: dense/default attention, 25 steps, res_multistep/simple,
+denoise 1.0, seed 424242, native 24 FPS, audio/reference coupling 0.05/0.15,
+blocks 25..49, normalization and energy gate enabled, reference subtraction
+steps 0..100, Score Bias 2.0 with time scale 8.0, and no LoRA or adapter.
+The fixed LipForcing mask uses CPUExecutionProvider, max spatial/temporal
+conversion, grow_spatial=0, grow_temporal=0, and compression=auto.
+
+### Runner versus Modal image
+
+The inference runner is an API client, not a Modal image. It does not build
+CUDA, install ComfyUI, download weights, or create a worker. It expects an
+already-running ComfyUI HTTP endpoint and performs media staging, graph
+patching, live schema preflight, prompt submission, history recovery, output
+download, duration validation, and run_manifest.json creation.
+
+This is intentional: the same runner can call a non-Modal production service.
+The Modal-specific volume bootstrap is optional and lives under deployment/.
+The team does not need the existing Modal URL or Volume.
+
+### Duration and acceptance
+
+The selected runner accepts a user-facing duration. It rounds to native
+24-FPS frames, pads internally to the smallest H3 17k+5 grid by cloning the
+last source frame, aligns audio to the H3 40-Hz timeline, runs inference, and
+trims/remuxes back to the requested duration.
+
+Before integration is called production-ready, verify that the live schema
+exposes H3, LipForcing, Exact Audio Lock, coupling, and
+LipForcingNotebookPostprocess; the manifest proves Score Bias 2 and
+postprocessing; output audio is unchanged in speed; final frames and duration
+match the request; and the baseline control proves score_bias_enabled=false.
+
+Do not ship local absolute paths, credentials, virtual environments, generated
+run folders, FL2VA weights, LoRAs, sparse attention, or the rejected 30-FPS
+lane.
 
 ## Ref2VA lipsync investigation status
 
