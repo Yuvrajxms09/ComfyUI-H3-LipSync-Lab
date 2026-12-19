@@ -1,53 +1,26 @@
-# Production inference clients
+# Scripts
 
-These are the only inference entrypoints in this handoff package.
+## Current direct-deployment lane
 
-## Selected ordinary-output lane
+1. Install ComfyUI `v0.39.0` and clone this Lab repository under
+   `ComfyUI/custom_nodes/ComfyUI-H3-LipSync-Lab`.
+2. Install the pinned custom nodes and apply the Exact Audio Lock mask-layout
+   patch described in the root README.
+3. Run `install_ref2va_v5_runtime.sh /path/to/ComfyUI`.
+4. Run `install_ref2va_score_bias2_hook.sh /path/to/ComfyUI`.
+5. Start ComfyUI with `H3_SCORE_BIAS_ACTIVE=1` and verify the live schema.
+6. Run `run_ref2va_persistent_pika_flex6_no_mlp.py` with the Pika workflow.
 
-Use:
+The installer is the required runtime step. It copies the pinned V5 H3 model
+and node overlay, applies the explicit no-MLP patch, and refuses the wrong
+ComfyUI version. The Score Bias installer adds the fixed native attention hook;
+the workflow JSON cannot enable that hook by itself.
 
-~~~
-run_ref2va_persistent_score_bias_melband_alignrestore.py
-~~~
+## Client
 
-This loads the canonical MelBand + Ref2VA workflow, stages the source video
-and original input audio, applies the native 24-FPS H3 duration grid, submits
-Score Bias 2 with bias 2.0 and time scale 8.0, waits for completed history, and
-downloads the result. The workflow itself contains
-`LipForcingNotebookPostprocess`; the runner does not insert or rewrite graph
-nodes. It muxes the original input audio into the delivered MP4 after
-inference.
+`run_ref2va_persistent_pika_flex6_no_mlp.py` stages source video and audio,
+submits the six-step workflow, waits for completed history, downloads the
+output, and writes the preflight, graph, history, descriptors, and manifest.
 
-## Baseline control
-
-Use:
-
-~~~
-run_ref2va_persistent_lipforcing_alignrestore.py
-~~~
-
-This uses the same graph and postprocessor with score_bias_enabled=false.
-Use it for a regression control or an A/B comparison.
-
-## Duration
-
-~~~
-h3_duration_contract.py
-~~~
-
-The production client accepts a user-facing duration, pads internally to the
-smallest H3 `17k+5` frame grid, and trims/remuxes the final output back to the
-requested native 24-FPS duration. If duration is omitted, the input-audio
-duration is used. Every completed run writes a manifest with the workflow
-hash, duration plan, conditioning-audio path, original final-audio path, and
-completed prompt ID.
-
-The input audio has two explicit roles:
-
-1. MelBand vocals condition H3 inside the workflow.
-2. The original uploaded audio is muxed into the final delivered video.
-
-No time-stretching or looping is performed; only duration-bound trimming or
-trailing-silence padding is allowed.
-
-Do not use historical scripts from the archive as production entrypoints.
+The older 25-step runners remain available for regression control only. They
+are not the selected speed/quality lane.

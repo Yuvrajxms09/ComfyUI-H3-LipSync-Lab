@@ -24,6 +24,27 @@ handoff, not a research prompt:
 18. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`
 19. `docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`
 
+## Current production override — direct V5 Pika six-step lane — 2026-12-19
+
+The current production lane for this repository is the direct, non-Modal V5
+Ref2VA runtime with Pika H3 Flex at six sampling intervals and the explicit
+no-MLP patch. This override supersedes older no-LoRA production wording below;
+the dense 25-step no-LoRA graph remains the regression control.
+The older Score Bias 2 + AlignRestore section below is retained as historical
+Modal-lane provenance and must not override this direct-deployment contract.
+
+The deployment base is ComfyUI `v0.39.0`. Do not use `latest` or a full
+ComfyUI `0.48.0` checkout for this lane. Install `v0.39.0`, run
+`scripts/install_ref2va_v5_runtime.sh`, and let that installer copy the pinned
+V5 H3 overlay and apply `patches/minimax_h3_disable_mlp_chunking.patch`.
+Apply the Exact Audio Lock mask-layout patch to that custom-node checkout.
+
+The workflow JSON alone is not a runtime build. The active H3 model must have
+the row-mask metadata seam and must not contain an active `tensor_split(2)`
+branch. Follow `docs/REF2VA_V5_NON_MODAL_INSTALL_2026-12-19.md` and save live
+preflight, completed history, downloaded output, and the run manifest before
+claiming parity.
+
 ## Current decision — selected Score Bias 2 + AlignRestore lane
 
 On 2026-12-17 the operator selected fixed Score Bias 2 plus the

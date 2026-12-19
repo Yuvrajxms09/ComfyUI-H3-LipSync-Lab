@@ -26,8 +26,18 @@ score_bias_multi_arm.py
 
 This is the fixed Score Bias 2 attention hook used by the selected worker. It
 is not a ComfyUI graph node and must be installed by the runtime integration
-that owns the H3 attention hook. The production values are bias 2.0 and time
-scale 8.0.
+that owns the H3 attention hook. For direct ComfyUI deployment from this
+repository, run:
+
+~~~bash
+./scripts/install_ref2va_score_bias2_hook.sh /path/to/ComfyUI
+H3_SCORE_BIAS_ACTIVE=1 python main.py
+~~~
+
+The installer copies this file as
+`custom_nodes/ComfyUI-H3-LipSync-Lab/score_bias.py` and applies
+`patches/enable_score_bias2_lab_hook.patch` to the Lab `nodes.py`. The
+production values are bias 2.0 and time scale 8.0.
 
 ## Image versus application boundary
 

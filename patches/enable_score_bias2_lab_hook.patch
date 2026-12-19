@@ -1,0 +1,12 @@
+diff --git a/nodes.py b/nodes.py
+--- a/nodes.py
++++ b/nodes.py
+@@ -376,6 +376,9 @@
+         ).squeeze(0)
+
++        from . import score_bias
++        full = score_bias.apply(full, q, k, v, base, transformer_options)
++
+         layout = transformer_options.get("minimax_h3_layout")
+         native_measurement = transformer_options.get("h3_native_attention_measurement")
+         coupling_measurement = transformer_options.get("h3_coupling_measurement")
