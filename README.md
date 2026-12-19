@@ -30,7 +30,7 @@ image builder, set both `H3_SCORE_BIAS_SERVICE=1` and
 `H3_SCORE_BIAS_ACTIVE=1`. The implementation is in this Lab repository; it is
 not a workflow JSON setting.
 
-## Audio and video flow
+## Overall logic
 
 The graph and runner have different responsibilities:
 
@@ -67,6 +67,14 @@ writes the run manifest.
 
 Use these repositories and revisions. Do not start from stock ComfyUI and do
 not apply the old patch files manually.
+
+> [!IMPORTANT]
+>
+> **MANDATORY: USE THE PATCHED COMFYUI REPOSITORY BELOW.**
+>
+> **Clone `Yuvrajxms09/ComfyUI-H3-Ref2VA` at the pinned revision. Do not
+> install the official ComfyUI `0.39.0` repository directly.** The version
+> number alone is not sufficient for this production workflow.
 
 ### ComfyUI runtime
 
