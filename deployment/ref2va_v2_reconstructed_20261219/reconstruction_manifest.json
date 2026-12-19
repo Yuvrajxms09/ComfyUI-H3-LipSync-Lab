@@ -1,0 +1,16 @@
+{
+  "label": "ref2va-v2-reconstructed",
+  "source_base": "modal-comfyui 75db62c",
+  "comfyui_version": "v0.39.0",
+  "runtime_files": {
+    "comfy/ldm/minimax/model.py": "3b991a488872b43084f83aa32c49ddd829ba6f9f92eaf8e46969030c663b981f",
+    "comfy_extras/nodes_minimax_h3.py": "108ceff11e5a5c9a34a57bbc380447cf9941beb673a1bd421abc818de54ccd5c",
+    "custom_nodes/ComfyUI-H3-LipSync-Lab/nodes.py": "1621e7ae41cb75636a88c8790bff06cf1cd51dd6e26d04ea2ce3acbd756d70cc",
+    "custom_nodes/ComfyUI-H3-LipSync-Lab/trace_core.py": "ee9b0f7202b2f0d954ec651ece9fe7538bbb3e4b91bdf0f557a8fcffb8e27fed",
+    "custom_nodes/ComfyUI-H3-LipSync-Lab/score_bias.py": "6b3293f74676dc1576167fdde6f764d9bed8eea010e18bcd6c7473ad4991e5fa"
+  },
+  "isolation": {
+    "modal_app": "modal-comfyui-h3-ref2va-v2r-20261219",
+    "production_app_untouched": "modal-comfyui-h3-ref2va-score-bias"
+  }
+}
