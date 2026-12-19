@@ -16,6 +16,7 @@ from run_ref2va_persistent_baseline import download, http_json, stage_media, upl
 
 PIKA_LORA = "pika_h3_flex_ref2va_comfy_bf16.safetensors"
 PIKA_SIGMAS = "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
+COMFYUI_RUNTIME = "Yuvrajxms09/ComfyUI-H3-Ref2VA@3c0493b9dd0737cb1036cd3cbb9e26f329b44b34"
 
 
 def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
@@ -57,8 +58,8 @@ def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
     scheduler = graph.get("124")
     if not sampler or sampler.get("class_type") != "KSamplerSelect":
         raise ValueError("Expected KSamplerSelect node 123")
-    if not scheduler or scheduler.get("class_type") != "BasicScheduler":
-        raise ValueError("Expected BasicScheduler node 124 in the no-chunk template")
+    if not scheduler or scheduler.get("class_type") not in {"BasicScheduler", "ManualSigmas"}:
+        raise ValueError("Expected BasicScheduler or ManualSigmas node 124 in the six-step template")
     sampler["inputs"]["sampler_name"] = "lcm"
     scheduler["class_type"] = "ManualSigmas"
     scheduler["inputs"] = {"sigmas": PIKA_SIGMAS}
@@ -134,7 +135,7 @@ def main() -> int:
         "sigmas": PIKA_SIGMAS,
         "pika_lora": PIKA_LORA,
         "pika_lora_strength": 1.0,
-        "mlp_chunking": "disabled by patches/minimax_h3_disable_mlp_chunking.patch",
+        "mlp_chunking": f"disabled in {COMFYUI_RUNTIME}",
         "melband": False,
         "postprocess": False,
         "audio_mux": False,
@@ -199,7 +200,7 @@ def main() -> int:
             "sigmas": PIKA_SIGMAS,
             "pika_lora": PIKA_LORA,
             "pika_lora_strength": 1.0,
-            "mlp_chunking": "disabled by patches/minimax_h3_disable_mlp_chunking.patch",
+            "mlp_chunking": f"disabled in {COMFYUI_RUNTIME}",
             "melband": False,
             "postprocess": False,
             "audio_mux": False,
