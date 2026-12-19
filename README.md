@@ -61,7 +61,26 @@ not performed by `prod_1.json`.
 The runner also stages the inputs, patches the source/duration fields, checks
 the live `/object_info` schema, waits for completed `/history`, downloads the
 generated video, muxes the original audio, verifies the final frame count, and
-writes the run manifest.
+writes the run manifest. The workflow does not perform the final mux; that is
+owned by `prod_script.py`.
+
+### Arbitrary requested durations
+
+Pass `--duration <seconds>` to `prod_script.py` when the delivered clip must
+have a specific duration. The runner handles H3's internal frame contract:
+
+1. It rounds the request to the nearest native 24-FPS frame count.
+2. It pads the source video and conditioning audio to the smallest valid H3
+   frame count, `17*k + 5`, for inference.
+3. It runs the production graph on that padded timeline.
+4. It trims the generated video back to the requested frame count and muxes
+   the original input audio into the delivered MP4.
+
+This supports any positive requested duration at native 24-FPS precision. The
+output duration is therefore quantized to whole frames: for example, `4.4`
+seconds becomes 106 frames (`4.416667` seconds), while `4.458333` seconds is
+107 frames (`4.458333` seconds). The internal H3 padding is recorded in the
+run manifest and is not present in the delivered file.
 
 ## Repositories to install
 
@@ -144,11 +163,14 @@ python scripts/prod_script.py \
   --audio /path/to/speech.wav \
   --template examples/prod_1.json \
   --run-dir runs/<unique-run-name> \
-  --resolution 1248x704
+  --resolution 1248x704 \
+  --duration 4.458333
 ```
 
 Use a new, empty `--run-dir` for every run. The runner derives the frame count
-from the staged input and keeps the output at native 24 FPS.
+from `--duration` when supplied (or from the staged input otherwise) and keeps
+the output at native 24 FPS. `prod_script.py` uses MelBand vocals only for
+conditioning; it always muxes the original `--audio` file into the final MP4.
 
 Before accepting a run, require all of the following:
 

@@ -14,6 +14,11 @@ from pathlib import Path
 
 from run_ref2va_persistent_baseline import download, http_json, stage_media, upload
 
+try:
+    from h3_duration_contract import plan_duration
+except ModuleNotFoundError:  # Allow importing as scripts.prod_script from the repo root.
+    from scripts.h3_duration_contract import plan_duration
+
 
 PIKA_LORA = "pika_h3_flex_ref2va_comfy_bf16.safetensors"
 PIKA_SIGMAS = "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
@@ -181,16 +186,26 @@ def main() -> int:
     parser.add_argument("--template", type=Path, required=True)
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--resolution", required=True)
+    parser.add_argument(
+        "--duration",
+        type=float,
+        default=None,
+        help=(
+            "Requested final duration in seconds. The runner pads internally to "
+            "the nearest valid H3 frame grid, then trims the delivered MP4."
+        ),
+    )
     args = parser.parse_args()
 
     if args.run_dir.exists() and any(args.run_dir.iterdir()):
         raise FileExistsError(f"Refusing to reuse non-empty run directory: {args.run_dir}")
     args.run_dir.mkdir(parents=True, exist_ok=True)
     width, height = (int(value) for value in args.resolution.lower().split("x"))
+    duration_plan = plan_duration(args.duration) if args.duration is not None else None
     source = args.source.resolve()
     original_audio = args.audio.resolve()
     staged_source, staged_audio, duration, frames = stage_media(
-        source, original_audio, args.run_dir
+        source, original_audio, args.run_dir, target_duration=args.duration
     )
     prefix = args.run_dir.name
     graph = patch_graph(
@@ -219,6 +234,17 @@ def main() -> int:
         "postprocess": False,
         "audio_mux": True,
         "audio_duration_seconds": duration,
+        "h3_audio_duration_seconds": (
+            duration_plan.h3_audio_duration_seconds if duration_plan else duration
+        ),
+        "requested_output_duration_seconds": args.duration,
+        "output_frame_count": (
+            duration_plan.requested_frame_count if duration_plan else frames
+        ),
+        "output_duration_seconds": (
+            duration_plan.output_duration_seconds if duration_plan else duration
+        ),
+        "duration_plan": duration_plan.as_dict() if duration_plan else None,
     }
     (args.run_dir / "persistent_preflight.json").write_text(json.dumps(preflight, indent=2) + "\n")
     required = {node.get("class_type") for node in graph.values() if isinstance(node, dict)}
@@ -272,12 +298,18 @@ def main() -> int:
             if raw_path.suffix.lower() not in VIDEO_SUFFIXES:
                 continue
             final_path = output_dir / f"pika_flex6_no_mlp_{index:02d}.mp4"
+            output_frame_count = (
+                duration_plan.requested_frame_count if duration_plan else frames
+            )
+            output_duration = (
+                duration_plan.output_duration_seconds if duration_plan else duration
+            )
             mux_original_audio(
                 raw_path,
                 original_audio,
                 final_path,
-                frame_count=frames,
-                duration_seconds=duration,
+                frame_count=output_frame_count,
+                duration_seconds=output_duration,
             )
             final_outputs.append(str(final_path))
 
@@ -301,6 +333,17 @@ def main() -> int:
             "melband": melband_enabled,
             "postprocess": False,
             "audio_mux": True,
+            "h3_audio_duration_seconds": (
+                duration_plan.h3_audio_duration_seconds if duration_plan else duration
+            ),
+            "requested_output_duration_seconds": args.duration,
+            "output_frame_count": (
+                duration_plan.requested_frame_count if duration_plan else frames
+            ),
+            "output_duration_seconds": (
+                duration_plan.output_duration_seconds if duration_plan else duration
+            ),
+            "duration_plan": duration_plan.as_dict() if duration_plan else None,
             "conditioning_audio": (
                 "MelBandRoFormer vocals" if melband_enabled else "supplied audio"
             ),
