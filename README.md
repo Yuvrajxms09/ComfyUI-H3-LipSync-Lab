@@ -105,18 +105,19 @@ LipForcing/checkpoints/auxiliary/models/buffalo_l/det_10g.onnx
 LipForcing/checkpoints/auxiliary/models/buffalo_l/2d106det.onnx
 ```
 
-The six-step graph does not use MelBand. Add the MelBand weight only when
-running the separate 25-step MelBand control workflow.
+The production six-step graph uses MelBand vocals for both H3 audio inputs.
+The runner muxes the original supplied audio into the delivered MP4 after
+inference; the workflow itself does not perform that final mux.
 
 ## Workflow and client
 
-Use the six-step API workflow:
+Use the production six-step API workflow:
 
-[examples/ref2va_production_pika_flex6_no_mlp_vhs_graph_template_api.json](examples/ref2va_production_pika_flex6_no_mlp_vhs_graph_template_api.json)
+[examples/prod_1.json](examples/prod_1.json)
 
 Use the matching API client:
 
-[scripts/run_ref2va_persistent_pika_flex6_no_mlp.py](scripts/run_ref2va_persistent_pika_flex6_no_mlp.py)
+[scripts/prod_script.py](scripts/prod_script.py)
 
 Set `H3_SCORE_BIAS_ACTIVE=1` for the verified lane. Score Bias is implemented
 in the Lab repository; it is not a workflow JSON setting and does not require

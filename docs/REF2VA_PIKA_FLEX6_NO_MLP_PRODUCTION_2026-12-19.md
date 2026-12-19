@@ -73,8 +73,8 @@ the Pika LoRA and six-step sampler selection.
 
 ## Canonical artifacts
 
-- Workflow: `examples/ref2va_production_pika_flex6_no_mlp_vhs_graph_template_api.json`
-- Runner: `scripts/run_ref2va_persistent_pika_flex6_no_mlp.py`
+- Workflow: `examples/prod_1.json`
+- Runner: `scripts/prod_script.py`
 - Direct install guide: `docs/REF2VA_V5_NON_MODAL_INSTALL_2026-12-19.md`
 - V5 H3 overlay: `runtime/v5_h3_overlay/`
 - Runtime installer: `scripts/install_ref2va_v5_runtime.sh`

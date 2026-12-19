@@ -95,8 +95,8 @@ models/loras/pika_h3_flex_ref2va_comfy_bf16.safetensors
 
 Use:
 
-- workflow: examples/ref2va_production_pika_flex6_no_mlp_vhs_graph_template_api.json
-- runner: scripts/run_ref2va_persistent_pika_flex6_no_mlp.py
+- workflow: examples/prod_1.json
+- runner: scripts/prod_script.py
 
 The workflow is intentionally:
 

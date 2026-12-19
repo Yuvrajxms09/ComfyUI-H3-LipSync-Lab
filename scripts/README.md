@@ -9,7 +9,7 @@
 3. Run `install_ref2va_v5_runtime.sh /path/to/ComfyUI`.
 4. Run `install_ref2va_score_bias2_hook.sh /path/to/ComfyUI`.
 5. Start ComfyUI with `H3_SCORE_BIAS_ACTIVE=1` and verify the live schema.
-6. Run `run_ref2va_persistent_pika_flex6_no_mlp.py` with the Pika workflow.
+6. Run `prod_script.py` with `examples/prod_1.json`.
 
 The installer is the required runtime step. It copies the pinned V5 H3 model
 and node overlay, applies the explicit no-MLP patch, and refuses the wrong
@@ -18,9 +18,10 @@ the workflow JSON cannot enable that hook by itself.
 
 ## Client
 
-`run_ref2va_persistent_pika_flex6_no_mlp.py` stages source video and audio,
-submits the six-step workflow, waits for completed history, downloads the
-output, and writes the preflight, graph, history, descriptors, and manifest.
+`prod_script.py` stages source video and audio, submits the six-step workflow,
+waits for completed history, downloads the generated video, muxes the original
+input audio into the final MP4, and writes the preflight, graph, history,
+descriptors, and manifest.
 
 The older 25-step runners remain available for regression control only. They
 are not the selected speed/quality lane.
