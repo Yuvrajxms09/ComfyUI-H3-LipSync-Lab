@@ -305,7 +305,6 @@ class TraceRun:
     block_rows: list[dict[str, Any]] = field(default_factory=list)
     coupling_rows: list[dict[str, Any]] = field(default_factory=list)
     attention_rows: list[dict[str, Any]] = field(default_factory=list)
-    attention_query_rows: list[dict[str, Any]] = field(default_factory=list)
     step_rows: list[dict[str, Any]] = field(default_factory=list)
     frame_rows: list[dict[str, Any]] = field(default_factory=list)
     mask_rows: list[dict[str, Any]] = field(default_factory=list)
@@ -393,7 +392,6 @@ class TraceSession:
                     "block_metrics.csv",
                     "coupling_metrics.csv",
                     "attention_metrics.csv",
-                    "attention_query_metrics.csv",
                     "step_metrics.csv",
                     "frame_metrics.csv",
                     "report.md",
@@ -506,12 +504,7 @@ class TraceSession:
         video_weights: torch.Tensor,
         metrics: dict[str, torch.Tensor | None],
     ) -> None:
-        """Record output-neutral audio/reference coupling telemetry by H3 time.
-
-        The coupling patch supplies detached-or-detachable tensors from its
-        existing computation. This method only reduces them to small CPU rows;
-        it never writes to model tensors or changes the attention result.
-        """
+        """Reduce existing coupling tensors to output-neutral H3-time telemetry."""
         run = self.run
         if run is None:
             return
@@ -526,62 +519,48 @@ class TraceSession:
         ):
             return
 
-        indices = video_indices.detach().to(device=video_indices.device, dtype=torch.long).flatten()
+        indices = video_indices.detach().to(dtype=torch.long).flatten()
         weights = video_weights.detach().to(device=indices.device, dtype=torch.float32).flatten()
         positions = layout.position_ids.to(device=indices.device, dtype=torch.float32)
         times = positions.index_select(0, indices)[:, 0]
         unique_times, inverse = torch.unique(times, sorted=True, return_inverse=True)
+        values = {name: (None if value is None else value.detach()) for name, value in metrics.items()}
 
-        def detached(value: torch.Tensor | None) -> torch.Tensor | None:
-            if value is None:
-                return None
-            return value.detach()
-
-        values = {name: detached(value) for name, value in metrics.items()}
-
-        def rms(value: torch.Tensor, mask: torch.Tensor) -> float:
-            if not bool(mask.any()):
+        def rms(value: torch.Tensor, group: torch.Tensor) -> float:
+            if not bool(group.any()):
                 return 0.0
             row_rms = value.float().square().mean(dim=tuple(range(1, value.ndim))).sqrt()
-            return float(row_rms[mask].square().mean().sqrt().cpu())
+            return float(row_rms[group].square().mean().sqrt().cpu())
 
-        def mean_scalar(value: torch.Tensor, mask: torch.Tensor) -> float:
-            selected_value = value[mask]
-            if selected_value.numel() == 0:
-                return 0.0
-            return float(selected_value.mean().cpu())
+        def mean_scalar(value: torch.Tensor, group: torch.Tensor) -> float:
+            selected_value = value[group]
+            return 0.0 if selected_value.numel() == 0 else float(selected_value.mean().cpu())
 
-        def add_vector_metrics(row: dict[str, Any], group: torch.Tensor, name: str, value: torch.Tensor | None) -> None:
+        def add_vector(row: dict[str, Any], group: torch.Tensor, name: str) -> None:
+            value = values.get(name)
             if value is not None:
                 row[f"{name}_rms"] = rms(value, group)
 
-        def add_pair_metrics(
-            row: dict[str, Any],
-            group: torch.Tensor,
-            left: torch.Tensor | None,
-            right: torch.Tensor | None,
-            combined: torch.Tensor | None,
-        ) -> None:
+        def add_relationship(row: dict[str, Any], group: torch.Tensor) -> None:
+            left = values.get("masked_audio_delta")
+            right = values.get("masked_reference_delta")
+            combined = values.get("masked_combined_delta")
             if left is None or right is None:
                 return
-            left_float = left.float()
-            right_float = right.float()
-            left_row_rms = left_float.square().mean(dim=tuple(range(1, left.ndim))).sqrt()
-            right_row_rms = right_float.square().mean(dim=tuple(range(1, right.ndim))).sqrt()
-            dot_rows = (left_float * right_float).mean(dim=tuple(range(1, left.ndim)))
-            left_group_rms = left_row_rms[group].square().mean().sqrt().clamp_min(1e-12)
-            right_group_rms = right_row_rms[group].square().mean().sqrt().clamp_min(1e-12)
-            row["audio_reference_dot"] = float(dot_rows[group].mean().cpu())
+            left_f = left.float()
+            right_f = right.float()
+            left_row = left_f.square().mean(dim=tuple(range(1, left.ndim))).sqrt()
+            right_row = right_f.square().mean(dim=tuple(range(1, right.ndim))).sqrt()
+            dot = (left_f * right_f).mean(dim=tuple(range(1, left.ndim)))
+            row["audio_reference_dot"] = float(dot[group].mean().cpu())
             row["audio_reference_cosine"] = float(
-                (dot_rows[group] / (left_row_rms[group] * right_row_rms[group]).clamp_min(1e-12)).mean().cpu()
+                (dot[group] / (left_row[group] * right_row[group]).clamp_min(1e-12)).mean().cpu()
             )
             if combined is not None:
-                combined_row_rms = combined.float().square().mean(dim=tuple(range(1, combined.ndim))).sqrt()
-                combined_rms = combined_row_rms[group].square().mean().sqrt()
-                row["combined_delta_rms"] = float(combined_rms.cpu())
-                row["cancellation_ratio"] = float(
-                    (combined_rms / (left_group_rms + right_group_rms).clamp_min(1e-12)).cpu()
-                )
+                combined_row = combined.float().square().mean(dim=tuple(range(1, combined.ndim))).sqrt()
+                combined_rms = combined_row[group].square().mean().sqrt()
+                denom = left_row[group].square().mean().sqrt() + right_row[group].square().mean().sqrt()
+                row["cancellation_ratio"] = float((combined_rms / denom.clamp_min(1e-12)).cpu())
 
         def add_row(time_index: int, group: torch.Tensor, time_value: float) -> None:
             row: dict[str, Any] = {
@@ -597,30 +576,22 @@ class TraceSession:
             gate = values.get("gate")
             if gate is not None:
                 gate_group = gate[group]
-                row["gate_mean"] = float(gate_group.mean().cpu())
-                row["gate_min"] = float(gate_group.min().cpu())
-                row["gate_max"] = float(gate_group.max().cpu())
-            for name, value in values.items():
-                if name not in {"gate", "audio_delta", "reference_delta", "combined_delta"}:
-                    add_vector_metrics(row, group, name, value)
-            add_vector_metrics(row, group, "audio_delta", values.get("audio_delta"))
-            add_vector_metrics(row, group, "reference_delta", values.get("reference_delta"))
-            add_vector_metrics(row, group, "combined_delta", values.get("combined_delta"))
-            add_vector_metrics(row, group, "masked_audio_delta", values.get("masked_audio_delta"))
-            add_vector_metrics(row, group, "masked_reference_delta", values.get("masked_reference_delta"))
-            add_vector_metrics(row, group, "masked_combined_delta", values.get("masked_combined_delta"))
-            add_pair_metrics(
-                row,
-                group,
-                values.get("masked_audio_delta"),
-                values.get("masked_reference_delta"),
-                values.get("masked_combined_delta"),
-            )
+                row.update(
+                    gate_mean=float(gate_group.mean().cpu()),
+                    gate_min=float(gate_group.min().cpu()),
+                    gate_max=float(gate_group.max().cpu()),
+                )
+            for name in (
+                "audio_raw", "audio_normalized", "audio_gated", "audio_post_gate",
+                "reference_raw", "reference_normalized", "audio_delta", "reference_delta",
+                "combined_delta", "masked_audio_delta", "masked_reference_delta", "masked_combined_delta",
+            ):
+                add_vector(row, group, name)
+            add_relationship(row, group)
             run.coupling_rows.append(row)
 
         for time_index in range(int(unique_times.numel())):
-            group = inverse == time_index
-            add_row(time_index, group, float(unique_times[time_index].cpu()))
+            add_row(time_index, inverse == time_index, float(unique_times[time_index].cpu()))
         add_row(-1, torch.ones_like(inverse, dtype=torch.bool), -1.0)
 
     def record_attention(
@@ -628,12 +599,10 @@ class TraceSession:
         *,
         q: torch.Tensor,
         k: torch.Tensor,
-        value: torch.Tensor | None = None,
         segments: Iterable[tuple[int, int, str]],
         transformer_options: dict[str, Any],
         position_ids: torch.Tensor | None = None,
     ) -> None:
-        """Measure native rotated Q/K without changing the attention dispatch."""
         run = self.run
         if run is None:
             return
@@ -644,40 +613,41 @@ class TraceSession:
         block_index = int(transformer_options.get("block_index", -1))
         if block_index not in run.manifest.get("selected_blocks", []):
             return
-        if q.ndim != 4 or k.ndim != 4 or q.shape[:3] != k.shape[:3] or q.shape[-1] != k.shape[-1]:
+        if q.ndim != 4 or k.ndim != 4 or q.shape[:3] != k.shape[:3]:
             message = f"attention capture expected matching [B,H,S,D] Q/K, got {tuple(q.shape)} and {tuple(k.shape)}"
             if message not in run.warnings:
                 run.warnings.append(message)
             return
-        if value is not None and (value.ndim != 4 or value.shape[:3] != k.shape[:3] or value.shape[-1] != k.shape[-1]):
-            message = f"attention capture received incompatible V shape {tuple(value.shape)} for K {tuple(k.shape)}"
-            if message not in run.warnings:
-                run.warnings.append(message)
-            value = None
 
         spans = [(int(start), int(stop), str(kind)) for start, stop, kind in segments]
         sequence = q.shape[2]
         if any(start < 0 or stop > sequence or stop <= start for start, stop, _kind in spans):
             raise ValueError("packed attention layout does not match Q/K sequence length")
-        target_spans = {kind: (start, stop) for start, stop, kind in spans if kind in {"audio", "video"}}
-
-        def sample_indices(indices: torch.Tensor) -> torch.Tensor:
-            if indices.numel() <= self.attention_queries_per_stream:
-                return indices
-            sample = torch.linspace(
-                0,
-                indices.numel() - 1,
-                self.attention_queries_per_stream,
-                device=indices.device,
+        target_spans = {
+            kind: (start, stop)
+            for start, stop, kind in spans
+            if kind in {"audio", "video"}
+        }
+        query_spans: list[tuple[str, torch.Tensor]] = []
+        for query_kind in ("audio", "video"):
+            span = target_spans.get(query_kind)
+            if span is None:
+                continue
+            start, stop = span
+            count = min(self.attention_queries_per_stream, stop - start)
+            indices = torch.linspace(
+                start,
+                stop - 1,
+                count,
+                device=q.device,
                 dtype=torch.float32,
             ).round().to(torch.long)
-            return indices[sample]
+            query_spans.append((query_kind, indices))
 
-        query_spans: list[tuple[str, torch.Tensor]] = []
-        audio_span = target_spans.get("audio")
-        if audio_span is not None:
-            query_spans.append(("audio", sample_indices(torch.arange(audio_span[0], audio_span[1], device=q.device))))
-
+        # The accepted LipForcing graph exposes a per-target-video-row mask in
+        # the same packed order as the video segment. Sample those rows
+        # separately so aggregate ``video`` attention cannot hide what happens
+        # in the actual editable mouth/jaw region.
         video_span = target_spans.get("video")
         row_mask = transformer_options.get("minimax_h3_video_row_mask")
         if video_span is not None and torch.is_tensor(row_mask):
@@ -686,133 +656,68 @@ class TraceSession:
             if mask.numel() == stop - start:
                 editable = torch.nonzero(mask > (1.0 / 256.0), as_tuple=False).flatten() + start
                 if editable.numel():
-                    ranked = editable[torch.argsort(mask[editable - start], descending=True)]
-                    query_spans.append(("video_editable", sample_indices(ranked)))
-                preserved = torch.nonzero(mask <= (1.0 / 256.0), as_tuple=False).flatten() + start
-                if preserved.numel():
-                    query_spans.append(("video_preserved", sample_indices(preserved)))
-        elif video_span is not None:
-            query_spans.append(("video", sample_indices(torch.arange(video_span[0], video_span[1], device=q.device))))
+                    count = min(self.attention_queries_per_stream, editable.numel())
+                    sample = torch.linspace(
+                        0,
+                        editable.numel() - 1,
+                        count,
+                        device=q.device,
+                        dtype=torch.float32,
+                    ).round().to(torch.long)
+                    query_spans.append(("video_editable", editable[sample]))
 
-        key_groups: list[tuple[str, torch.Tensor]] = []
-        for key_start, key_stop, key_kind in spans:
-            indices = torch.arange(key_start, key_stop, device=q.device, dtype=torch.long)
-            if key_kind == "audio" and indices.numel() >= 36 and indices.numel() % 2 == 0:
-                half = indices.numel() // 2
-                tail = 18
-                main = torch.cat((indices[: half - tail], indices[half : 2 * half - tail]))
-                tail_indices = torch.cat((indices[half - tail : half], indices[2 * half - tail :]))
-                if main.numel():
-                    key_groups.append(("audio", main))
-                key_groups.append(("audio_tail_18_tokens", tail_indices))
-            else:
-                key_groups.append((key_kind, indices))
-
-        key_times = None if position_ids is None else position_ids.to(device=q.device, dtype=torch.float32)[:, 0]
+        key_times = None
+        if position_ids is not None:
+            key_times = position_ids.to(device=q.device, dtype=torch.float32)[:, 0]
         with torch.no_grad():
-            # Keep the full native K/V sequence in its existing dtype. A
-            # detached FP32 copy of both 23k-token streams can consume more
-            # than a gigabyte before the small selected-query logits exist.
-            key_native = k[0]
-            value_native = None if value is None else value[0]
+            key_f = k[0].float()
             scale = 1.0 / math.sqrt(q.shape[-1])
             for query_kind, indices in query_spans:
                 count = int(indices.numel())
-                query = q[0, :, indices]
-                logits = (torch.matmul(query, key_native.transpose(-1, -2)) * scale).float()
+                query = q[0, :, indices].float()
+                logits = torch.matmul(query, key_f.transpose(-1, -2)) * scale
                 probability = torch.softmax(logits, dim=-1)
-                total_value = (
-                    None
-                    if value_native is None
-                    else torch.matmul(probability.to(value_native.dtype), value_native).float()
-                )
-                query_times = None if key_times is None else key_times[indices]
-                for key_kind, key_indices in key_groups:
-                    key_probability = probability.index_select(-1, key_indices)
-                    key_logits = logits.index_select(-1, key_indices)
-                    mass = key_probability.sum(dim=-1)
-                    denom = mass.clamp_min(1e-12)
-                    group_row: dict[str, Any] = {
+                query_time = None if key_times is None else key_times[indices].mean()
+                grouped: dict[str, torch.Tensor] = {}
+                for key_start, key_stop, key_kind in spans:
+                    key_probability = probability[..., key_start:key_stop]
+                    key_logits = logits[..., key_start:key_stop]
+                    mass = key_probability.sum(dim=-1).mean()
+                    grouped[key_kind] = grouped.get(key_kind, mass.new_zeros(())) + mass
+                for key_kind, mass in grouped.items():
+                    key_start, key_stop = next(
+                        (a, b) for a, b, kind in spans if kind == key_kind
+                    )
+                    key_probability = probability[..., key_start:key_stop]
+                    key_logits = logits[..., key_start:key_stop]
+                    row = {
                         "block": block_index,
                         "step": step,
                         "sigma": sigma,
                         "branch": branch,
                         "query_kind": query_kind,
                         "key_kind": key_kind,
-                        "attention_mass": _scalar(mass.mean()),
+                        "attention_mass": _scalar(mass),
                         "query_count": count,
                         "head_count": int(q.shape[1]),
-                        "native_sequence": int(sequence),
                         "logit_mean": _scalar(key_logits.mean()),
                         "logit_std": _scalar(key_logits.float().std()),
                     }
                     if key_times is not None:
-                        key_time_values = key_times[key_indices]
-                        query_delta = (key_time_values[None, None, :] - query_times[None, :, None]).abs()
-                        weighted_time = (key_probability * key_time_values[None, None, :]).sum(dim=-1) / denom
-                        time_delta = (key_probability * query_delta).sum(dim=-1) / denom
-                        group_row["query_time_mean"] = _scalar(query_times.mean())
-                        group_row["key_time_mean"] = _scalar(weighted_time.mean())
-                        group_row["key_time_abs_delta"] = _scalar(time_delta.mean())
-                        group_row["key_time_abs_delta_min"] = _scalar(time_delta.min())
-                    if total_value is not None:
-                        group_value = torch.matmul(
-                            key_probability.to(value_native.dtype),
-                            value_native.index_select(1, key_indices),
-                        ).float()
-                        contribution_rms = group_value.square().mean(dim=-1).sqrt()
-                        total_rms = total_value.square().mean(dim=-1).sqrt().clamp_min(1e-12)
-                        group_row["value_contribution_rms"] = _scalar(contribution_rms.mean())
-                        group_row["value_contribution_fraction"] = _scalar((contribution_rms / total_rms).mean())
-                        group_row["value_direction_cosine"] = _scalar(
-                            ((group_value * total_value).sum(dim=-1)
-                             / (torch.linalg.vector_norm(group_value, dim=-1)
-                                * torch.linalg.vector_norm(total_value, dim=-1)).clamp_min(1e-12)).mean()
+                        key_time_values = key_times[key_start:key_stop]
+                        weighted = key_probability * key_time_values
+                        denom = key_probability.sum(dim=-1).clamp_min(1e-12)
+                        weighted_time = (weighted.sum(dim=-1) / denom).mean()
+                        row["query_time_mean"] = _scalar(query_time)
+                        row["key_time_mean"] = _scalar(weighted_time)
+                        row["key_time_abs_delta"] = _scalar(
+                            ((key_time_values - query_time).abs() * key_probability).sum(dim=-1)
+                            .div(denom)
+                            .mean()
                         )
-                    run.attention_rows.append(group_row)
-
-                    mass_cpu = mass.detach().to(device="cpu", dtype=torch.float64)
-                    delta_cpu = None if key_times is None else time_delta.detach().to(device="cpu", dtype=torch.float64)
-                    weighted_cpu = None if key_times is None else weighted_time.detach().to(device="cpu", dtype=torch.float64)
-                    if total_value is not None:
-                        group_value = torch.matmul(
-                            key_probability.to(value_native.dtype),
-                            value_native.index_select(1, key_indices),
-                        ).float()
-                        contribution_rms = group_value.square().mean(dim=-1).sqrt().detach().to(device="cpu", dtype=torch.float64)
-                        total_rms = total_value.square().mean(dim=-1).sqrt().clamp_min(1e-12).detach().to(device="cpu", dtype=torch.float64)
-                        contribution_fraction = contribution_rms / total_rms
-                        direction = (
-                            (group_value * total_value).sum(dim=-1)
-                            / (torch.linalg.vector_norm(group_value, dim=-1)
-                               * torch.linalg.vector_norm(total_value, dim=-1)).clamp_min(1e-12)
-                        ).detach().to(device="cpu", dtype=torch.float64)
-                    else:
-                        contribution_rms = contribution_fraction = direction = None
-                    for head in range(int(q.shape[1])):
-                        for query_offset in range(count):
-                            row = {
-                                "block": block_index,
-                                "step": step,
-                                "sigma": sigma,
-                                "branch": branch,
-                                "query_kind": query_kind,
-                                "query_index": int(indices[query_offset]),
-                                "query_offset": query_offset,
-                                "head": head,
-                                "key_kind": key_kind,
-                                "attention_mass": float(mass_cpu[head, query_offset]),
-                                "native_sequence": int(sequence),
-                            }
-                            if query_times is not None:
-                                row["query_time"] = _scalar(query_times[query_offset])
-                                row["key_time_mean"] = float(weighted_cpu[head, query_offset])
-                                row["key_time_abs_delta"] = float(delta_cpu[head, query_offset])
-                            if contribution_rms is not None:
-                                row["value_contribution_rms"] = float(contribution_rms[head, query_offset])
-                                row["value_contribution_fraction"] = float(contribution_fraction[head, query_offset])
-                                row["value_direction_cosine"] = float(direction[head, query_offset])
-                            run.attention_query_rows.append(row)
+                    run.attention_rows.append(
+                        row
+                    )
 
     def record_guided_video(
         self,
@@ -857,7 +762,6 @@ class TraceSession:
             "block_rows": len(run.block_rows),
             "coupling_rows": len(run.coupling_rows),
             "attention_rows": len(run.attention_rows),
-            "attention_query_rows": len(run.attention_query_rows),
             "step_rows": len(run.step_rows),
             "frame_rows": len(run.frame_rows),
             "mask_rows": len(run.mask_rows),
@@ -868,7 +772,6 @@ class TraceSession:
         _write_csv(run.output_dir / "block_metrics.csv", run.block_rows)
         _write_csv(run.output_dir / "coupling_metrics.csv", run.coupling_rows)
         _write_csv(run.output_dir / "attention_metrics.csv", run.attention_rows)
-        _write_csv(run.output_dir / "attention_query_metrics.csv", run.attention_query_rows)
         _write_csv(run.output_dir / "step_metrics.csv", run.step_rows)
         _write_csv(run.output_dir / "frame_metrics.csv", run.frame_rows)
         mask_rows = [dict(row, _key=None) for row in run.mask_rows]
@@ -937,9 +840,7 @@ def build_report(manifest: dict[str, Any], summary: dict[str, Any], *, complete:
         "## Captures",
         "",
         f"- Block/segment rows: {summary.get('block_row_count', 0)}",
-        f"- Coupling telemetry rows: {manifest.get('counts', {}).get('coupling_rows', 0)}",
         f"- Cross-segment attention rows: {summary.get('attention_row_count', 0)}",
-        f"- Per-query/per-head attention rows: {manifest.get('counts', {}).get('attention_query_rows', 0)}",
         f"- Guided source-drift rows: {summary.get('step_row_count', 0)}",
         f"- Mask/timestep diagnostic captures: {manifest.get('counts', {}).get('mask_rows', 0)}",
     ]

@@ -20,7 +20,6 @@ from .trace_core import (
     parse_thresholds,
     resolve_indices,
 )
-from .lipforcing_postprocess import LipForcingNotebookPostprocess
 
 
 LOG_PREFIX = "[H3 LipSync Lab]"
@@ -72,34 +71,19 @@ def _editable_video_selection(layout, transformer_options, device: torch.device)
 
 def _audio_energy_gate(v: torch.Tensor, layout, video: torch.Tensor, audio: torch.Tensor) -> torch.Tensor:
     """Map packed target-audio value-projection energy onto target-video token times."""
-    if v.ndim != 3:
-        raise ValueError(f"H3 audio gate expects [sequence, heads, dim] values, got {tuple(v.shape)}")
-    video = video.to(device=v.device, dtype=torch.long).reshape(-1)
-    audio = audio.to(device=v.device, dtype=torch.long).reshape(-1)
-    if audio.numel() and (int(audio.min()) < 0 or int(audio.max()) >= int(v.shape[0])):
-        raise ValueError(
-            f"H3 audio gate audio rows exceed value sequence: rows={int(audio.min())}..{int(audio.max())}, "
-            f"sequence={int(v.shape[0])}"
-        )
     if video.numel() == 0 or audio.numel() < 2:
         return torch.ones(video.numel(), device=v.device, dtype=v.dtype)
     positions = layout.position_ids.to(device=v.device, dtype=torch.float32)
     video_times = positions[video, 0]
     audio_times = positions[audio, 0]
-    audio_energy = v.index_select(0, audio).float().square().mean(dim=(1, 2)).sqrt()
+    audio_energy = v[audio].float().square().mean(dim=(1, 2)).sqrt()
 
     unique_times, inverse = torch.unique(audio_times, sorted=True, return_inverse=True)
     energy_sum = torch.zeros_like(unique_times)
     energy_sum.scatter_add_(0, inverse, audio_energy)
     energy_count = torch.bincount(inverse, minlength=unique_times.numel()).to(energy_sum.dtype)
     energy_by_time = energy_sum / energy_count.clamp_min(1.0)
-    # Find the nearest audio time without materializing a video-by-audio
-    # distance matrix; the packed H3 sequence can contain tens of thousands
-    # of rows on a single attention call.
-    right = torch.searchsorted(unique_times, video_times).clamp(max=unique_times.numel() - 1)
-    left = (right - 1).clamp_min(0)
-    choose_right = (unique_times[right] - video_times).abs() < (video_times - unique_times[left]).abs()
-    nearest = torch.where(choose_right, right, left)
+    nearest = (video_times[:, None] - unique_times[None, :]).abs().argmin(dim=1)
     mapped = energy_by_time[nearest]
     median = mapped.median()
     mad = (mapped - median).abs().median().clamp_min(1e-5)
@@ -371,29 +355,6 @@ class _AudioVideoReferenceAttention:
         q = q.transpose(0, 1).unsqueeze(0).contiguous()
         k = k.transpose(0, 1).unsqueeze(0).contiguous()
         v = v.transpose(0, 1).unsqueeze(0).contiguous()
-        # Use the same packed value layout as the dense attention call without
-        # retaining a view into the pre-transpose QKV projection allocation.
-        # Keeping that view alive across the CUDA attention/free sequence can
-        # make cudaMallocAsync reject the later free with CUDA error invalid argument.
-        packed_v = v[0].transpose(0, 1)
-        layout = transformer_options.get("minimax_h3_layout")
-        native_measurement = transformer_options.get("h3_native_attention_measurement")
-        coupling_measurement = transformer_options.get("h3_coupling_measurement")
-        if layout is not None and native_measurement is not None:
-            try:
-                native_measurement(
-                    q=q,
-                    k=k,
-                    value=v,
-                    segments=layout.segments,
-                    transformer_options=transformer_options,
-                    position_ids=layout.position_ids,
-                )
-            except Exception:
-                # Measurement is output-neutral diagnostics. A tensor/dtype
-                # mismatch must not abort the actual H3 render.
-                logging.exception("%s native attention measurement disabled after callback failure", LOG_PREFIX)
-                transformer_options["h3_native_attention_measurement"] = None
         full = optimized_attention(
             q, k, v, base.heads, preferred_attention=base.comfy_attention,
             mask=None, skip_reshape=True, transformer_options=transformer_options,
@@ -402,6 +363,8 @@ class _AudioVideoReferenceAttention:
         from . import score_bias
         full = score_bias.apply(full, q, k, v, base, transformer_options)
 
+        layout = transformer_options.get("minimax_h3_layout")
+        coupling_measurement = transformer_options.get("h3_coupling_measurement")
         if layout is None or (self.audio_strength <= 0.0 and self.reference_strength <= 0.0):
             return base.out_proj(full)
         video, video_weights = _editable_video_selection(layout, transformer_options, x.device)
@@ -449,25 +412,18 @@ class _AudioVideoReferenceAttention:
             if self.use_audio_energy_gate:
                 sigma = transformer_options.get("sigmas")
                 sigma_key = None if sigma is None else float(sigma.flatten()[0])
-                block_index = transformer_options.get("block_index")
                 cached = transformer_options.get("h3_audio_energy_gate")
                 cached_gate = cached.get("gate") if isinstance(cached, dict) else None
                 if (
                     cached_gate is None
                     or cached.get("sigma") != sigma_key
-                    or cached.get("block_index") != block_index
                     or cached_gate.shape[0] != video.shape[0]
                     or cached_gate.device != x.device
                 ):
-                    # The gate operates on the packed value projection as
-                    # [sequence, heads, dim], before the attention kernel's
-                    # batch/head transpose.
-                    gate = _audio_energy_gate(packed_v, layout, video, audio).detach()
-                    transformer_options["h3_audio_energy_gate"] = {
-                        "sigma": sigma_key,
-                        "block_index": block_index,
-                        "gate": gate,
-                    }
+                    # The attention kernel uses [batch, heads, sequence, dim], while the
+                    # gate operates on packed tokens as [sequence, heads, dim].
+                    gate = _audio_energy_gate(v[0].transpose(0, 1), layout, video, audio).detach()
+                    transformer_options["h3_audio_energy_gate"] = {"sigma": sigma_key, "gate": gate}
                 else:
                     gate = cached["gate"]
                 audio_only = audio_only * gate[:, None]
@@ -834,8 +790,8 @@ class MiniMaxH3AVInternalTrace(io.ComfyNode):
                     "capture_cross_stream_attention",
                     default=False,
                     tooltip=(
-                        "Experimental: measure selected native H3 Q/K/V attention rows without replacing "
-                        "ComfyUI's attention backend or changing model output."
+                        "Experimental: measure bounded audio/video attention mass. Leave disabled for strict "
+                        "output-neutral tracing because ComfyUI's override path can change backend dispatch."
                     ),
                 ),
                 io.Int.Input(
@@ -925,14 +881,18 @@ class MiniMaxH3AVInternalTrace(io.ComfyNode):
             )
 
         transformer_options = patched.model_options.setdefault("transformer_options", {})
-        if capture_cross_stream_attention:
-            # Measure the already-constructed native Q/K/V inside the H3
-            # attention seam. This leaves backend dispatch and the model output
-            # untouched; the older global override could change dispatch.
-            transformer_options["h3_native_attention_measurement"] = session.record_attention
-            static_manifest["attention_capture"] = "native_qk_value_output_neutral"
+        existing_attention_override = transformer_options.get("optimized_attention_override")
+        if capture_cross_stream_attention and existing_attention_override is None:
+            transformer_options["optimized_attention_override"] = _make_attention_override(session)
+            static_manifest["attention_capture"] = "enabled"
+        elif capture_cross_stream_attention:
+            static_manifest["attention_capture"] = "disabled_existing_attention_override"
+            static_manifest.setdefault("configuration_warnings", []).append(
+                "Cross-stream attention capture was disabled because the model already has an optimized-attention override. Block and source-drift metrics remain enabled."
+            )
         else:
             static_manifest["attention_capture"] = "disabled_by_user"
+
         transformer_options["h3_coupling_measurement"] = session.record_coupling
 
         comfy.patcher_extension.add_wrapper_with_key(
@@ -1268,7 +1228,6 @@ class H3LipSyncLabExtension(ComfyExtension):
             MiniMaxH3AudioVideoResidual,
             MiniMaxH3ReferenceAttenuation,
             MiniMaxH3AudioReferenceCoupling,
-            LipForcingNotebookPostprocess,
         ]
 
 
