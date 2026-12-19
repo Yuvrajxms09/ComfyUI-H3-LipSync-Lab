@@ -111,6 +111,17 @@ preserved at `runs/ref2va_rdj_discord_1248x704_score_bias2_v5_no_mlp_chunk_pika_
 The retry changed only that output-neutral trace index list to `0,2,5`; the
 sampling arm remained six-step Pika throughout.
 
+### Additional completed pair: RDJ + Rap God
+
+The same two-arm comparison was completed at 1248x704 using the matched RDJ
+Rap God source and 4.45-second WAV. Both histories report success and both
+outputs are 107 frames at native 24 FPS with a 4.458333-second video stream.
+
+- 25-step no-chunk/no-LoRA control, prompt
+  `8c322c16-10bf-495a-a328-1f3d52f235b3`: `runs/ref2va_rdj_1248x704_rapgod_score_bias2_v5_no_mlp_chunk_raw_audio_no_mux_20261219/output/persistent_score_bias_01.mp4`
+- Six-step Pika/no-chunk arm, prompt
+  `0c6a1785-4a54-4354-8a74-2f3af2dbe406`: `runs/ref2va_rdj_1248x704_rapgod_score_bias2_v5_no_mlp_chunk_pika_flex6_raw_audio_no_mux_20261219/output/pika_flex6_no_mlp_chunk_01.mp4`
+
 ## Current next test
 
 The next falsifiable test is operator visual review of each matched 25-step
