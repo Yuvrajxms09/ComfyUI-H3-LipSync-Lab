@@ -80,7 +80,7 @@ the Pika LoRA and six-step sampler selection.
 - Runtime installer: `scripts/install_ref2va_v5_runtime.sh`
 - Score Bias installer: `scripts/install_ref2va_score_bias2_hook.sh`
 - Runtime patch: `patches/minimax_h3_disable_mlp_chunking.patch`
-- Score Bias patch: `patches/enable_score_bias2_lab_hook.patch`
+- Score Bias implementation: `score_bias.py`, called from the committed Lab `nodes.py`
 - Exact Audio Lock patch: `patches/ComfyUI-H3-ExactAudioLock-h3-mask-layout.patch`
 - 25-step regression workflow: `examples/ref2va_production_vhs_graph_template_api.json`
 - 25-step regression runner: `scripts/run_ref2va_persistent_score_bias_lipforcing_alignrestore.py`
@@ -124,7 +124,7 @@ accepting traffic:
 
 1. ComfyUI `v0.39.0` is installed and the pinned V5 H3 overlay is applied;
 2. the no-MLP patch is applied to the overlaid `model.py`;
-3. LipSync Lab `nodes.py` imports and applies `score_bias.py`;
+3. the checked-out Lab `nodes.py` imports and applies its committed `score_bias.py`;
 4. live `/system_stats` reports the intended ComfyUI/Torch runtime;
 5. live `/object_info/LoraLoaderModelOnly` exposes
    `pika_h3_flex_ref2va_comfy_bf16.safetensors`;

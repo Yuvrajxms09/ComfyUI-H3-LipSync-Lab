@@ -80,13 +80,13 @@ The installer:
 5. verifies the row-mask metadata and full-sequence MLP call;
 6. fails if an active tensor_split(2) branch remains.
 
-The second installer requires that LipSync Lab checkout to exist. It copies
-the fixed Score Bias 2.0 / time-scale 8.0
-implementation to the LipSync Lab custom node and applies
-patches/enable_score_bias2_lab_hook.patch to its nodes.py. Start the selected
-lane with `H3_SCORE_BIAS_ACTIVE=1`; leave that variable unset or set it to `0`
-only for the 25-step regression control. Score Bias is a Python attention
-hook, not a workflow JSON option.
+The second installer requires that LipSync Lab checkout to exist. The fixed
+Score Bias 2.0 / time-scale 8.0 implementation and its call from `nodes.py`
+are committed in this repository; the installer copies and verifies them. No
+runtime source patch is applied. Start the selected lane with
+`H3_SCORE_BIAS_ACTIVE=1`; leave that variable unset or set it to `0` only for
+the 25-step regression control. Score Bias is a Python attention hook, not a
+workflow JSON option.
 
 Do not manually copy the full local ComfyUI checkout. Do not apply the
 no-MLP patch before the V5 overlay.
@@ -98,7 +98,6 @@ Use these patches in the following roles:
 | Patch | Target | Installation |
 | --- | --- | --- |
 | patches/minimax_h3_disable_mlp_chunking.patch | Overlaid comfy/ldm/minimax/model.py | Applied automatically by scripts/install_ref2va_v5_runtime.sh |
-| patches/enable_score_bias2_lab_hook.patch | LipSync Lab nodes.py | Applied automatically by scripts/install_ref2va_score_bias2_hook.sh |
 | patches/ComfyUI-H3-ExactAudioLock-h3-mask-layout.patch | ComfyUI-H3-ExactAudioLock/__init__.py | Apply inside that custom-node checkout |
 | patches/minimax_h3_ref2va_runtime.patch | Portable stock-to-Ref2VA H3 timing/mask delta | Provenance/alternative patch path; do not apply after installing the pinned overlay |
 

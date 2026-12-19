@@ -11,6 +11,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 lab_root="$comfy_root/custom_nodes/ComfyUI-H3-LipSync-Lab"
 nodes_path="$lab_root/nodes.py"
 score_bias_path="$lab_root/score_bias.py"
+score_bias_source="$repo_root/score_bias.py"
 
 if [[ ! -f "$nodes_path" ]]; then
   echo "missing LipSync Lab custom node checkout: $lab_root" >&2
@@ -18,28 +19,19 @@ if [[ ! -f "$nodes_path" ]]; then
   exit 1
 fi
 
-if ! grep -Fq 'class _AudioVideoReferenceAttention:' "$nodes_path"; then
-  echo "unsupported LipSync Lab nodes.py: H3 attention seam is missing" >&2
+if [[ ! -f "$score_bias_source" ]]; then
+  echo "missing committed Score Bias implementation: $score_bias_source" >&2
   exit 1
 fi
 
-install -m 0644 "$repo_root/deployment/score_bias_multi_arm.py" "$score_bias_path"
-
-has_import=0
-has_call=0
-if grep -Fq 'from . import score_bias' "$nodes_path"; then
-  has_import=1
-fi
-if grep -Fq 'score_bias.apply(full, q, k, v, base, transformer_options)' "$nodes_path"; then
-  has_call=1
-fi
-
-if [[ "$has_import" -eq 0 && "$has_call" -eq 0 ]]; then
-  (cd "$lab_root" && patch -p1 < "$repo_root/patches/enable_score_bias2_lab_hook.patch")
-elif [[ "$has_import" -ne 1 || "$has_call" -ne 1 ]]; then
-  echo "partial Score Bias hook found in nodes.py; refusing to guess or repair it" >&2
+if ! grep -Fq 'from . import score_bias' "$nodes_path" || \
+   ! grep -Fq 'score_bias.apply(full, q, k, v, base, transformer_options)' "$nodes_path"; then
+  echo "this LipSync Lab checkout does not contain the committed Score Bias hook" >&2
+  echo "update the Lab repository instead of applying a runtime patch" >&2
   exit 1
 fi
+
+install -m 0644 "$score_bias_source" "$score_bias_path"
 
 python3 - "$nodes_path" "$score_bias_path" <<'PY'
 from pathlib import Path

@@ -21,23 +21,23 @@ selected model files require it. Credentials are never stored in this repo.
 ## Score Bias implementation
 
 ~~~
-score_bias_multi_arm.py
+score_bias.py
 ~~~
 
 This is the fixed Score Bias 2 attention hook used by the selected worker. It
-is not a ComfyUI graph node and must be installed by the runtime integration
-that owns the H3 attention hook. For direct ComfyUI deployment from this
-repository, run:
+is committed in the Lab custom-node package and called directly from the H3
+attention seam in `nodes.py`. It is not a ComfyUI graph node. For direct
+ComfyUI deployment from this repository, run:
 
 ~~~bash
 ./scripts/install_ref2va_score_bias2_hook.sh /path/to/ComfyUI
 H3_SCORE_BIAS_ACTIVE=1 python main.py
 ~~~
 
-The installer copies this file as
-`custom_nodes/ComfyUI-H3-LipSync-Lab/score_bias.py` and applies
-`patches/enable_score_bias2_lab_hook.patch` to the Lab `nodes.py`. The
-production values are bias 2.0 and time scale 8.0.
+The installer copies the committed `score_bias.py` into the installed Lab
+checkout and verifies that the committed `nodes.py` contains the matching
+import and call. No runtime source patch is required. The production values
+are bias 2.0 and time scale 8.0.
 
 ## Image versus application boundary
 

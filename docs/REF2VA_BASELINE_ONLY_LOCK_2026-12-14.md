@@ -81,7 +81,7 @@ Therefore future agents must not:
 - invoke `modal-comfyui/h3_score_bias_check.py`;
 - invoke `modal-comfyui/h3_score_bias_selection.py`;
 - import or inject `score_bias.py`, `score_bias_identity.py`, or
-  `score_bias_multi_arm.py`;
+  the committed `score_bias.py` hook;
 - set `H3_SCORE_BIAS_*` or `H3_SCORE_BIAS_ACTIVE` variables;
 - add a pre-softmax score/logit bias, second attention call, or biased additive
   mask to the native H3 path;

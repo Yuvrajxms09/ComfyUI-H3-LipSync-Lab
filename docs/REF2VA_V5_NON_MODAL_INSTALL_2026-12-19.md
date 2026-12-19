@@ -52,10 +52,10 @@ The overlay files and their hashes are in
 runtime/v5_h3_overlay/README.md and runtime/v5_h3_overlay/SHA256SUMS.
 
 The second command installs the fixed native Score Bias 2.0 / time-scale 8.0
-hook. It copies deployment/score_bias_multi_arm.py to the LipSync Lab custom
-node as score_bias.py and applies
-patches/enable_score_bias2_lab_hook.patch to nodes.py. This is a code-level
-attention hook, not a workflow setting.
+hook. The hook is committed directly in this Lab revision as `score_bias.py`,
+and `nodes.py` contains the matching import and call. The installer copies and
+verifies those committed files; it does not modify source code at install time.
+This is a code-level attention hook, not a workflow setting.
 
 ## Runtime patches
 

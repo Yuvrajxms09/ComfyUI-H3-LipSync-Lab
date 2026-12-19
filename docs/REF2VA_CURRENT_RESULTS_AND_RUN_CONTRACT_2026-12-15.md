@@ -1148,6 +1148,6 @@ The older 23-step artifact at
 `runs/ref2va_score_bias_selection_20261213_rdj_despacito_23step_rdj_despacito/`
 is not valid baseline-only comparison media: it records
 `score_bias_enabled=true`, `bias=2.0`, `time_scale=8.0`,
-`score_bias_multi_arm.py`, and both baseline and score-bias arms. Exactly one
+the committed `score_bias.py` hook, and both baseline and score-bias arms. Exactly one
 next test is authorized: matched event-frame review of this 1248x704 target
 against the accepted 1920x1088 25-step baseline.

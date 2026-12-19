@@ -224,7 +224,7 @@ needed to reproduce its asset bootstrap are kept in this repository under
 
 ~~~
 deployment/populate_ref2va_volume.py
-deployment/score_bias_multi_arm.py
+score_bias.py
 ~~~
 
 The volume bootstrap stages the four H3 model files, the fixed LipForcing mask,

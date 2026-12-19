@@ -399,6 +399,9 @@ class _AudioVideoReferenceAttention:
             mask=None, skip_reshape=True, transformer_options=transformer_options,
         ).squeeze(0)
 
+        from . import score_bias
+        full = score_bias.apply(full, q, k, v, base, transformer_options)
+
         if layout is None or (self.audio_strength <= 0.0 and self.reference_strength <= 0.0):
             return base.out_proj(full)
         video, video_weights = _editable_video_selection(layout, transformer_options, x.device)
