@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import subprocess
 import time
 import urllib.parse
 import uuid
@@ -17,6 +18,82 @@ from run_ref2va_persistent_baseline import download, http_json, stage_media, upl
 PIKA_LORA = "pika_h3_flex_ref2va_comfy_bf16.safetensors"
 PIKA_SIGMAS = "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
 COMFYUI_RUNTIME = "Yuvrajxms09/ComfyUI-H3-Ref2VA@3c0493b9dd0737cb1036cd3cbb9e26f329b44b34"
+FPS = 24
+VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv"}
+
+
+def mux_original_audio(
+    generated_video: Path,
+    original_audio: Path,
+    destination: Path,
+    *,
+    frame_count: int,
+    duration_seconds: float,
+) -> None:
+    """Deliver generated video frames with the exact supplied soundtrack."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            str(generated_video),
+            "-i",
+            str(original_audio),
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-frames:v",
+            str(frame_count),
+            "-r",
+            str(FPS),
+            "-af",
+            "apad",
+            "-t",
+            f"{duration_seconds:.6f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "18",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            str(destination),
+        ],
+        check=True,
+    )
+
+    probe = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=nb_frames",
+            "-of",
+            "default=nw=1:nk=1",
+            str(destination),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    actual_frames = int(probe.stdout.strip())
+    if actual_frames != frame_count:
+        raise RuntimeError(
+            f"Final output has {actual_frames} frames; expected {frame_count}: {destination}"
+        )
 
 
 def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
@@ -82,8 +159,6 @@ def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
     graph["h3_coupling"]["inputs"]["model"] = ["pika_lora", 0]
 
     classes = {node.get("class_type") for node in graph.values() if isinstance(node, dict)}
-    if "MelBandRoFormerSampler" in classes:
-        raise ValueError("This isolation arm must use raw audio, without MelBand")
     if "LipForcingNotebookPostprocess" in classes:
         raise ValueError("This isolation arm must not use AlignRestore/postprocess")
     graph["92"]["inputs"]["filename_prefix"] = prefix
@@ -112,8 +187,10 @@ def main() -> int:
         raise FileExistsError(f"Refusing to reuse non-empty run directory: {args.run_dir}")
     args.run_dir.mkdir(parents=True, exist_ok=True)
     width, height = (int(value) for value in args.resolution.lower().split("x"))
+    source = args.source.resolve()
+    original_audio = args.audio.resolve()
     staged_source, staged_audio, duration, frames = stage_media(
-        args.source.resolve(), args.audio.resolve(), args.run_dir
+        source, original_audio, args.run_dir
     )
     prefix = args.run_dir.name
     graph = patch_graph(
@@ -123,6 +200,8 @@ def main() -> int:
     (args.run_dir / "submitted_graph.json").write_text(json.dumps(graph, indent=2) + "\n")
 
     base = args.base_url.rstrip("/")
+    classes = {node.get("class_type") for node in graph.values() if isinstance(node, dict)}
+    melband_enabled = "MelBandRoFormerSampler" in classes
     preflight = {
         "system_stats": http_json(base, "/system_stats"),
         "queue": http_json(base, "/queue"),
@@ -136,9 +215,9 @@ def main() -> int:
         "pika_lora": PIKA_LORA,
         "pika_lora_strength": 1.0,
         "mlp_chunking": f"disabled in {COMFYUI_RUNTIME}",
-        "melband": False,
+        "melband": melband_enabled,
         "postprocess": False,
-        "audio_mux": False,
+        "audio_mux": True,
         "audio_duration_seconds": duration,
     }
     (args.run_dir / "persistent_preflight.json").write_text(json.dumps(preflight, indent=2) + "\n")
@@ -183,15 +262,33 @@ def main() -> int:
         (args.run_dir / "output_descriptors.json").write_text(json.dumps(descriptors, indent=2) + "\n")
         output_dir = args.run_dir / "output"
         output_dir.mkdir(parents=True, exist_ok=True)
+        downloaded_outputs = []
+        final_outputs = []
         for index, item in enumerate(descriptors, start=1):
             suffix = Path(item["filename"]).suffix or ".bin"
-            download(base, item, output_dir / f"pika_flex6_no_mlp_{index:02d}{suffix}")
+            raw_path = output_dir / f"comfy_pika_flex6_{index:02d}{suffix}"
+            download(base, item, raw_path)
+            downloaded_outputs.append(str(raw_path))
+            if raw_path.suffix.lower() not in VIDEO_SUFFIXES:
+                continue
+            final_path = output_dir / f"pika_flex6_no_mlp_{index:02d}.mp4"
+            mux_original_audio(
+                raw_path,
+                original_audio,
+                final_path,
+                frame_count=frames,
+                duration_seconds=duration,
+            )
+            final_outputs.append(str(final_path))
+
+        if not final_outputs:
+            raise RuntimeError("Inference completed without a video output")
         manifest = {
             "status": "completed",
             "persistent_endpoint": base,
             "prompt_id": prompt_id,
-            "source": str(args.source.resolve()),
-            "audio": str(args.audio.resolve()),
+            "source": str(source),
+            "audio": str(original_audio),
             "resolution": f"{width}x{height}",
             "frames": frames,
             "fps": 24,
@@ -201,9 +298,15 @@ def main() -> int:
             "pika_lora": PIKA_LORA,
             "pika_lora_strength": 1.0,
             "mlp_chunking": f"disabled in {COMFYUI_RUNTIME}",
-            "melband": False,
+            "melband": melband_enabled,
             "postprocess": False,
-            "audio_mux": False,
+            "audio_mux": True,
+            "conditioning_audio": (
+                "MelBandRoFormer vocals" if melband_enabled else "supplied audio"
+            ),
+            "final_audio": "original input audio muxed after inference",
+            "downloaded_outputs": downloaded_outputs,
+            "final_outputs": final_outputs,
             "output_dir": str(output_dir),
         }
         (args.run_dir / "run_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
