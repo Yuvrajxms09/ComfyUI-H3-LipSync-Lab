@@ -83,6 +83,34 @@ pruning/LoRA path; before any render, audit whether it preserves H3 audio rows,
 Score Bias coupling, MelBand conditioning, and notebook-parity AlignRestore.
 Do not assume that a faster Ref2VA video is a faster or better lipsync video.
 
+### CodecOPSD A/B rejection and preferred speed/quality candidate — 2026-12-19
+
+The isolated CodecOPSD comparison is closed with both tested configurations
+rejected. The operator found no lipsync improvement and bad output quality:
+
+1. CodecOPSD Standard pruning + CodecOPSD reference-row LoRA at 25 steps.
+2. Pika H3 Flex six-NFE + CodecOPSD Standard pruning + CodecOPSD LoRA.
+
+Do not rerun either configuration without an explicit scope change. The
+earlier **Pika H3 Flex six-NFE workflow without CodecOPSD** is the preferred
+observed speed/quality balance. It remains an experimental candidate, not a
+production promotion, and is recorded in
+`docs/REF2VA_CODECOPSD_PIKA_AB_REJECTION_2026-12-19.md`.
+
+The five retained target outputs are:
+
+- RDJ + Despacito: `runs/ref2va_pika_flex6_rdj1080_jude_20261219/rdj_1080p_despacito/output/pika_flex6_target_01.mp4` — 1920x1088, 24 FPS, 4.458333 s, 422.8 s
+- RDJ + Discord: `runs/ref2va_pika_flex6_rdj1080_jude_20261219/rdj_1080p_discord/output/pika_flex6_target_01.mp4` — 1920x1088, 24 FPS, 4.458333 s, 388.7 s
+- RDJ + Rap God: `runs/ref2va_pika_flex6_rdj1080_jude_20261219/rdj_1080p_rapgod/output/pika_flex6_target_01.mp4` — 1920x1088, 24 FPS, 4.041667 s, 389.3 s
+- Jude Bellingham + Rap God: `runs/ref2va_pika_flex6_rdj1080_jude_20261219/jude_bellingham_rapgod/output/pika_flex6_target_01.mp4` — 576x1024, 24 FPS, 4.041667 s, 101.4 s
+- Jude Bellingham + Despacito: `runs/ref2va_pika_flex6_rdj1080_jude_20261219/jude_bellingham_despacito/output/pika_flex6_target_01.mp4` — 576x1024, 24 FPS, 4.458333 s, 102.0 s
+
+The production lane remains dense 25-step Score Bias 2 plus notebook-parity
+AlignRestore with no LoRA or acceleration adapter. Promoting the no-CodecOPSD
+Pika candidate requires a matched A/B against that lane and the standard
+visual lipsync, mouth/teeth, identity, audio timing, FPS, duration, mask,
+postprocess, and completed-history gates.
+
 For the PhotoRoom direction, profile the current request by stage first, then
 evaluate only one change at a time. The useful candidates are Pika's reduced
 step schedule, compiled/quantized denoiser execution, attention acceleration
@@ -550,10 +578,16 @@ phoneme or lipsync scores.
 
 The optional Pika H3 Flex native Ref2VA adapter is documented in Section 13 of
 the ledger. It is staged separately with
-`../modal-comfyui/scripts/populate_pika_ref2va_lora.py`, remains untested, and
-is not part of the baseline. Do not mix its first compatibility test with the
-known 1080-class resolution problem; use the documented 704/768-class smoke
-and publisher sampling constraints first.
+`../modal-comfyui/scripts/populate_pika_ref2va_lora.py`, has now completed an
+isolated six-NFE target-only experiment on Hemsworth, and is not part of the
+baseline. The operator reports that both the Hemsworth + Discord and Hemsworth
++ Rap God failures were visually fixed by the Pika six-step bundle. This is
+not yet a causal LoRA-only result or production acceptance; the adapter and
+the six-step sampler changed together, and matched Pika neutral controls have
+not been run. Keep the result separately labelled and use
+`docs/REF2VA_PIKA_HEMSWORTH_RESULT_AND_MECHANISM_2026-12-19.md` as the
+mechanism/evidence record. Do not mix it into the baseline or generalize it to
+the known 1080-class problem without a controlled comparison.
 
 ### RDJ cleaned Despacito partial-run boundary — 2026-12-15
 
