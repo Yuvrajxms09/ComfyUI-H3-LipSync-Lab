@@ -1,151 +1,184 @@
 # ComfyUI-H3-LipSync-Lab
 
-Repository and workflow handoff for the MiniMax H3 Ref2VA lipsync runtime.
+Production handoff for the current MiniMax H3 Ref2VA lipsync lane.
 
-## Verified six-step runtime
+## Start here
 
-The currently verified speed/quality configuration is the Pika H3 Flex
-six-step lane:
+- Workflow: [examples/prod_1.json](examples/prod_1.json)
+- Inference runner: [scripts/prod_script.py](scripts/prod_script.py)
+- Modal image definition: the separate repository's
+  [`comfyui.py`](https://github.com/Yuvrajxms09/modal-comfyui-minimax-h3/blob/main/comfyui.py)
+
+Use `prod_1.json` with `prod_script.py`. Do not substitute an older 25-step
+workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
+
+## Working runtime contract
+
+- ComfyUI `0.39.0` from the patched
+  [Yuvrajxms09/ComfyUI-H3-Ref2VA](https://github.com/Yuvrajxms09/ComfyUI-H3-Ref2VA)
+  fork, revision `3c0493b9dd0737cb1036cd3cbb9e26f329b44b34`.
+- V5 H3 `model.py` and `nodes_minimax_h3.py`, with explicit full-sequence
+  MLP execution, are already committed in that fork.
+- Official Ref2VA checkpoint, FP16 video VAE, and FP32 audio VAE.
+- Pika H3 Flex Ref2VA LoRA, strength `1.0`.
+- LCM sampler with six intervals and the fixed sigmas in `prod_1.json`.
+- Score Bias `2.0`, time scale `8.0`.
+- Audio/reference coupling `0.05/0.15`, blocks `25..49`, energy gate enabled,
+  reference subtraction steps `0..100`.
+- Fixed LipForcing mask, zero spatial/temporal mask growth, exact audio lock.
+- Native `24 FPS`, seed `424242`, no AlignRestore or decoded postprocess.
+
+Enable the Score Bias hook in the ComfyUI worker environment. With the Modal
+image builder, set both `H3_SCORE_BIAS_SERVICE=1` and
+`H3_SCORE_BIAS_ACTIVE=1`. The implementation is in this Lab repository; it is
+not a workflow JSON setting.
+
+## Audio and video flow
+
+The graph and runner have different responsibilities:
 
 ```text
-ComfyUI 0.39.0 from the Yuvrajxms09 fork
-V5 H3 model.py and nodes_minimax_h3.py already committed in that fork
-No-MLP behavior already committed in model.py
-Historical V5 Lab nodes.py/trace_core.py with the Score Bias hook
-Official Ref2VA checkpoint
-FP16 video VAE and FP32 audio VAE
-Pika H3 Flex Ref2VA LoRA, strength 1.0
-LCM sampler with six denoising intervals
-Score Bias 2.0, time scale 8.0
-Audio/reference coupling 0.05/0.15, blocks 25..49
-Energy gate enabled, reference subtraction steps 0..100
-Fixed LipForcing mask, zero mask growth, exact audio lock
-Raw audio path; no MelBand, AlignRestore, postprocess, or second mux
-Native 24 FPS, seed 424242
+original input WAV
+        │
+        ▼
+MelBandRoFormer vocals
+        ├──► MiniMaxH3AddGuide
+        └──► MiniMaxH3TimedAudio
+                    │
+                    ▼
+             MiniMaxH3ExactAudioLock
+                    │
+                    ▼
+             six-step Ref2VA video
+
+generated video + original input WAV
+        │
+        ▼
+prod_script.py muxes the final MP4 soundtrack
 ```
 
-The dense 25-step no-LoRA graph remains the regression control. Do not
-silently replace that control with the six-step experiment.
+MelBand vocals are conditioning-only. The delivered MP4 always uses the
+original input audio. That final mux is implemented in `prod_script.py`; it is
+not performed by `prod_1.json`.
 
-## Important: use the pinned repositories directly
+The runner also stages the inputs, patches the source/duration fields, checks
+the live `/object_info` schema, waits for completed `/history`, downloads the
+generated video, muxes the original audio, verifies the final frame count, and
+writes the run manifest.
 
-The tested runtime is repository-based. Do not apply the patch files in
-`patches/`, run the old runtime installers, or manually copy files into an
-official ComfyUI checkout. The required changes are already committed in the
-repositories below.
+## Repositories to install
 
-### 1. Clone the patched ComfyUI fork
+Use these repositories and revisions. Do not start from stock ComfyUI and do
+not apply the old patch files manually.
+
+### ComfyUI runtime
 
 ```bash
 git clone https://github.com/Yuvrajxms09/ComfyUI-H3-Ref2VA.git /path/to/ComfyUI
 git -C /path/to/ComfyUI checkout --detach 3c0493b9dd0737cb1036cd3cbb9e26f329b44b34
 ```
 
-This fork is the ComfyUI 0.39.0 runtime used for the verified output. It
-contains the V5 H3 model/node overlay and the explicit full-sequence MLP
-behavior. No separate no-MLP patch is required.
+### Required custom nodes
 
-### 2. Clone the pinned custom nodes
+Install these under `/path/to/ComfyUI/custom_nodes/`:
 
-```bash
-git clone https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git \
-  /path/to/ComfyUI/custom_nodes/ComfyUI-VideoHelperSuite
-git -C /path/to/ComfyUI/custom_nodes/ComfyUI-VideoHelperSuite \
-  checkout --detach 775ae691ecbab6a6d09a2c186f95d130cf8a10d3
+- [VideoHelperSuite](https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite),
+  revision `775ae691ecbab6a6d09a2c186f95d130cf8a10d3`.
+- [MaskVidExperiments](https://github.com/drozbay/MaskVidExperiments),
+  revision `c32ed8c17e6fe892a174ebf25fe98b1317de97fb`.
+- [ComfyUI-H3-ExactAudioLock-H3](https://github.com/Yuvrajxms09/ComfyUI-H3-ExactAudioLock-H3),
+  revision `302180ef99ed228fc9364750ab28661479460acb`.
+- [ComfyUI-LipForcingMask](https://github.com/Yuvrajxms09/ComfyUI-LipForcingMask),
+  revision `4ca0b1063c6b045e913d9b2652da4148f1721f8f`.
+- [ComfyUI-MelBandRoFormer](https://github.com/kijai/ComfyUI-MelBandRoFormer),
+  revision `92c86854e6654f4aacc97484471af95c98ea16d4`.
+- This repository, [ComfyUI-H3-LipSync-Lab](https://github.com/Yuvrajxms09/ComfyUI-H3-LipSync-Lab),
+  at the production `main` branch.
 
-git clone https://github.com/drozbay/MaskVidExperiments.git \
-  /path/to/ComfyUI/custom_nodes/MaskVidExperiments
-git -C /path/to/ComfyUI/custom_nodes/MaskVidExperiments \
-  checkout --detach c32ed8c17e6fe892a174ebf25fe98b1317de97fb
+The patched ComfyUI fork supplies the native H3 nodes. ExactAudioLock supplies
+`MiniMaxH3TimedAudio` and `MiniMaxH3ExactAudioLock`. This Lab supplies the H3
+coupling/Score Bias implementation and the production workflow/runner.
 
-git clone https://github.com/Yuvrajxms09/ComfyUI-H3-ExactAudioLock-H3.git \
-  /path/to/ComfyUI/custom_nodes/ComfyUI-H3-ExactAudioLock
-git -C /path/to/ComfyUI/custom_nodes/ComfyUI-H3-ExactAudioLock \
-  checkout --detach 302180ef99ed228fc9364750ab28661479460acb
+Install [LipForcing](https://github.com/cvlab-kaist/LipForcing) separately at
+`/path/to/LipForcing`, revision
+`fc864771eb347ca3ccaaef9c0b583ff6ccc9f184`.
 
-git clone https://github.com/Yuvrajxms09/ComfyUI-LipForcingMask.git \
-  /path/to/ComfyUI/custom_nodes/ComfyUI-LipForcingMask
-git -C /path/to/ComfyUI/custom_nodes/ComfyUI-LipForcingMask \
-  checkout --detach 4ca0b1063c6b045e913d9b2652da4148f1721f8f
+## Required assets
 
-git clone https://github.com/Yuvrajxms09/ComfyUI-H3-LipSync-Lab.git \
-  /path/to/ComfyUI/custom_nodes/ComfyUI-H3-LipSync-Lab
-git -C /path/to/ComfyUI/custom_nodes/ComfyUI-H3-LipSync-Lab \
-  checkout --detach 79ff47d167d4bda138f2506b3e024a144d134bb1
-```
-
-The ExactAudioLock fork contains the H3 mask-layout change. The Lab revision
-contains the historical V5 `nodes.py`/`trace_core.py` runtime and the Score
-Bias hook. There is no custom-node patch step.
-
-Install LipForcing separately at `/path/to/LipForcing`:
-
-```bash
-git clone https://github.com/cvlab-kaist/LipForcing.git /path/to/LipForcing
-git -C /path/to/LipForcing checkout --detach fc864771eb347ca3ccaaef9c0b583ff6ccc9f184
-```
-
-## Required model assets
-
-Place these files in the standard ComfyUI model directories:
+Place these files in the standard ComfyUI model tree:
 
 ```text
 models/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors
+models/diffusion_models/MelBandRoformer_fp16.safetensors
 models/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
 models/vae/minimax_h3_video_vae_fp16.safetensors
 models/vae/minimax_h3_audio_vae_fp32.safetensors
 models/loras/pika_h3_flex_ref2va_comfy_bf16.safetensors
 ```
 
-The fixed LipForcing assets are:
+Place the fixed LipForcing assets at:
 
 ```text
-LipForcing/weights/mask(1).png
-LipForcing/checkpoints/auxiliary/models/buffalo_l/det_10g.onnx
-LipForcing/checkpoints/auxiliary/models/buffalo_l/2d106det.onnx
+/path/to/LipForcing/weights/mask(1).png
+/path/to/LipForcing/checkpoints/auxiliary/models/buffalo_l/det_10g.onnx
+/path/to/LipForcing/checkpoints/auxiliary/models/buffalo_l/2d106det.onnx
 ```
 
-The production six-step graph uses MelBand vocals for both H3 audio inputs.
-The runner muxes the original supplied audio into the delivered MP4 after
-inference; the workflow itself does not perform that final mux.
+The checkpoint sources are [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)
+and [Kijai/MelBandRoFormer_comfy](https://huggingface.co/Kijai/MelBandRoFormer_comfy).
+Do not substitute the INT8 video VAE, FL2VA weights, or another adapter.
 
-## Workflow and client
+## Run the production client
 
-Use the production six-step API workflow:
+Start the patched ComfyUI worker with Score Bias enabled, then run:
 
-[examples/prod_1.json](examples/prod_1.json)
+```bash
+python scripts/prod_script.py \
+  --base-url https://<ComfyUI-endpoint> \
+  --source /path/to/source.mp4 \
+  --audio /path/to/speech.wav \
+  --template examples/prod_1.json \
+  --run-dir runs/<unique-run-name> \
+  --resolution 1248x704
+```
 
-Use the matching API client:
+Use a new, empty `--run-dir` for every run. The runner derives the frame count
+from the staged input and keeps the output at native 24 FPS.
 
-[scripts/prod_script.py](scripts/prod_script.py)
+Before accepting a run, require all of the following:
 
-Set `H3_SCORE_BIAS_ACTIVE=1` for the verified lane. Score Bias is implemented
-in the Lab repository; it is not a workflow JSON setting and does not require
-a runner-file monkey patch.
+1. ComfyUI reports version `0.39.0`.
+2. `/object_info` exposes every node in `prod_1.json` and the Pika LoRA.
+3. `/history/{prompt_id}` reports `execution_success`.
+4. `run_manifest.json` reports six steps, MelBand conditioning,
+   original-audio muxing, the requested resolution, and the expected duration;
+   the worker preflight/logs prove that Score Bias is active.
+5. `ffprobe` confirms the final MP4 has the expected frame count, 24 FPS,
+   duration, and original soundtrack.
 
-## Runtime preflight
+## Modal image builder
 
-Before accepting a render, verify:
+Modal is an infrastructure option, not part of the API runner. The complete
+Modal image/app definition is:
 
-1. ComfyUI reports `0.39.0`.
-2. The active ComfyUI checkout is the pinned `ComfyUI-H3-Ref2VA` commit.
-3. The custom nodes are the pinned revisions above, especially Lab and
-   ExactAudioLock.
-4. `/object_info` exposes every class used by the workflow and the Pika LoRA
-   is present.
-5. The prompt reaches `execution_success` in `/history/{prompt_id}`.
-6. `ffprobe` confirms resolution, 24 FPS, frame count, duration, and the
-   supplied audio stream.
+```text
+/Users/yuvraj/Desktop/minimax_h3/modal-comfyui/comfyui.py
+```
 
-A queued prompt or a workflow file is not execution proof.
+It owns the ComfyUI/Torch image, profile-selected custom nodes, local H3
+runtime overlay, LipForcing runtime, mounted Modal Volume, and model-linking
+steps. The Lab runner does not build the image and does not download model
+weights.
 
-## Scope and rejected branches
+For the Modal volume bootstrap, use
+[`deployment/populate_ref2va_volume.py`](deployment/populate_ref2va_volume.py)
+after authenticating the intended Modal account. Keep the volume populated
+before deploying the worker; do not make the inference runner download weights.
 
-The Pika six-step path is the verified speed/quality candidate. CodecOPSD
-pruning plus CodecOPSD LoRA and the previously tested non-Pika LoRAs are
-rejected for this lipsync graph because they damaged mouth/teeth quality.
-Do not reopen them without a new labelled A/B.
+## Out of scope
 
-Modal was used to validate the repository-based runtime, but it is not
-required for deployment. Any ComfyUI service is acceptable if it uses these
-same repository revisions, assets, workflow, and runtime contract.
+- The dense 25-step no-LoRA graph is a regression control, not this speed lane.
+- CodecOPSD pruning plus its LoRA is rejected for this lipsync graph.
+- Non-Pika LoRAs are rejected because they damaged mouth/teeth texture.
+- Do not add AlignRestore, a second mux, a different VAE, or a different FPS
+  to `prod_1.json` without a separately labelled experiment.
