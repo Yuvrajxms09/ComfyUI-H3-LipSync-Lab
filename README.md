@@ -6,8 +6,7 @@ Production handoff for the current MiniMax H3 Ref2VA lipsync lane.
 
 - Workflow: [examples/prod_1.json](examples/prod_1.json)
 - Inference runner: [scripts/prod_script.py](scripts/prod_script.py)
-- Modal image definition: the separate repository's
-  [`comfyui.py`](https://github.com/Yuvrajxms09/modal-comfyui-minimax-h3/blob/main/comfyui.py)
+- Modal image definition: [modal_deployment.py](modal_deployment.py)
 
 Use `prod_1.json` with `prod_script.py`. Do not substitute an older 25-step
 workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
@@ -17,8 +16,6 @@ workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
 - ComfyUI `0.39.0` from the patched
   [Yuvrajxms09/ComfyUI-H3-Ref2VA](https://github.com/Yuvrajxms09/ComfyUI-H3-Ref2VA)
   fork, revision `3c0493b9dd0737cb1036cd3cbb9e26f329b44b34`.
-- V5 H3 `model.py` and `nodes_minimax_h3.py`, with explicit full-sequence
-  MLP execution, are already committed in that fork.
 - Official Ref2VA checkpoint, FP16 video VAE, and FP32 audio VAE.
 - Pika H3 Flex Ref2VA LoRA, strength `1.0`.
 - LCM sampler with six intervals and the fixed sigmas in `prod_1.json`.
@@ -159,21 +156,30 @@ Before accepting a run, require all of the following:
 ## Modal image builder
 
 Modal is an infrastructure option, not part of the API runner. The complete
-Modal image/app definition is:
+Modal image/app definition is [modal_deployment.py](modal_deployment.py).
 
 ```text
-/Users/yuvraj/Desktop/minimax_h3/modal-comfyui/comfyui.py
+modal_deployment.py
 ```
 
-It owns the ComfyUI/Torch image, profile-selected custom nodes, local H3
-runtime overlay, LipForcing runtime, mounted Modal Volume, and model-linking
-steps. The Lab runner does not build the image and does not download model
-weights.
+It owns the ComfyUI/Torch image, pinned custom nodes, LipForcing runtime,
+mounted Modal Volume, and model-linking steps. The Lab runner does not build
+the image and does not download model weights.
 
 For the Modal volume bootstrap, use
 [`deployment/populate_ref2va_volume.py`](deployment/populate_ref2va_volume.py)
 after authenticating the intended Modal account. Keep the volume populated
 before deploying the worker; do not make the inference runner download weights.
+
+```bash
+python -m pip install modal
+modal setup
+MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync \
+  modal run deployment/populate_ref2va_volume.py
+MODAL_GPU=RTX-PRO-6000 \
+MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync \
+  modal deploy modal_deployment.py
+```
 
 ## Out of scope
 
