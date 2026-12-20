@@ -23,6 +23,10 @@ VOLUME_NAME = os.getenv("MODAL_VOLUME_NAME", "hf-hub-cache-ref2va-lipsync")
 HF_REPO = "Comfy-Org/MiniMax-H3"
 MELBAND_REPO = "Kijai/MelBandRoFormer_comfy"
 MELBAND_FILENAME = "MelBandRoformer_fp16.safetensors"
+PIKA_REPO = "Pika-Labs/Pika-H3-Flex"
+PIKA_REVISION = "ca45d99f9b1d1859ffb9dc1cd6bfaaa994257f56"
+PIKA_FILENAME = "comfy/loras/pika_h3_flex_ref2va_comfy_bf16.safetensors"
+PIKA_TARGET = "loras/pika_h3_flex_ref2va_comfy_bf16.safetensors"
 
 MODEL_SPECS = (
     {
@@ -203,6 +207,33 @@ def populate() -> None:
         }
     )
     print(f"READY {MELBAND_FILENAME} {melband_snapshot.stat().st_size} bytes")
+
+    pika_snapshot = Path(
+        hf_hub_download(
+            repo_id=PIKA_REPO,
+            filename=PIKA_FILENAME,
+            revision=PIKA_REVISION,
+            repo_type="model",
+            cache_dir="/cache",
+            token=token,
+        )
+    )
+    pika_source = _volume_path(pika_snapshot, root)
+    pika_target = root / "ComfyUI" / "models" / PIKA_TARGET
+    _replace_symlink(pika_target, pika_source)
+    model_manifest.append(
+        {
+            "repo_id": PIKA_REPO,
+            "revision": PIKA_REVISION,
+            "filename": PIKA_FILENAME,
+            "source": str(pika_source),
+            "target": PIKA_TARGET,
+            "bytes": pika_snapshot.stat().st_size,
+            "sha256": _sha256(pika_snapshot),
+            "purpose": "Pika H3 Flex Ref2VA six-step adapter",
+        }
+    )
+    print(f"READY {PIKA_TARGET} {pika_snapshot.stat().st_size} bytes")
 
     lipforcing = _download_lipforcing_assets(root)
     workflows = _download_workflow_assets(root, token)

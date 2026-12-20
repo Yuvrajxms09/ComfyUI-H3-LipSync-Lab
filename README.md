@@ -84,6 +84,18 @@ seconds becomes 106 frames (`4.416667` seconds), while `4.458333` seconds is
 107 frames (`4.458333` seconds). The internal H3 padding is recorded in the
 run manifest and is not present in the delivered file.
 
+### Tested duration limits
+
+These are empirical limits for this production lane on the tested
+`RTX-PRO-6000` worker, not claims about a hard theoretical H3 maximum:
+
+- 1080-class (`1920x1088`): `15.0s` completed successfully. The full run took
+  approximately 55 minutes because the 1080-class sequence is highly
+  VRAM-intensive. A `30.0s` 1080-class attempt failed with CUDA out of memory
+  before producing a final output.
+- 720-class (`1248x704`): `20.0s` completed successfully. This is the longest
+  720-class result tested in this workspace.
+
 ## Repositories to install
 
 Use these repositories and revisions. Do not start from stock ComfyUI; use the
@@ -151,7 +163,11 @@ Place the fixed LipForcing assets at:
 
 The checkpoint sources are [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)
 and [Kijai/MelBandRoFormer_comfy](https://huggingface.co/Kijai/MelBandRoFormer_comfy).
-Do not substitute the INT8 video VAE, FL2VA weights, or another adapter.
+The Pika adapter is fetched from
+[Pika-Labs/Pika-H3-Flex](https://huggingface.co/Pika-Labs/Pika-H3-Flex) at
+revision `ca45d99f9b1d1859ffb9dc1cd6bfaaa994257f56` by the Modal volume
+bootstrap. Do not substitute the INT8 video VAE, FL2VA weights, or another
+adapter.
 
 ## Run the production client
 
@@ -203,6 +219,9 @@ For the Modal volume bootstrap, use
 [`deployment/populate_ref2va_volume.py`](deployment/populate_ref2va_volume.py)
 after authenticating the intended Modal account. Keep the volume populated
 before deploying the worker; do not make the inference runner download weights.
+The bootstrap stages every model required by `prod_1.json`, including the
+Pika six-step Ref2VA LoRA, and records each file in
+`/cache/h3_ref2va_model_manifest.json`.
 
 ```bash
 python -m pip install modal
