@@ -167,14 +167,6 @@ def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
     if "LipForcingNotebookPostprocess" in classes:
         raise ValueError("This isolation arm must not use AlignRestore/postprocess")
     graph["92"]["inputs"]["filename_prefix"] = prefix
-    if "trace_internal" in graph:
-        graph["trace_internal"]["inputs"].update(
-            workflow_label=f"{prefix}_pika_flex6_no_mlp",
-            run_tag=f"{prefix}_pika_flex6_no_mlp",
-            # The no-chunk 25-step template carries 2,12,22. Six NFE has
-            # six denoising intervals, so those indices are invalid.
-            steps="0,2,5",
-        )
     return graph
 
 

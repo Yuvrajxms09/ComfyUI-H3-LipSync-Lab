@@ -97,7 +97,7 @@
   "126": {
     "inputs": {
       "model": [
-        "trace_internal",
+        "h3_coupling",
         0
       ],
       "conditioning": [
@@ -356,7 +356,7 @@
       "title": "Lock supplied speech before H3 sampling"
     }
   },
-  "trace_source_video_latent": {
+  "source_video_latent": {
     "class_type": "VAEEncode",
     "inputs": {
       "pixels": [
@@ -370,35 +370,6 @@
     },
     "_meta": {
       "title": "Source video latent for preservation"
-    }
-  },
-  "trace_internal": {
-    "class_type": "MiniMaxH3AVInternalTrace",
-    "inputs": {
-      "model": [
-        "h3_coupling",
-        0
-      ],
-      "workflow_label": "ref2va_vhs_what_makes_people_attractive_1504x1088_despacito",
-      "run_tag": "ref2va_vhs_what_makes_people_attractive_1504x1088_despacito_baseline",
-      "blocks": "25,37,44,49",
-      "steps": "0,2,5",
-      "capture_unconditional": false,
-      "capture_cross_stream_attention": false,
-      "attention_queries_per_stream": 16,
-      "source_drift_thresholds": "0.02,0.05,0.10,0.20",
-      "score_floor": 0.0001,
-      "source_video_latent": [
-        "trace_source_video_latent",
-        0
-      ],
-      "target_av_latent": [
-        "r2v_exact_audio_lock",
-        0
-      ]
-    },
-    "_meta": {
-      "title": "Output-neutral H3 internal trace"
     }
   },
   "lipforcing_mask": {
@@ -442,7 +413,7 @@
     "class_type": "SetLatentNoiseMask",
     "inputs": {
       "samples": [
-        "trace_source_video_latent",
+        "source_video_latent",
         0
       ],
       "mask": [
