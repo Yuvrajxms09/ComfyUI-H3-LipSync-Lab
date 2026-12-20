@@ -118,29 +118,6 @@ def _download_lipforcing_assets(root: Path) -> dict[str, object]:
     }
 
 
-def _download_workflow_assets(root: Path, token: str | None) -> list[str]:
-    from huggingface_hub import hf_hub_download
-
-    workflow_root = root / "ComfyUI" / "user" / "default" / "workflows"
-    workflow_root.mkdir(parents=True, exist_ok=True)
-    downloaded = []
-    for filename in ("r2v_v2_prod.json", "t2v_v2_prod.json"):
-        cached = Path(
-            hf_hub_download(
-                repo_id="Yuvrajxms09/h3",
-                filename=filename,
-                repo_type="model",
-                revision="main",
-                cache_dir="/cache",
-                token=token,
-            )
-        )
-        destination = workflow_root / filename
-        _replace_symlink(destination, cached)
-        downloaded.append(str(destination))
-    return downloaded
-
-
 @app.function(
     image=image,
     volumes={"/cache": volume},
@@ -236,13 +213,11 @@ def populate() -> None:
     print(f"READY {PIKA_TARGET} {pika_snapshot.stat().st_size} bytes")
 
     lipforcing = _download_lipforcing_assets(root)
-    workflows = _download_workflow_assets(root, token)
     manifest = {
         "schema": 1,
         "profile": "ref2va_lipsync",
         "models": model_manifest,
         "lipforcing": lipforcing,
-        "workflows": workflows,
     }
     manifest_path = root / "h3_ref2va_model_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
