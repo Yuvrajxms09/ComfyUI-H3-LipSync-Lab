@@ -20,7 +20,7 @@ COMFY_ROOT = Path("/root/comfy/ComfyUI")
 VOLUME = modal.Volume.from_name(VOLUME_NAME)
 
 COMFY_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-Ref2VA.git"
-COMFY_COMMIT = "3c0493b9dd0737cb1036cd3cbb9e26f329b44b34"
+COMFY_COMMIT = "de86439a7ae440f1b3c66da92987423c31cddee5"
 EXACT_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-ExactAudioLock-H3.git"
 EXACT_COMMIT = "302180ef99ed228fc9364750ab28661479460acb"
 LAB_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-LipSync-Lab.git"
@@ -99,7 +99,7 @@ image = (
         f"{shlex.quote(COMFY_REPO)} {shlex.quote(str(COMFY_ROOT))} && "
         f"test \"$(git -C {shlex.quote(str(COMFY_ROOT))} rev-parse HEAD)\" = \"{COMFY_COMMIT}\" && "
         f"grep -q 'minimax_h3_video_row_mask' {COMFY_ROOT}/comfy/ldm/minimax/model.py && "
-        f"! grep -q 'tensor_split(2)' {COMFY_ROOT}/comfy/ldm/minimax/model.py && "
+        f"grep -q 'tensor_split(2)' {COMFY_ROOT}/comfy/ldm/minimax/model.py && "
         f"cd {shlex.quote(str(COMFY_ROOT))} && "
         "comfy --skip-prompt --here install --restore --nvidia "
         "--cuda-version 13.0 --skip-torch-or-directml"
@@ -201,7 +201,11 @@ class Ref2VAV6:
             env={**os.environ, "H3_SCORE_BIAS_ACTIVE": "1"},
         )
         wait_for_port(8188)
-        print(f"V6_READY app={APP_NAME} comfy={COMFY_COMMIT} exact={EXACT_COMMIT}", flush=True)
+        print(
+            f"V6_READY app={APP_NAME} comfy={COMFY_COMMIT} "
+            f"mlp=tensor_split(2) exact={EXACT_COMMIT}",
+            flush=True,
+        )
 
     @modal.web_server(port=8188, startup_timeout=900, requires_proxy_auth=False)
     def serve(self):

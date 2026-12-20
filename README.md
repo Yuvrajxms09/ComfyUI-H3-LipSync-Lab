@@ -13,9 +13,11 @@ workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
 
 ## Working runtime contract
 
-- ComfyUI `0.39.0` from the patched
+- ComfyUI `0.48.0` from the pinned
   [Yuvrajxms09/ComfyUI-H3-Ref2VA](https://github.com/Yuvrajxms09/ComfyUI-H3-Ref2VA)
-  fork, revision `3c0493b9dd0737cb1036cd3cbb9e26f329b44b34`.
+  fork, revision `de86439a7ae440f1b3c66da92987423c31cddee5`.
+- Native H3 packed-sequence MLP execution with `tensor_split(2)` for sequences
+  above `8192` tokens; this is part of the pinned ComfyUI fork runtime.
 - Official Ref2VA checkpoint, FP16 video VAE, and FP32 audio VAE.
 - Pika H3 Flex Ref2VA LoRA, strength `1.0`.
 - LCM sampler with six intervals and the fixed sigmas in `prod_1.json`.
@@ -84,22 +86,21 @@ run manifest and is not present in the delivered file.
 
 ## Repositories to install
 
-Use these repositories and revisions. Do not start from stock ComfyUI and do
-not apply the old patch files manually.
+Use these repositories and revisions. Do not start from stock ComfyUI; use the
+pinned H3 fork so the runtime and model source match the tested deployment.
 
 > [!IMPORTANT]
 >
-> **MANDATORY: USE THE PATCHED COMFYUI REPOSITORY BELOW.**
+> **MANDATORY: USE THE PINNED H3 COMFYUI REPOSITORY BELOW.**
 >
-> **Clone `Yuvrajxms09/ComfyUI-H3-Ref2VA` at the pinned revision. Do not
-> install the official ComfyUI `0.39.0` repository directly.** The version
-> number alone is not sufficient for this production workflow.
+> **Clone `Yuvrajxms09/ComfyUI-H3-Ref2VA` at the pinned revision.** The
+> version number alone is not sufficient for this production workflow.
 
 ### ComfyUI runtime
 
 ```bash
 git clone https://github.com/Yuvrajxms09/ComfyUI-H3-Ref2VA.git /path/to/ComfyUI
-git -C /path/to/ComfyUI checkout --detach 3c0493b9dd0737cb1036cd3cbb9e26f329b44b34
+git -C /path/to/ComfyUI checkout --detach de86439a7ae440f1b3c66da92987423c31cddee5
 ```
 
 ### Required custom nodes
@@ -174,12 +175,14 @@ conditioning; it always muxes the original `--audio` file into the final MP4.
 
 Before accepting a run, require all of the following:
 
-1. ComfyUI reports version `0.39.0`.
+1. ComfyUI reports version `0.48.0` and the active H3 model source contains
+   the native `tensor_split(2)` MLP path.
 2. `/object_info` exposes every node in `prod_1.json` and the Pika LoRA.
 3. `/history/{prompt_id}` reports `execution_success`.
-4. `run_manifest.json` reports six steps, MelBand conditioning,
-   original-audio muxing, the requested resolution, and the expected duration;
-   the worker preflight/logs prove that Score Bias is active.
+4. `run_manifest.json` reports six steps, native `tensor_split(2)` MLP,
+   MelBand conditioning, original-audio muxing, the requested resolution, and
+   the expected duration; the worker preflight/logs prove that Score Bias is
+   active.
 5. `ffprobe` confirms the final MP4 has the expected frame count, 24 FPS,
    duration, and original soundtrack.
 

@@ -6,47 +6,45 @@ procedure.
 
 ## Runtime contract
 
-Install and pin ComfyUI v0.39.0. Do not use latest and do not substitute a
-full ComfyUI v0.48.0 checkout for this lane.
+Install and pin ComfyUI v0.48.0 from the
+`Yuvrajxms09/ComfyUI-H3-Ref2VA` fork at the revision pinned in the root
+README. Do not substitute stock ComfyUI or `latest`.
 
 The tested H3 runtime is:
 
 ~~~text
-ComfyUI package v0.39.0
+ComfyUI package v0.48.0
 V5 H3 model.py/nodes_minimax_h3.py overlay from the pinned runtime directory
-explicit no-MLP patch applied after the overlay
+native H3 packed-sequence MLP execution with tensor_split(2)
 official Ref2VA checkpoint
 FP16 video VAE
 FP32 audio VAE
 dense/default attention
 ~~~
 
-The H3 overlay is required because stock v0.39.0 does not expose the
-per-packed-row mask metadata consumed by the LipSync Lab coupling. The overlay
-also contains the tested H3 compatibility changes. The overlay base model
-contains the later MLP chunk branch, so the no-MLP patch must be applied after
-the overlay.
+The H3 overlay contains the tested per-packed-row mask metadata and H3
+compatibility changes consumed by the LipSync Lab coupling. The native MLP
+path bounds the peak intermediate buffer for large packed sequences.
 
 ## Installation
 
 Install this repository as
 `/path/to/ComfyUI/custom_nodes/ComfyUI-H3-LipSync-Lab`, install the pinned
 custom nodes below, and then run these commands from this repository checkout
-after installing ComfyUI v0.39.0:
+after installing the pinned ComfyUI fork:
 
 ~~~bash
 ./scripts/install_ref2va_v5_runtime.sh /path/to/ComfyUI
 ./scripts/install_ref2va_score_bias2_hook.sh /path/to/ComfyUI
 ~~~
 
-The installer refuses any ComfyUI version other than 0.39.0, verifies the
-overlay hashes, copies the two H3 files, applies
-patches/minimax_h3_disable_mlp_chunking.patch, and verifies:
+The installer refuses any ComfyUI version other than 0.48.0, verifies the
+overlay hashes, copies the two H3 files, and verifies:
 
 - minimax_h3_video_row_mask and the related audio/video row-time fields are
   present;
-- no active tensor_split(2) branch remains;
-- the full-sequence self.mlp(h) call is present.
+- the native tensor_split(2) branch is present;
+- the full-sequence fallback self.mlp(h) call is present.
 
 The overlay files and their hashes are in
 runtime/v5_h3_overlay/README.md and runtime/v5_h3_overlay/SHA256SUMS.
@@ -57,11 +55,10 @@ and `nodes.py` contains the matching import and call. The installer copies and
 verifies those committed files; it does not modify source code at install time.
 This is a code-level attention hook, not a workflow setting.
 
-## Runtime patches
+## Runtime integration
 
-Use the installer above for the H3 model/node overlay and no-MLP patch. The
-remaining compatibility patch is applied to the Exact Audio Lock custom-node
-checkout:
+Use the installer above for the H3 model/node overlay. The remaining
+compatibility patch is applied to the Exact Audio Lock custom-node checkout:
 
 ~~~bash
 cd /path/to/ComfyUI/custom_nodes/ComfyUI-H3-ExactAudioLock
@@ -78,10 +75,10 @@ For the 25-step regression control, use the same installation but set
 H3_SCORE_BIAS_ACTIVE=0 (or leave it unset). Do not run both modes in one
 worker process without restarting or deliberately changing the environment.
 
-patches/minimax_h3_ref2va_runtime.patch is the historical portable diff that
-documents the H3 timing and row-mask changes relative to stock v0.39.0. When
-using the pinned V5 overlay installer, do not apply that diff a second time;
-its changes are already included in the overlay snapshot.
+patches/minimax_h3_ref2va_runtime.patch is a historical portable diff that
+documents the H3 timing and row-mask changes. When using the pinned overlay
+installer, do not apply that diff a second time; its changes are already
+included in the overlay snapshot.
 
 Install the LipSync Lab repository as a custom node at the checked-out
 revision, together with the pinned dependencies listed in the root README.
@@ -118,8 +115,8 @@ The workflow is intentionally:
 
 Start ComfyUI only after the overlay and patches are installed. Then verify:
 
-1. /system_stats reports ComfyUI 0.39.0.
-2. The active model.py has the row-mask fields and no tensor_split(2).
+1. /system_stats reports ComfyUI 0.48.0.
+2. The active model.py has the row-mask fields and native tensor_split(2).
 3. /object_info exposes every class in the workflow, including
    LoraLoaderModelOnly and MiniMaxH3ExactAudioLock.
 4. LoraLoaderModelOnly lists the Pika LoRA filename.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the production Pika six-step graph on a patched Ref2VA worker."""
+"""Run the production Pika six-step graph on the pinned Ref2VA worker."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ except ModuleNotFoundError:  # Allow importing as scripts.prod_script from the r
 
 PIKA_LORA = "pika_h3_flex_ref2va_comfy_bf16.safetensors"
 PIKA_SIGMAS = "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
-COMFYUI_RUNTIME = "Yuvrajxms09/ComfyUI-H3-Ref2VA@3c0493b9dd0737cb1036cd3cbb9e26f329b44b34"
+COMFYUI_RUNTIME = "Yuvrajxms09/ComfyUI-H3-Ref2VA@de86439a7ae440f1b3c66da92987423c31cddee5"
 FPS = 24
 VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv"}
 
@@ -235,7 +235,7 @@ def main() -> int:
         "sigmas": PIKA_SIGMAS,
         "pika_lora": PIKA_LORA,
         "pika_lora_strength": 1.0,
-        "mlp_chunking": f"disabled in {COMFYUI_RUNTIME}",
+        "mlp_chunking": f"native tensor_split(2) in {COMFYUI_RUNTIME}",
         "melband": melband_enabled,
         "postprocess": False,
         "audio_mux": True,
@@ -266,7 +266,7 @@ def main() -> int:
 
     uploads = {"source": upload(base, staged_source), "audio": upload(base, staged_audio)}
     (args.run_dir / "upload_responses.json").write_text(json.dumps(uploads, indent=2) + "\n")
-    request = {"prompt": graph, "client_id": "h3-pika-no-mlp-" + uuid.uuid4().hex[:12]}
+    request = {"prompt": graph, "client_id": "h3-pika-tensor-split-" + uuid.uuid4().hex[:12]}
     (args.run_dir / "prompt_request.json").write_text(json.dumps(request, indent=2) + "\n")
     response = http_json(base, "/prompt", "POST", request)
     (args.run_dir / "prompt_response.json").write_text(json.dumps(response, indent=2) + "\n")
@@ -303,7 +303,7 @@ def main() -> int:
             downloaded_outputs.append(str(raw_path))
             if raw_path.suffix.lower() not in VIDEO_SUFFIXES:
                 continue
-            final_path = output_dir / f"pika_flex6_no_mlp_{index:02d}.mp4"
+            final_path = output_dir / f"pika_flex6_tensor_split_mlp_{index:02d}.mp4"
             output_frame_count = (
                 duration_plan.requested_frame_count if duration_plan else frames
             )
@@ -335,7 +335,7 @@ def main() -> int:
             "sigmas": PIKA_SIGMAS,
             "pika_lora": PIKA_LORA,
             "pika_lora_strength": 1.0,
-            "mlp_chunking": f"disabled in {COMFYUI_RUNTIME}",
+            "mlp_chunking": f"native tensor_split(2) in {COMFYUI_RUNTIME}",
             "melband": melband_enabled,
             "postprocess": False,
             "audio_mux": True,
