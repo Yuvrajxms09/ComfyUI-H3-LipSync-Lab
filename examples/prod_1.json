@@ -348,7 +348,7 @@
         0
       ],
       "mix_policy": "sum",
-      "overflow_policy": "error",
+      "overflow_policy": "crop",
       "legacy_start_frame": 0
     },
     "class_type": "MiniMaxH3ExactAudioLock",

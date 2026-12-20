@@ -170,6 +170,13 @@ def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
     lora["inputs"].update(model=["127", 0], lora_name=PIKA_LORA, strength_model=1.0)
     graph["h3_coupling"]["inputs"]["model"] = ["pika_lora", 0]
 
+    exact_lock = graph.get("r2v_exact_audio_lock")
+    if not isinstance(exact_lock, dict) or exact_lock.get("class_type") != "MiniMaxH3ExactAudioLock":
+        raise ValueError("Expected the production MiniMaxH3ExactAudioLock node")
+    # MelBand can expose one inclusive endpoint sample beyond the H3 timeline.
+    # Crop only that boundary sample; final mux still uses the original input audio.
+    exact_lock["inputs"]["overflow_policy"] = "crop"
+
     classes = {node.get("class_type") for node in graph.values() if isinstance(node, dict)}
     if "LipForcingNotebookPostprocess" in classes:
         raise ValueError("This isolation arm must not use AlignRestore/postprocess")
