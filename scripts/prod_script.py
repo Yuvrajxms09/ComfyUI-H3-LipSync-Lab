@@ -102,7 +102,7 @@ def mux_original_audio(
 
 
 def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
-                height: int, frames: int, prefix: str) -> dict:
+                height: int, frames: int, duration_seconds: float, prefix: str) -> dict:
     graph = copy.deepcopy(json.loads(template.read_text()))
     source = graph.get("r2v_source_video")
     if not source or source.get("class_type") != "VHS_LoadVideo":
@@ -126,6 +126,13 @@ def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
     ]
     if len(length_nodes) != 1:
         raise ValueError(f"Expected one 24-FPS H3 length expression, found {len(length_nodes)}")
+    duration_ref = length_nodes[0].get("inputs", {}).get("values.a")
+    if not isinstance(duration_ref, list) or len(duration_ref) != 2:
+        raise ValueError("The H3 length expression must be driven by one duration node")
+    duration_node = graph.get(duration_ref[0])
+    if not isinstance(duration_node, dict) or duration_node.get("class_type") != "PrimitiveFloat":
+        raise ValueError(f"Expected PrimitiveFloat duration node {duration_ref[0]!r}")
+    duration_node["inputs"]["value"] = float(duration_seconds)
     create_video = [
         node for node in graph.values()
         if isinstance(node, dict) and node.get("class_type") == "CreateVideo"
@@ -202,7 +209,7 @@ def main() -> int:
     prefix = args.run_dir.name
     graph = patch_graph(
         args.template.resolve(), staged_source.name, staged_audio.name,
-        width, height, frames, prefix,
+        width, height, frames, duration, prefix,
     )
     (args.run_dir / "submitted_graph.json").write_text(json.dumps(graph, indent=2) + "\n")
 
