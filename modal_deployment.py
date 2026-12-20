@@ -24,7 +24,7 @@ COMFY_COMMIT = "de86439a7ae440f1b3c66da92987423c31cddee5"
 EXACT_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-ExactAudioLock-H3.git"
 EXACT_COMMIT = "302180ef99ed228fc9364750ab28661479460acb"
 LAB_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-LipSync-Lab.git"
-LAB_COMMIT = "14190687e64bdc089aa1c6c0a5845dd03f1737"
+LAB_COMMIT = "82a927ec2deda397a9f6a3949a3fb2388bb319ce"
 LIPFORCING_REPO = "https://github.com/cvlab-kaist/LipForcing.git"
 LIPFORCING_COMMIT = "fc864771eb347ca3ccaaef9c0b583ff6ccc9f184"
 
