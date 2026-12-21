@@ -18,7 +18,6 @@ GPU = os.getenv("MODAL_GPU", "RTX-PRO-6000")
 VOLUME_NAME = os.getenv("MODAL_VOLUME_NAME", "hf-hub-cache-ref2va-lipsync")
 COMFY_ROOT = Path("/root/comfy/ComfyUI")
 VOLUME = modal.Volume.from_name(VOLUME_NAME)
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 COMFY_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-Ref2VA.git"
 COMFY_COMMIT = "de86439a7ae440f1b3c66da92987423c31cddee5"
@@ -28,9 +27,6 @@ LAB_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-LipSync-Lab.git"
 LAB_COMMIT = "483611a2b7cf4bab867cda375acae08388f09697"
 LIPFORCING_REPO = "https://github.com/cvlab-kaist/LipForcing.git"
 LIPFORCING_COMMIT = "fc864771eb347ca3ccaaef9c0b583ff6ccc9f184"
-H3_CORE_MODEL = PROJECT_ROOT / "optimization_repos/ComfyUI-H3-Ref2VA-memory-parity/comfy/ldm/minimax/model.py"
-H3_NODES_MODEL = PROJECT_ROOT / "optimization_repos/ComfyUI-H3-Ref2VA-memory-parity/comfy_extras/nodes_minimax_h3.py"
-LAB_ROOT = Path(__file__).resolve().parent
 
 NODE_REPOS = (
     (
@@ -127,25 +123,29 @@ image = image.run_commands(
 )
 
 if modal.is_local():
-    for path in (H3_CORE_MODEL, H3_NODES_MODEL):
+    project_root = Path(__file__).resolve().parents[2]
+    h3_core_model = project_root / "optimization_repos/ComfyUI-H3-Ref2VA-memory-parity/comfy/ldm/minimax/model.py"
+    h3_nodes_model = project_root / "optimization_repos/ComfyUI-H3-Ref2VA-memory-parity/comfy_extras/nodes_minimax_h3.py"
+    lab_root = Path(__file__).resolve().parent
+    for path in (h3_core_model, h3_nodes_model):
         if not path.is_file():
             raise FileNotFoundError(f"Missing H3 runtime overlay: {path}")
-    if not LAB_ROOT.is_dir():
-        raise FileNotFoundError(f"Missing Lab overlay: {LAB_ROOT}")
-    if "tensor_split(2)" not in H3_CORE_MODEL.read_text(encoding="utf-8"):
+    if not lab_root.is_dir():
+        raise FileNotFoundError(f"Missing Lab overlay: {lab_root}")
+    if "tensor_split(2)" not in h3_core_model.read_text(encoding="utf-8"):
         raise RuntimeError("The H3 model overlay does not contain native tensor_split(2)")
     image = image.add_local_file(
-        H3_CORE_MODEL,
+        h3_core_model,
         f"{COMFY_ROOT}/comfy/ldm/minimax/model.py",
         copy=True,
     )
     image = image.add_local_file(
-        H3_NODES_MODEL,
+        h3_nodes_model,
         f"{COMFY_ROOT}/comfy_extras/nodes_minimax_h3.py",
         copy=True,
     )
     image = image.add_local_dir(
-        str(LAB_ROOT),
+        str(lab_root),
         remote_path=str(lab_target),
         copy=True,
         ignore=[".git", ".venv", "__pycache__", "*.pyc"],
