@@ -284,7 +284,11 @@ class _AudioVideoResidualAttention:
             audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
             audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
         audio_only = audio_only * video_weights[:, None].to(audio_only.dtype)
-        full[video] = full[video] + self.strength * audio_only
+        if _memory_optimized_enabled():
+            full[video] = full[video] + self.strength * audio_only
+        else:
+            full = full.clone()
+            full[video] = full[video] + self.strength * audio_only
         return base.out_proj(full)
 
 
@@ -335,7 +339,11 @@ class _ReferenceAttenuationAttention:
             reference_rms = reference_only.float().square().mean().sqrt().clamp_min(1e-6)
             reference_only = reference_only * (target_rms / reference_rms).to(reference_only.dtype)
         reference_only = reference_only * video_weights[:, None].to(reference_only.dtype)
-        full[video] = full[video] - self.strength * reference_only
+        if _memory_optimized_enabled():
+            full[video] = full[video] - self.strength * reference_only
+        else:
+            full = full.clone()
+            full[video] = full[video] - self.strength * reference_only
         return base.out_proj(full)
 
 
@@ -555,7 +563,11 @@ class _AudioVideoReferenceAttention:
                 logging.exception("%s coupling measurement failed; disabling telemetry", LOG_PREFIX)
                 transformer_options["h3_coupling_measurement"] = None
         delta = delta * video_weights[:, None].to(delta.dtype)
-        full[video] = full[video] + delta
+        if _memory_optimized_enabled():
+            full[video] = full[video] + delta
+        else:
+            full = full.clone()
+            full[video] = full[video] + delta
         return base.out_proj(full)
 
 
