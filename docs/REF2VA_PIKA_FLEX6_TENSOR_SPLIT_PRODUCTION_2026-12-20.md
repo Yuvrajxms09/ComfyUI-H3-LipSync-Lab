@@ -46,6 +46,19 @@ labels the MLP mode as native `tensor_split(2)`. The workflow owns model
 conditioning; `scripts/prod_script.py` owns staging, completed-history
 retrieval, final audio muxing, frame validation, and run evidence.
 
+The verified Modal reproduction uses:
+
+```text
+GPU: RTX-PRO-6000
+Volume: hf-hub-cache-ref2va-lipsync
+ComfyUI: Yuvrajxms09/ComfyUI-H3-Ref2VA@de86439a7ae440f1b3c66da92987423c31cddee5
+ExactAudioLock: Yuvrajxms09/ComfyUI-H3-ExactAudioLock-H3@302180ef99ed228fc9364750ab28661479460acb
+LipSync Lab code in the Modal image: Yuvrajxms09/ComfyUI-H3-LipSync-Lab@82a927ec2deda397a9f6a3949a3fb2388bb319ce
+LipSync Lab current main documentation: ee9e5cf9259d4ad1d0fe953561847cc0c1a71b15
+LipForcing: cvlab-kaist/LipForcing@fc864771eb347ca3ccaaef9c0b583ff6ccc9f184
+Torch: 2.10.0+cu130
+```
+
 The operator-reviewed matched outputs show no observed lipsync-quality
 regression versus the earlier explicit no-MLP patch. This is tested visual
 equivalence, not bitwise or phoneme-level proof. The no-MLP patch is not the
