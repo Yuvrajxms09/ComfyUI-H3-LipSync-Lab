@@ -6,11 +6,15 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import logging
 import subprocess
 import time
 import urllib.parse
 import uuid
 from pathlib import Path
+
+
+LOG = logging.getLogger("h3_prod_runner")
 
 from run_ref2va_persistent_baseline import download, http_json, stage_media, upload
 
@@ -304,7 +308,11 @@ def main() -> int:
 
     while True:
         time.sleep(10)
-        history = http_json(base, "/history/" + urllib.parse.quote(prompt_id, safe=""))
+        try:
+            history = http_json(base, "/history/" + urllib.parse.quote(prompt_id, safe=""))
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            LOG.warning("transient history poll failure for %s: %s", prompt_id, exc)
+            continue
         entry = history.get(prompt_id)
         if not entry:
             continue
