@@ -4,8 +4,10 @@
 
 The operator selected fixed Score Bias 2 plus the notebook-parity post-decode
 mouth composite and pinned `AlignRestore` for ordinary Ref2VA output. The
-dense native baseline plus the same postprocessor remains the control and
-regression lane.
+dense native baseline plus the same postprocessor remains a diagnostic control
+and regression lane only; it is not a production fallback. The stronger
+quality lock, including the matched fresh RDJ + Discord comparison, is in
+[`REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md`](REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md).
 
 As of 2026-12-18, the ordinary production graph also includes MelBand
 RoFormer. MelBand vocals condition H3, while the production runner muxes the
@@ -160,6 +162,10 @@ graph, or a bias/time-scale sweep. Require completed history, downloaded MP4,
 and manifest proof before calling a case complete. The production runner
 intentionally does not perform live schema/object-info validation; the
 checked-in workflow is the source of truth.
+
+The production runner must never substitute the baseline runner when Score
+Bias OOMs; a baseline artifact is diagnostic-only and cannot be delivered as
+ordinary output. See the quality lock linked above.
 
 ## FPS decision — 2026-12-18
 

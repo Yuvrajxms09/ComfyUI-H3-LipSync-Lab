@@ -6,6 +6,9 @@ handoff, not a research prompt:
 
 0. `docs/REF2VA_CURRENT_PRODUCTION_STATE_2026-12-21.md` (authoritative
    current lane and fresh-chat starting point)
+   Immediately after it, read
+   `docs/REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md`; its hard
+   quality gate supersedes historical baseline-default wording.
 1. `docs/REF2VA_FRESH_CHAT_HANDOFF_2026-12-16.md`
 2. `docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`
 3. `docs/REF2VA_24FPS_PRODUCTION_AND_30FPS_REJECTION_20261218.md`
@@ -33,7 +36,7 @@ with Pika H3 Flex at six sampling intervals, native H3 packed-sequence MLP
 execution, and the notebook-parity `LipForcingNotebookPostprocess`/AlignRestore
 stage after VAE decode. This override supersedes the earlier no-postprocess
 Pika experiment and older no-LoRA wording below; the dense 25-step no-LoRA
-graph remains the regression control.
+graph remains a diagnostic control only and is never a production fallback.
 
 The deployment base is ComfyUI `v0.48.0` from the pinned
 `Yuvrajxms09/ComfyUI-H3-Ref2VA` fork at revision
@@ -81,14 +84,29 @@ the delivered output and the runner rejects a production graph that omits it.
 
 On 2026-12-17 the operator selected fixed Score Bias 2 plus the
 notebook-parity `LipForcingNotebookPostprocess`/`AlignRestore` stage for
-ordinary current-weight output. The dense native Ref2VA baseline remains the
-control/regression lane. Score Bias 2 was selected because it produces
+ordinary current-weight output. The dense native Ref2VA baseline remains a
+diagnostic control/regression lane only and is never a production fallback.
+Score Bias 2 was selected because it produces
 stronger, more useful lip/jaw movement on difficult edge cases; on easier
 videos the two lanes are generally neck-and-neck. The operator's RDJ
 Discord/Despacito review judged Score Bias 2 materially more useful, while the
 weak baseline comparison showed little or no visible lip movement. This is a
 visual quality selection, not phoneme-level timing proof and not a claim that
 Score Bias fixes Jude + Rap God.
+
+### Hard quality gate: baseline is not an OOM fallback — 2026-12-22
+
+The current production decision is documented in
+`docs/REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md`. Baseline with
+Score Bias disabled is allowed only as an explicitly requested, labeled
+diagnostic/regression A/B. It must not be delivered or silently substituted
+when Score Bias runs out of memory. The matched RDJ + Discord reruns produced
+perfect, accepted operator-reviewed lipsync with Score Bias and bad or
+insufficient visible mouth motion with baseline, despite holding the source,
+audio, resolution, six-step Pika schedule, MelBand, mask, coupling, exact
+audio lock, AlignRestore, and mux contract fixed. If Score Bias OOMs, fix the
+memory use in that path; do not disable it to obtain a lower-quality completed
+file.
 
 Use only the fixed selected configuration documented in
 `docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`. Do not run
@@ -107,7 +125,8 @@ duration grid, resolution, seed, and quality review.
 All non-Pika LoRAs tried so far damaged natural mouth/teeth appearance,
 including darker mouth interiors and altered lip/teeth contours; do not retry
 them. Pika H3 Flex six-step is the current production speed/quality lane. The
-dense 25-step/no-LoRA graph is the regression control. Runtime optimizations
+dense 25-step/no-LoRA graph is a diagnostic regression control, never a
+production fallback. Runtime optimizations
 that do not alter the conditioning contract are preferred.
 
 ### Required speedup research tracks

@@ -14,6 +14,18 @@ workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
 The `LipForcingNotebookPostprocess`/AlignRestore node is mandatory in this
 workflow; do not remove or bypass it.
 
+### Production quality gate
+
+Score Bias is mandatory for ordinary production output. Use the fixed Score
+Bias `2.0` / time scale `8.0` lane described below; do not fall back to the
+baseline with Score Bias disabled merely because baseline uses less VRAM or a
+Score Bias render OOMs. The matched RDJ + Discord review found the Score Bias
+output had perfect, accepted lipsync while the baseline output had bad or
+insufficient visible mouth motion. Baseline remains available only as an
+explicitly requested, clearly labeled diagnostic/regression control and must
+never be delivered as production output. See
+[`REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md`](docs/REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md).
+
 ## Working runtime contract
 
 - ComfyUI `0.48.0` from the pinned

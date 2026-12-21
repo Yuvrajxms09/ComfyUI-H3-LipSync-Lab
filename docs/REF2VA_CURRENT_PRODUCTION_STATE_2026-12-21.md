@@ -28,6 +28,16 @@ The lane is:
 - native 24 FPS
 - notebook-parity `LipForcingNotebookPostprocess` / AlignRestore
 
+The baseline with Score Bias disabled is not a fallback for this contract. It
+is a diagnostic control only. The hard quality decision and matched RDJ +
+Discord evidence are recorded in
+[`REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md`](REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md).
+
+If the Score Bias lane reaches an OOM, keep Score Bias enabled and investigate
+the memory use at that path. Do not disable Score Bias to make a render fit:
+the operator-reviewed baseline output had bad/insufficient visible mouth
+motion, while the matched Score Bias output had perfect, accepted lipsync.
+
 ## AlignRestore is mandatory
 
 The postprocessing node is part of the production workflow, not an optional
@@ -71,6 +81,8 @@ production contract above, especially Pika six-step sampling, native
 `tensor_split(2)`, Score Bias, MelBand conditioning, exact audio lock, fixed
 mask, and AlignRestore. Do not remove AlignRestore to make a duration test
 fit; it improves the delivered output and is required for production parity.
+Do not switch to the baseline lane to make a duration test fit either; duration
+and VRAM work must optimize the selected Score Bias path.
 
 For each duration experiment, change only the duration unless a separately
 named memory/runtime hypothesis is being tested. Record the completed history

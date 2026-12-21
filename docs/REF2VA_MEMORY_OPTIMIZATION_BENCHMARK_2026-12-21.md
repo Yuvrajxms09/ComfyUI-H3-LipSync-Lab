@@ -292,8 +292,71 @@ inference job itself:
   keep-alive for background ComfyUI work. A future architecture that needs
   Modal's durable timeout/retry semantics should wrap the complete ComfyUI
   inference in a Modal function and have that function wait for `/history`;
-  that is a larger architecture change and is not required for the immediate
-  fixed-graph test.
+  the isolated detached launcher below implements that architecture for the
+  next fixed-graph test.
+
+## Detached job launcher
+
+`modal_detached_job.py` adds the end-to-end job Function without changing the
+production web-server deployment file. It reuses the same pinned image and
+Volume, keeps native `tensor_split(2)`, and defaults to the tested memory path:
+
+- `H3_MEMORY_OPTIMIZED=1`
+- temporal-group Score Bias
+- `H3_SCORE_BIAS_QUERY_CHUNK=4096`
+- `H3_ATTENTION_QUERY_CHUNK=4096`
+- non-contiguous native H3 Q/K/V views
+- six-hour Modal function timeout, one container, no automatic retry, and a
+  60-second post-completion scaledown window
+
+The local entrypoint uploads the source and audio to a unique Volume directory,
+calls `run_ref2va_job.spawn(...)`, writes the returned FunctionCall ID to a
+local record, and exits. The remote Function starts ComfyUI, invokes the
+existing `prod_script.py` against localhost, waits for completed history,
+downloads and muxes the final video, validates it with `ffprobe`, and commits
+the run evidence to the Volume. A local controller or chat session is therefore
+not part of the inference lifecycle.
+
+The launch command is:
+
+```bash
+cd optimization_repos/ComfyUI-H3-LipSync-Lab-memory-parity
+modal run --detach modal_detached_job.py::launch \
+  --source /absolute/path/to/source.mp4 \
+  --audio /absolute/path/to/man_speak.wav \
+  --duration 30 \
+  --resolution 1920x1088
+```
+
+The launcher has passed local syntax, Ruff, Modal CLI argument parsing, and
+registration checks. It has not yet been used to claim a new render result;
+the first execution must still produce completed history, the downloaded MP4,
+the saved manifest, the `ffprobe` report, and the existing quality review.
+
+### Detached launcher bootstrap record
+
+The first two detached submissions were stopped after remote startup failed
+before ComfyUI initialization because the sibling `modal_deployment.py` source
+mount was not importable during Modal Function bootstrap:
+
+- `fc-01MACRNJRNM111J47TGBPG9TRN` — `ModuleNotFoundError: No module named
+  'modal_deployment'`
+- `fc-01MACRQKB77X4BKEMX1GPJ9XMG` — the same import failure
+
+No inference, denoising, or GPU model load occurred in either call. The launcher
+now adds `modal_deployment.py` explicitly to the job image and assigns that
+image to `run_ref2va_job`; the failed ephemeral app records were stopped.
+
+The corrected call is active:
+
+- FunctionCall: `fc-01MACRTAAN3E1HAPBFC3EK1V90`
+- app: `ap-9BKLZYtH5ioIAlbVnRIYKD`
+- run id: `ref2va_memory_compiler_detached_30s_20261221_fix2`
+- status: `running`, with ComfyUI ready at `2026-12-21T17:01:51Z`
+
+This is launch evidence only. The run still requires completed history, a
+downloaded MP4, AlignRestore, original-audio mux, `ffprobe`, and quality review
+before it can be credited as a 30-second success.
 
 This incident changes the next operational hypothesis, not the memory result:
 the compiler/time-group path reached at least `3/6`, but the run is
@@ -320,4 +383,99 @@ inconclusive for 30s completion until the worker lifecycle is made durable.
   chunks. Its bias is likewise constant across spatial rows in a time slice;
   this directly supports the next hypothesis, while its steering semantics are
   not being imported into the production graph.
+
+## 704-class baseline mux defect found on 2026-12-22
+
+The two RDJ 704-class baseline inferences completed successfully with the
+correct source, Discord/Rap God WAVs, Pika H3 Flex six-step schedule, Score
+Bias disabled, MelBand conditioning, and notebook-parity AlignRestore. The raw
+ComfyUI MP4 for each case was 1248x704, 24 FPS, 107 frames, with a full 4.45s
+audio stream. The staged WAVs were byte-for-byte identical to the intended
+local inputs.
+
+The delivered final MP4s were invalid: their AAC streams were only 1.664s even
+though the video was 4.458333s. This was not an inference, lipsync, or model
+duration failure. The bug was in `mux_original_audio`: the pinned Modal image
+uses FFmpeg 5.1, and the combination of re-encoding the already-valid H.264
+video with `-frames:v` while mapping the separate audio stream could terminate
+the audio early. The runner validated only video frame count, so it incorrectly
+marked both files complete.
+
+The isolated Modal probe reproduced the behavior with the exact remote files.
+Stream-copying the generated H.264 video and encoding only the supplied WAV
+preserved the full audio stream. `mux_original_audio` now validates the source
+audio, validates the raw video frame count before muxing, uses H.264 stream
+copy with no `-frames:v`/`-r`/unbounded `apad` in the final mux, and validates
+the final audio duration before writing a successful manifest. The baseline
+manifest also now records `scheduler=manual_sigmas`, matching the submitted
+graph.
+
+The earlier 704-class files remain retained as failed delivery artifacts and
+must not be used for quality comparison. Because the raw ComfyUI videos were
+already complete, no inference rerun was necessary: the corrected deliveries
+were produced by remuxing the saved raw video streams with the exact staged
+WAVs and then passing the new audio-duration validation:
+
+- `runs/rdj_704_pika6_baseline_discord_rapgod_20261222_retry2/discord/output/rdj_704_pika6_baseline_discord_fixed_audio.mp4`
+- `runs/rdj_704_pika6_baseline_discord_rapgod_20261222_retry2/rapgod/output/rdj_704_pika6_baseline_rapgod_fixed_audio.mp4`
+
+Both corrected artifacts are 1248x704, 24 FPS, 107 frames, with a 4.450000s
+mono AAC stream and a 4.458333s video container duration. This repairs only
+the delivery mux; it does not claim a new inference result.
+
+## Fresh Discord baseline rerun after mux fix
+
+At the operator's request, the Discord case was rerun once with the corrected
+runner. This was a new inference, not a remux of the earlier defective file:
+
+- Modal app: `ap-gq64o6RCAoS2n9OZIadFA9`
+- Function call: `fc-01MAD2XWYA5TSGERB7J716RHBT`
+- prompt: `66dd4cc2-0327-46b2-a539-f5145760407e`
+- batch: `rdj_704_discord_baseline_muxfix2_20261222`
+- completed ComfyUI time: `200.38s`
+- steps: `6`; sampler: `lcm`; scheduler: `manual_sigmas`
+- Pika H3 Flex LoRA: enabled at strength `1.0`
+- Score Bias: disabled
+- MelBand: enabled
+- AlignRestore: `LipForcingNotebookPostprocess`
+- final mux: stream-copy generated H.264 plus original Discord WAV
+
+The downloaded artifact is
+`runs/rdj_704_discord_baseline_muxfix2_20261222/output/`
+`rdj_704_discord_baseline_muxfix2.mp4`. It probes as 1248x704, 24 FPS, 107
+frames, 4.458333s video, and a complete 4.450000s mono AAC audio stream.
+
+## Fresh RDJ + Discord Score Bias rerun
+
+The matched Score Bias arm was then run as a separate Discord-only detached
+job, using the same RDJ source, audio, 1248x704 resolution, six-step Pika
+schedule, MelBand, coupling, mask, exact audio lock, and AlignRestore. The
+only intended behavior-changing comparison variable was Score Bias enabled
+through the memory-safe temporal-group implementation. The temporal grouping
+was an internal memory change intended to preserve the production math and
+output contract:
+
+- Modal app: `ap-OtIdDdCeAUpYj93vS8hOY4`
+- Function call: `fc-01MAD3DM0WW93HVH3RRTQFRG5J`
+- prompt: `c6200674-c30e-410c-b3c8-e34dc76fd910`
+- run id: `rdj_704_discord_scorebias_20261222`
+- Score Bias: active, `bias=2.0`, `time_scale=8.0`
+- runtime: `H3_MEMORY_OPTIMIZED=1`, temporal groups, query chunks `4096`
+- confirmed trace: `rows=1078`, `keys=676`, `temporal_groups=32`,
+  `max_group_rows=40`, `mask_rows=1`
+- sampler: all `6/6`; ComfyUI execution time `209.33s`
+- final app: stopped after artifact verification
+
+The final artifact is
+`runs/rdj_704_discord_scorebias_20261222/output/rdj_704_discord_scorebias.mp4`.
+It probes as 1248x704, 24 FPS, 107 frames, 4.458333s video, and a complete
+4.450000s mono AAC stream. This is a completed Score Bias output, not a
+baseline remux.
+
+The production-quality decision from this matched pair is a hard no on
+baseline fallback. The operator found the Score Bias output to have the
+perfect, accepted lipsync and the baseline output to have bad or insufficient
+visible mouth motion. Baseline may remain a labeled diagnostic control, but it
+must not be delivered merely because it avoids a Score Bias OOM. See
+[`REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md`](REF2VA_SCORE_BIAS_PRODUCTION_QUALITY_LOCK_2026-12-22.md).
 
