@@ -111,14 +111,45 @@ slice have the same key-bias vector. We can preserve the exact formula while
 passing a broadcast mask of shape `[1, 1, 1, all_keys]` for each temporal slice
 instead of `[1, 1, query_tile, all_keys]`.
 
-This is the next isolated test. It changes only the Score Bias mask
-representation; it does not change the bias strength, audio rows, mask
-geometry, Pika schedule, MLP split, sampler, seed, or postprocess contract.
+This was implemented in commit `856dfb6` and deployed as the next isolated
+test. It changes only the Score Bias mask representation; it does not change
+the bias strength, audio rows, mask geometry, Pika schedule, MLP split,
+sampler, seed, or postprocess contract.
 
 The implementation must log the number and size of temporal groups. A successful
 20/25-second history and downloaded MP4 are required before treating the change
 as a real result. A completed render must still pass the existing AlignRestore,
 audio-lock, ffprobe, and visual-quality checks.
+
+## Time-group test evidence
+
+The dedicated time-group apps used the operator's 1920x1088 source and
+`man_speak.mp3`, with the same 20.0s/25.0s duration pair and the same
+production graph. The 20s prompt was
+`697628fe-4ee8-4746-a01f-4e01ae135934`; the 25s prompt was
+`b014860d-9fbe-4f6e-aded-7c57d0924106`.
+
+The 20s worker reached the new Score Bias implementation and logged
+`rows=21536`, `keys=1924`, `temporal_groups=142`, `max_group_rows=220`,
+`query_chunk=4096`, and `mask_rows=1`. It then completed denoising interval
+1/6 at about 16 minutes, proving that the former Score Bias allocation gate
+was bypassed. At the time of this update it is still running; no final history
+or output has been credited yet.
+
+The 25s worker also reached the new Score Bias implementation and logged
+`rows=27112`, `keys=2320`, `temporal_groups=177`, `max_group_rows=220`,
+`query_chunk=4096`, and `mask_rows=1`. It did not throw the former Score Bias
+OOM. It then aborted with
+`c10::AcceleratorError: CUDA error: invalid argument` from
+`CUDAMallocAsyncAllocator::free_impl`, with the Python stack entering the
+reference-only attention call. Modal restarted the web server, so there is no
+completed `/history` entry or MP4 for this prompt. This is an allocator/runtime
+regression or pressure failure, not evidence of a successful render and not a
+Score Bias OOM.
+
+The follow-up branch commit `cb4f2f1` materializes only the bounded reference
+K/V slices before passing them to ComfyUI's single-owner attention wrapper.
+This is isolated and has passed static checks; it has not yet been rendered.
 
 ## Research references inspected
 
