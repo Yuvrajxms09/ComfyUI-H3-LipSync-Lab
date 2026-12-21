@@ -185,10 +185,31 @@ original-audio mux were verified under
 `postprocess=true`, `postprocess_node=LipForcingNotebookPostprocess`, and
 `audio_mux=true`.
 
+Its ComfyUI execution time was `01:42:49`. The six sampler intervals advanced
+at approximately 16:00 each (about 1:36 of sampler work); the remainder was
+VAE decode, LipForcing/AlignRestore, output creation, and original-audio mux.
+
 The 25s prompt
-`1c003ab5-5326-4d90-a44e-7e6a688e1d57` reached interval 3/6 under the same
-conditions at the time of this update. It remains active; the exact-PID
-watchers stop each app 60 seconds after its runner exits.
+`1c003ab5-5326-4d90-a44e-7e6a688e1d57` reached `6/6` at `2:28:51` of sampler
+time without an OOM or allocator error. It is still in VAE/postprocess
+finalization at the time of this update, so completed `/history`, downloaded
+MP4, and ffprobe evidence are still pending. Its repeated interval cadence was
+approximately 24:49 per interval. The exact-PID watcher stops the app 60
+seconds after the runner exits.
+
+## 30s timing evidence
+
+The 30s prompt `7a7b24ae-1309-4e0a-997d-78412cf5f2f5` uses the same isolated
+compiler-workaround image and the same 1920x1088 production graph. It reached
+`1/6` at `37:07`, with the progress estimate
+`<3:05:36, 2227.38s/it`; its Score Bias dimensions were
+`rows=33570`, `keys=2774`, `temporal_groups=217`, and `max_group_rows=220`.
+This gives an approximate sampler total of `3:42:43` if the first-interval
+cadence holds, before VAE/postprocess/mux finalization. The deployed worker
+still has the original three-hour Modal timeout (`10800` seconds), so it is
+likely to need a clean replacement deployment with a five-hour timeout if it
+does not finish within the current worker lifetime. No duplicate replacement
+was started while this job remained active.
 
 The app name contains `compiler` because the test scopes
 `disable_comfy_compiler=True` around the patched H3 forward to bypass AIMDO
