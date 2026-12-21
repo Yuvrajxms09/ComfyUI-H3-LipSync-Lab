@@ -151,6 +151,15 @@ The follow-up branch commit `cb4f2f1` materializes only the bounded reference
 K/V slices before passing them to ComfyUI's single-owner attention wrapper.
 This is isolated and has passed static checks; it has not yet been rendered.
 
+Additional source inspection found the same allocator signature in an open
+ComfyUI report for a patched H3-like model: `c10::AcceleratorError: CUDA error:
+invalid argument` from `CUDAMallocAsyncAllocator::free_impl` under
+ComfyUI's AIMDO malloc graph, with `--disable-comfy-compiler` eliminating the
+abort. The Star7 H3 implementation independently scopes that workaround to its
+patched H3 forward rather than changing model math. The isolated branch now
+contains the same scoped, output-neutral guard in commit `f9b2a84`; it is the
+next runtime variable to test alongside the bounded reference K/V slices.
+
 ## Research references inspected
 
 - ComfyUI issue [#15781](https://github.com/Comfy-Org/ComfyUI/issues/15781):
