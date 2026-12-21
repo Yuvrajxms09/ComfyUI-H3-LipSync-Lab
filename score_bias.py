@@ -81,7 +81,11 @@ def _apply_flex_attention(
     selected_keys = torch.zeros(q.shape[2], dtype=torch.bool, device=q.device)
     selected_keys[key_indices] = True
 
-    result = q.new_empty((q.shape[0], q.shape[1], video.numel(), q.shape[3]))
+    # FlexAttention returns [B, H, Q, D].  The surrounding H3 attention
+    # contract, including `full` below, is [B, Q, H * D].  Keep the output in
+    # that contract so the packed-row replacement remains shape- and order-
+    # preserving.
+    result = q.new_empty((q.shape[0], video.numel(), q.shape[1] * q.shape[3]))
     for start in range(0, video.numel(), query_chunk):
         stop = min(start + query_chunk, video.numel())
         query_arg = q[:, :, video[start:stop], :]
@@ -92,11 +96,15 @@ def _apply_flex_attention(
             bias = BIAS * torch.exp(-0.5 * (dt / TIME_SCALE).square())
             return score + bias.to(score.dtype) * selected_keys[kv_idx].to(score.dtype)
 
-        result[:, :, start:stop, :] = flex_attention(
+        flex_output = flex_attention(
             query_arg,
             k,
             v,
             score_mod=score_mod,
+        )
+        result[:, start:stop, :] = (
+            flex_output.transpose(1, 2)
+            .reshape(q.shape[0], stop - start, q.shape[1] * q.shape[3])
         )
 
     if not transformer_options.get("h3_native_audio_key_bias_logged"):
