@@ -7,9 +7,12 @@ Production handoff for the current MiniMax H3 Ref2VA lipsync lane.
 - Workflow: [examples/prod_1.json](examples/prod_1.json)
 - Inference runner: [scripts/prod_script.py](scripts/prod_script.py)
 - Modal image definition: [modal_deployment.py](modal_deployment.py)
+- Authoritative fresh-chat state: [docs/REF2VA_CURRENT_PRODUCTION_STATE_2026-12-21.md](docs/REF2VA_CURRENT_PRODUCTION_STATE_2026-12-21.md)
 
 Use `prod_1.json` with `prod_script.py`. Do not substitute an older 25-step
 workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
+The `LipForcingNotebookPostprocess`/AlignRestore node is mandatory in this
+workflow; do not remove or bypass it.
 
 ## Working runtime contract
 

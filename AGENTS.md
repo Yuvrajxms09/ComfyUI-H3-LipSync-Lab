@@ -4,6 +4,8 @@ Read these before changing the H3 lipsync node or proposing a render. A fresh
 chat must start with the first document; it is the current operational
 handoff, not a research prompt:
 
+0. `docs/REF2VA_CURRENT_PRODUCTION_STATE_2026-12-21.md` (authoritative
+   current lane and fresh-chat starting point)
 1. `docs/REF2VA_FRESH_CHAT_HANDOFF_2026-12-16.md`
 2. `docs/REF2VA_SCORE_BIAS2_ALIGNRESTORE_SELECTED_LANE_2026-12-17.md`
 3. `docs/REF2VA_24FPS_PRODUCTION_AND_30FPS_REJECTION_20261218.md`
@@ -24,7 +26,7 @@ handoff, not a research prompt:
 18. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`
 19. `docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`
 
-## Current production override — Pika six-step + AlignRestore lane — 2026-12-20
+## Current production override — Pika six-step + AlignRestore lane — 2026-12-21
 
 The current production lane for this repository is the direct Ref2VA runtime
 with Pika H3 Flex at six sampling intervals, native H3 packed-sequence MLP
@@ -68,6 +70,12 @@ both OOM'd, as did the recorded 30s test, but each duration OOM is evidence for
 that exact run and memory state, not a universal H3 ceiling. See
 `docs/REF2VA_DURATION_LIMITS_2026-12-21.md` for the prompt IDs and allocation
 evidence.
+
+The next engineering objective is to unlock longer 1080-class renders in the
+roughly 25–35 second range. Keep the complete production contract fixed while
+testing duration. In particular, `LipForcingNotebookPostprocess`/AlignRestore
+is mandatory in `prod_1.json` and must not be removed or bypassed; it improves
+the delivered output and the runner rejects a production graph that omits it.
 
 ## Current decision — selected Score Bias 2 + AlignRestore lane
 
