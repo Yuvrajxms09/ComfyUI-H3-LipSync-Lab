@@ -26,6 +26,14 @@ H3_MEMORY_OPTIMIZED=1
 The default query tile is 4096 rows. It can be made explicit with
 `H3_SCORE_BIAS_QUERY_CHUNK=<positive integer>`.
 
+The optimized path now groups contiguous video rows by their H3 temporal
+position. Spatial rows in one temporal slice have the same
+`abs(video_time - audio_time)` bias, so the attention call receives one
+broadcast `[1, 1, 1, all_packed_keys]` vector for that group. This preserves
+the per-row score exactly while removing the query-axis multiplication from
+the temporary mask. Very large or irregular groups are still split by the
+same query-tile limit.
+
 ### Native H3 Q/K/V layout
 
 The Lab attention override previously called `.contiguous()` on all three

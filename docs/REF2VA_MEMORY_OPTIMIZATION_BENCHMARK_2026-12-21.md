@@ -1,0 +1,144 @@
+# Ref2VA 1080-class memory benchmark — 2026-12-21
+
+This record covers the isolated memory-parity branch, not the production
+checkout. The production graph and quality contract were unchanged:
+
+- official Ref2VA checkpoint and pinned H3 runtime;
+- native six-step Pika H3 Flex lane with native H3 `tensor_split(2)` MLP;
+- dense/default attention, Score Bias `2.0` / time scale `8.0`;
+- fixed LipForcing mask, exact audio lock, MelBand conditioning;
+- exactly one `LipForcingNotebookPostprocess` / AlignRestore node;
+- original input audio muxed once by `prod_script.py`.
+
+## What the isolated patch changed
+
+The worker was built from Lab main `483611a` plus the isolated branch ending at
+`7a28c6c`, with the H3 runtime from
+`de86439a7ae440f1b3c66da92987423c31cddee5` plus the isolated runtime commit
+`b9639a2c`.
+
+`H3_MEMORY_OPTIMIZED=1` enabled two runtime-preserving changes:
+
+1. H3 Q/K/V views were kept non-contiguous where the pinned native runtime can
+   consume them, avoiding three full-sequence `.contiguous()` copies.
+2. Score Bias was evaluated in query tiles. The bias values and packed-row
+   ordering were unchanged, but each tile still allocated a dense additive mask
+   of shape `[1, 1, query_tile, all_keys]`.
+
+The native MLP split remained active. It was not removed, replaced, or moved to
+the runner.
+
+## Actual 1080-class runs
+
+Both runs used the same 1920x1088 source staging and the real
+`man_speak.mp3` audio supplied by the operator. Both apps passed health and
+schema preflight, reported ComfyUI 0.48.0 / Torch 2.10.0+cu130 / RTX PRO 6000,
+and logged the memory flags before the prompt was submitted.
+
+### 20 seconds
+
+- app: `ref2va-memory-parity-1080-20s-r2-20261221`
+- prompt: `48b446f3-3855-433e-b044-5399045bf722`
+- run directory: `runs/ref2va_memory_parity_1080_20s_20261221_retry2`
+- environment: `H3_SCORE_BIAS_QUERY_CHUNK=4096`,
+  `H3_ATTENTION_QUERY_CHUNK=4096`
+- completed history: yes, with error
+- failure node: `125 / SamplerCustomAdvanced`
+- direct allocation: `Requested 3.49 GiB`; current PyTorch allocation
+  `38.80 GiB`; CUDA free `22.91 GiB`
+- stack: `score_bias.py:132 torch.zeros`, called by the H3 attention wrapper
+- no denoising step completed; no VAE decode, AlignRestore, CreateVideo, or
+  audio mux occurred
+
+### 25 seconds
+
+- app: `ref2va-memory-parity-1080-25s-r2-20261221`
+- prompt: `2332494b-b5e7-4ad3-b295-20df5ba00f3f`
+- run directory: `runs/ref2va_memory_parity_1080_25s_20261221_retry2`
+- environment: `H3_SCORE_BIAS_QUERY_CHUNK=4096`,
+  `H3_ATTENTION_QUERY_CHUNK=4096`
+- completed history: yes, with error
+- failure node: `125 / SamplerCustomAdvanced`
+- direct allocation: `Requested 4.34 GiB`; current PyTorch allocation
+  `48.21 GiB`; CUDA free `16.58 GiB`
+- stack: `score_bias.py:132 torch.zeros`, called by the H3 attention wrapper
+- no denoising step completed; no VAE decode, AlignRestore, CreateVideo, or
+  audio mux occurred
+
+## What improved
+
+The direct Score Bias temporary request was reduced from the historical full
+matrix request of about `18.36 GiB` on the old 20-second run to `3.49 GiB` on
+the tiled 20-second run. The 25-second run also entered through the tiled path
+and requested `4.34 GiB`, instead of reaching the old H3 K/V contiguous failure
+first.
+
+The full-sequence Q/K/V `.contiguous()` copies were removed from the isolated
+H3 attention seam. This change was active in the worker, but the run failed
+before the execution reached a completed denoising step, so it has not yet
+been credited with an end-to-end memory win.
+
+## What did not improve
+
+The worker still materialized a large additive mask for every Score Bias tile.
+The allocation was smaller, but it remained proportional to
+`query_tile * all_keys`. At 25 seconds, the increased packed sequence also
+left less headroom, so the smaller tile did not make the job fit.
+
+Both optimized runs failed at Score Bias before the H3 K/V attention path could
+be exercised. Therefore the current result does not disprove the prior 25-second
+K/V contiguous OOM; it shows that Score Bias is now the earlier gate. The MLP
+was not the active failure site in either run.
+
+Async weight offloading was present in the ComfyUI logs, but it cannot rescue a
+single device allocation that still exceeds the remaining CUDA headroom. It is
+useful for the resident-weight/activation tradeoff and for later stages, not a
+replacement for removing this materialized Score Bias matrix.
+
+SageAttention was not a direct fix for this error. The ComfyUI Sage dispatcher
+falls back to PyTorch when a mask is present unless the installed Sage build
+explicitly supports masks. Even a masked Sage kernel would receive the already
+materialized mask from the caller. Sage is therefore a possible speed/memory
+optimization for the unmasked base attention, but not the current Score Bias
+allocation unless the Score Bias representation is changed first.
+
+## Next falsifiable implementation hypothesis
+
+H3 video rows share the same first (time) coordinate for all spatial tokens in
+one temporal slice. The Score Bias formula depends on that time coordinate and
+the key time, not on spatial position. Therefore all query rows in one temporal
+slice have the same key-bias vector. We can preserve the exact formula while
+passing a broadcast mask of shape `[1, 1, 1, all_keys]` for each temporal slice
+instead of `[1, 1, query_tile, all_keys]`.
+
+This is the next isolated test. It changes only the Score Bias mask
+representation; it does not change the bias strength, audio rows, mask
+geometry, Pika schedule, MLP split, sampler, seed, or postprocess contract.
+
+The implementation must log the number and size of temporal groups. A successful
+20/25-second history and downloaded MP4 are required before treating the change
+as a real result. A completed render must still pass the existing AlignRestore,
+audio-lock, ffprobe, and visual-quality checks.
+
+## Research references inspected
+
+- ComfyUI issue [#15781](https://github.com/Comfy-Org/ComfyUI/issues/15781):
+  SageAttention did not change the H3 OOM caused by the sampling working set;
+  the issue separates resident-weight budgeting from activation memory.
+- PyTorch [FlexAttention](https://pytorch.org/blog/flexattention/):
+  `score_mod` can apply a position-dependent bias inside a fused kernel without
+  materializing an SxS bias. This is a credible later implementation, but it
+  needs a Torch 2.10/Blackwell canary and numerical parity check before entering
+  production.
+- ComfyUI open PR [#18411](https://github.com/Comfy-Org/ComfyUI/pull/18411):
+  boolean-mask support in other attention paths does not solve this floating
+  additive Score Bias allocation.
+- `jiangzechunwnl-source/ComfyUI-H3-LowVRAM`: full-K/V attention with 1024-row
+  Q/MLP chunking; relevant to generic activation memory, but its unmasked
+  attention path does not remove this Score Bias matrix.
+- `anitman/H3MotionRefSteer`: a high-signal H3 implementation that uses one
+  broadcast `[1,1,1,S]` key-bias vector per time group and 4096-row query
+  chunks. Its bias is likewise constant across spatial rows in a time slice;
+  this directly supports the next hypothesis, while its steering semantics are
+  not being imported into the production graph.
+

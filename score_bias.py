@@ -109,10 +109,13 @@ def _apply_enabled(full, q, k, v, base, transformer_options):
         attention_containers = AttentionTensorContainer
 
     # The legacy path materializes [1, 1, Q_video, K_all] even though the
-    # non-zero bias only touches the selected audio keys.  That allocation is
-    # the direct 1080-class 20s OOM site.  Query tiling keeps the exact same
-    # additive mask values and dense attention semantics while bounding the
-    # temporary mask to [1, 1, tile, K_all].
+    # non-zero bias only touches the selected audio keys. H3 video rows are
+    # ordered by temporal slice, and every spatial row in one slice has the
+    # same first position coordinate. The bias therefore has one exact key
+    # vector per temporal slice; it does not need one value per query row.
+    # Query tiling is retained as a bound for unusually large or irregular
+    # groups, while the normal path passes [1, 1, 1, K_all] and relies on
+    # attention's broadcast semantics.
     query_chunk = explicit_chunk
     if query_chunk is None and _memory_optimized_enabled():
         query_chunk = 4096
@@ -123,46 +126,69 @@ def _apply_enabled(full, q, k, v, base, transformer_options):
     # untouched and editable rows are replaced below.  Mutating this fresh
     # attention result avoids another full packed-sequence allocation.
     result = full
-    for start in range(0, video.numel(), query_chunk):
-        stop = min(start + query_chunk, video.numel())
-        query_slice = video[start:stop]
-        dt = (query_times[start:stop, None] - key_times[None, :]).abs()
-        local_bias = BIAS * torch.exp(-0.5 * (dt / TIME_SCALE).square())
 
+    # Keep group detection on the device. Only the compact boundary list is
+    # synchronized to Python; copying every video timestamp to the host would
+    # itself become a long-sequence memory and latency regression.
+    group_start_flags = torch.ones(
+        query_times.numel(), dtype=torch.bool, device=q.device
+    )
+    if query_times.numel() > 1:
+        group_start_flags[1:] = query_times[1:] != query_times[:-1]
+    group_starts = torch.nonzero(group_start_flags, as_tuple=False).flatten().tolist()
+    group_stops = group_starts[1:] + [video.numel()]
+    max_group_rows = 0
+
+    for group_start, group_stop in zip(group_starts, group_stops):
+        max_group_rows = max(max_group_rows, group_stop - group_start)
+        # The position coordinate is constant within this contiguous group.
+        group_time = query_times[group_start]
+        local_bias = BIAS * torch.exp(
+            -0.5 * ((group_time - key_times).abs() / TIME_SCALE).square()
+        )
         additive = torch.zeros(
-            (1, 1, stop - start, q.shape[2]), dtype=q.dtype, device=q.device
+            (1, 1, 1, q.shape[2]), dtype=q.dtype, device=q.device
         )
         additive[..., key_indices] = local_bias.to(dtype=q.dtype)
-        query_arg = q[:, :, query_slice, :]
-        key_arg = k
-        value_arg = v
-        if attention_containers is not None:
-            query_arg = attention_containers(query_arg)
-            key_arg = attention_containers(key_arg)
-            value_arg = attention_containers(value_arg)
-        biased = optimized_attention(
-            query_arg,
-            key_arg,
-            value_arg,
-            base.heads,
-            preferred_attention=base.comfy_attention,
-            mask=additive,
-            skip_reshape=True,
-            transformer_options=transformer_options,
-        ).squeeze(0)
-        result[query_slice] = biased
+
+        for start in range(group_start, group_stop, query_chunk):
+            stop = min(start + query_chunk, group_stop)
+            query_slice = video[start:stop]
+            query_arg = q[:, :, query_slice, :]
+            key_arg = k
+            value_arg = v
+            if attention_containers is not None:
+                query_arg = attention_containers(query_arg)
+                key_arg = attention_containers(key_arg)
+                value_arg = attention_containers(value_arg)
+            biased = optimized_attention(
+                query_arg,
+                key_arg,
+                value_arg,
+                base.heads,
+                preferred_attention=base.comfy_attention,
+                mask=additive,
+                skip_reshape=True,
+                transformer_options=transformer_options,
+            ).squeeze(0)
+            result[query_slice] = biased
+
+        del additive, local_bias
 
     if not transformer_options.get("h3_native_audio_key_bias_logged"):
         transformer_options["h3_native_audio_key_bias_logged"] = True
         LOG.info(
             "native audio-key score bias active: rows=%d keys=%d bias=%.3f "
-            "time_scale=%.3f common_audio_times=%d query_chunk=%d",
+            "time_scale=%.3f common_audio_times=%d query_chunk=%d "
+            "temporal_groups=%d max_group_rows=%d mask_rows=1",
             video.numel(),
             key_indices.numel(),
             BIAS,
             TIME_SCALE,
             common_count,
             query_chunk,
+            len(group_starts),
+            max_group_rows,
         )
     return result
 
