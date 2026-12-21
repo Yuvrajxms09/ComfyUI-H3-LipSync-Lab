@@ -209,17 +209,95 @@ compiler-workaround image and the same 1920x1088 production graph. It reached
 `<3:05:36, 2227.38s/it`; its Score Bias dimensions were
 `rows=33570`, `keys=2774`, `temporal_groups=217`, and `max_group_rows=220`.
 This gives an approximate sampler total of `3:42:43` if the first-interval
-cadence holds, before VAE/postprocess/mux finalization. The deployed worker
-still has the original three-hour Modal timeout (`10800` seconds), so it is
-likely to need a clean replacement deployment with a five-hour timeout if it
-does not finish within the current worker lifetime. No duplicate replacement
-was started while this job remained active.
+cadence holds, before VAE/postprocess/mux finalization. The original worker
+for this prompt had the three-hour Modal timeout (`10800` seconds), so it was
+superseded by a fresh six-hour deployment before the 30s attempt was allowed
+to continue.
 
 The app name contains `compiler` because the test scopes
 `disable_comfy_compiler=True` around the patched H3 forward to bypass AIMDO
 malloc-graph replay. This is a ComfyUI runtime allocator/replay workaround,
 not a TorchInductor model compilation and not a change to the H3 attention
 math.
+
+## 30s six-hour deployment lifecycle incident
+
+The replacement app was
+`ref2va-memory-compiler-1080-30s-6h-20261221`, deployed at 18:41:01 local
+time with `MODAL_WORKER_TIMEOUT_SECONDS=21600`. The fresh prompt was
+`27e8c6f3-a922-4d7e-8008-b191ef500e8d`. It used the same 1920x1088 source,
+`man_speak.mp3`, production graph, native `tensor_split(2)`, temporal-group
+Score Bias, 4096-row query chunks, compiler workaround, Pika six-step lane,
+AlignRestore node, and final original-audio mux contract.
+
+The Modal dashboard call history proves the following sequence:
+
+1. `/history/<prompt_id>` polling returned HTTP 200 approximately every
+   10.9 seconds through `20:45:42`.
+2. ComfyUI emitted `50% ... 3/6 [1:54:45<1:54:41, 2293.93s/it]` at
+   `20:44:07`. This is the last sampler progress marker.
+3. The next status request at `21:34:44` was a fresh `/queue` call with a
+   `12.45s` startup phase. The replacement ComfyUI instance reported an empty
+   queue and an empty history for the original prompt.
+4. No completed `/history` entry, output descriptor, MP4, AlignRestore result,
+   or muxed artifact exists in
+   `runs/ref2va_memory_compiler_1080_30s_6h_20261221/`. The app was then
+   explicitly stopped at `21:39:37`.
+
+The app and dashboard streams contain no Python traceback,
+`torch.OutOfMemoryError`, CUDA invalid-argument message, preemption message,
+or heartbeat-timeout text. Therefore this run must not be recorded as a 30s
+memory OOM. The confirmed failure is loss of the ComfyUI worker/container
+after `3/6`; the exact platform termination reason is not preserved in the
+app-level log stream.
+
+The deployment configuration explains why the six-hour timeout did not
+protect the render. The Modal function is a `serve` web endpoint; `/prompt`
+returns quickly and ComfyUI performs the actual generation in its background
+queue. Modal therefore does not see the denoising operation as one six-hour
+function call. The dashboard showed `Timeout=21600`, but also
+`Max retries=None`, `Min containers=None`, `Max containers=1`, and
+`Scaledown window=900s`. The local controller was interrupted and the
+dashboard shows no history calls after `20:45:42`; that leaves the web
+endpoint idle from Modal's perspective even if ComfyUI is still computing.
+The most likely lifecycle path is that the container was subsequently
+reclaimed/replaced after the controller stopped polling. A host failure,
+heartbeat failure, or other platform termination cannot be ruled out from the
+retained app logs, but there is no evidence that the H3 memory path raised the
+previous Score Bias or K/V OOM here.
+
+## Required launch safeguards for another long run
+
+The next 20–35s launch must keep the worker alive independently of the chat
+controller and must treat the Modal web server as infrastructure, not as the
+inference job itself:
+
+- Set `scaledown_window` to at least the full expected wall time, preferably
+  the same six-hour window, or set `min_containers=1` for the single-run app.
+  The explicit completion watcher can still stop the unique app 60 seconds
+  after completed history, downloaded MP4, ffprobe, AlignRestore, and mux
+  verification.
+- Run the local controller/watcher as a durable detached process that survives
+  a chat-turn interruption. It must continue polling `/history` and record a
+  transient-poll warning instead of disappearing silently.
+- Capture the running Modal container ID before the prompt and poll the Modal
+  dashboard/CLI container state. A container-ID change is a worker-replacement
+  event, not a successful retry. Do not resubmit automatically, because a new
+  ComfyUI instance has no in-memory history for the old prompt.
+- Save Modal app logs plus system/container logs during the run. The app-level
+  ComfyUI stream alone cannot distinguish a CUDA exception from a platform
+  restart. If the worker disappears, preserve the prompt ID, last sampler
+  marker, container ID, and exact termination evidence before any new launch.
+- Treat `timeout=21600` as a ceiling for a Modal function call, not as a
+  keep-alive for background ComfyUI work. A future architecture that needs
+  Modal's durable timeout/retry semantics should wrap the complete ComfyUI
+  inference in a Modal function and have that function wait for `/history`;
+  that is a larger architecture change and is not required for the immediate
+  fixed-graph test.
+
+This incident changes the next operational hypothesis, not the memory result:
+the compiler/time-group path reached at least `3/6`, but the run is
+inconclusive for 30s completion until the worker lifecycle is made durable.
 
 ## Research references inspected
 
