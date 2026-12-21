@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-import os
 import subprocess
 import time
 import urllib.parse
@@ -27,17 +26,6 @@ COMFYUI_RUNTIME = "Yuvrajxms09/ComfyUI-H3-Ref2VA@de86439a7ae440f1b3c66da92987423
 FPS = 24
 VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv"}
 POSTPROCESS_CLASS = "LipForcingNotebookPostprocess"
-
-
-def memory_optimization_manifest() -> dict[str, object]:
-    """Record runtime memory knobs without changing the production contract."""
-    return {
-        "memory_optimized": os.environ.get("H3_MEMORY_OPTIMIZED") == "1",
-        "score_bias_query_chunk": os.environ.get("H3_SCORE_BIAS_QUERY_CHUNK") or None,
-        "attention_query_chunk": os.environ.get("H3_ATTENTION_QUERY_CHUNK") or None,
-        "contiguous_qkv_compatibility": os.environ.get("H3_LAB_CONTIGUOUS_QKV") == "1",
-        "mlp_chunking": f"native tensor_split(2) in {COMFYUI_RUNTIME}",
-    }
 
 
 def mux_original_audio(
@@ -275,7 +263,6 @@ def main() -> int:
         "pika_lora": PIKA_LORA,
         "pika_lora_strength": 1.0,
         "mlp_chunking": f"native tensor_split(2) in {COMFYUI_RUNTIME}",
-        "memory_optimization": memory_optimization_manifest(),
         "melband": melband_enabled,
         "postprocess": postprocess_enabled,
         "postprocess_node": POSTPROCESS_CLASS,
@@ -377,7 +364,6 @@ def main() -> int:
             "pika_lora": PIKA_LORA,
             "pika_lora_strength": 1.0,
             "mlp_chunking": f"native tensor_split(2) in {COMFYUI_RUNTIME}",
-            "memory_optimization": memory_optimization_manifest(),
             "melband": melband_enabled,
             "postprocess": postprocess_enabled,
             "postprocess_node": POSTPROCESS_CLASS,
