@@ -175,7 +175,7 @@ app = modal.App(APP_NAME, image=image)
     volumes={"/cache": VOLUME},
     scaledown_window=900,
     startup_timeout=900,
-    timeout=3600,
+    timeout=10800,
 )
 class Ref2VAV6:
     @modal.enter()
