@@ -47,6 +47,11 @@ same bounded SwiGLU evaluation is also applied to `RefinerBlock`, whose MLP
 previously remained full-sequence. The split is rowwise and does not change
 weights, activation order within a row, or packed-row ordering.
 
+The Lab branch remains compatible with the pinned production runtime for the
+attention changes. The Refiner change becomes active only when the separate
+H3 runtime branch is published and the Modal image is explicitly repinned to
+that runtime commit; the current production pin is not silently changed.
+
 ## Explicitly excluded
 
 This branch does not add SageAttention as a replacement, sparse/windowed
