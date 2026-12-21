@@ -208,7 +208,7 @@ app = modal.App(APP_NAME, image=image)
     max_containers=1,
     gpu=GPU,
     volumes={"/cache": VOLUME},
-    scaledown_window=60,
+    scaledown_window=900,
     startup_timeout=900,
     timeout=10800,
 )
