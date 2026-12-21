@@ -106,9 +106,9 @@ The workflow is intentionally:
 - energy gate enabled, reference subtraction steps 0..100;
 - fixed LipForcing mask, zero mask growth;
 - exact supplied audio lock;
-- raw audio conditioning, no MelBand node;
-- no AlignRestore/postprocess node;
-- no second audio mux;
+- MelBand vocals conditioning for both H3 audio inputs;
+- notebook-parity `LipForcingNotebookPostprocess`/AlignRestore after VAE decode;
+- original input audio muxed once by `prod_script.py` after inference;
 - native 24 FPS, seed 424242.
 
 ## Preflight before accepting output
@@ -118,7 +118,8 @@ Start ComfyUI only after the overlay and patches are installed. Then verify:
 1. /system_stats reports ComfyUI 0.48.0.
 2. The active model.py has the row-mask fields and native tensor_split(2).
 3. /object_info exposes every class in the workflow, including
-   LoraLoaderModelOnly and MiniMaxH3ExactAudioLock.
+   LoraLoaderModelOnly, MiniMaxH3ExactAudioLock, and
+   LipForcingNotebookPostprocess.
 4. LoraLoaderModelOnly lists the Pika LoRA filename.
 5. A smoke prompt reaches completed /history/{prompt_id}.
 6. The downloaded MP4 is checked with ffprobe for resolution, native 24 FPS,

@@ -20,6 +20,7 @@ from .trace_core import (
     parse_thresholds,
     resolve_indices,
 )
+from .lipforcing_postprocess import LipForcingNotebookPostprocess
 
 
 LOG_PREFIX = "[H3 LipSync Lab]"
@@ -1228,6 +1229,7 @@ class H3LipSyncLabExtension(ComfyExtension):
             MiniMaxH3AudioVideoResidual,
             MiniMaxH3ReferenceAttenuation,
             MiniMaxH3AudioReferenceCoupling,
+            LipForcingNotebookPostprocess,
         ]
 
 

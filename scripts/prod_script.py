@@ -25,6 +25,7 @@ PIKA_SIGMAS = "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
 COMFYUI_RUNTIME = "Yuvrajxms09/ComfyUI-H3-Ref2VA@de86439a7ae440f1b3c66da92987423c31cddee5"
 FPS = 24
 VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv"}
+POSTPROCESS_CLASS = "LipForcingNotebookPostprocess"
 
 
 def mux_original_audio(
@@ -140,6 +141,34 @@ def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
     if len(create_video) != 1:
         raise ValueError(f"Expected one CreateVideo node, found {len(create_video)}")
     create_video[0]["inputs"]["fps"] = 24.0
+
+    postprocess = [
+        (node_id, node)
+        for node_id, node in graph.items()
+        if isinstance(node, dict) and node.get("class_type") == POSTPROCESS_CLASS
+    ]
+    if len(postprocess) != 1:
+        raise ValueError(
+            f"Expected one {POSTPROCESS_CLASS} node in the production template, "
+            f"found {len(postprocess)}"
+        )
+    postprocess_id, postprocess_node = postprocess[0]
+    decode_nodes = [
+        (node_id, node)
+        for node_id, node in graph.items()
+        if isinstance(node, dict) and node.get("class_type") == "VAEDecode"
+    ]
+    if len(decode_nodes) != 1:
+        raise ValueError(f"Expected one VAEDecode node, found {len(decode_nodes)}")
+    decode_id, _ = decode_nodes[0]
+    postprocess_node["inputs"].update(
+        images=[decode_id, 0],
+        source_images=["r2v_source_video", 0],
+        onnx_provider="CPUExecutionProvider",
+        lipforcing_root="/root/LipForcing",
+        fixed_mask_path="weights/mask(1).png",
+    )
+    create_video[0]["inputs"]["images"] = [postprocess_id, 0]
     graph["151"]["inputs"]["value"] = width
     graph["152"]["inputs"]["value"] = height
 
@@ -177,9 +206,6 @@ def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
     # Crop only that boundary sample; final mux still uses the original input audio.
     exact_lock["inputs"]["overflow_policy"] = "crop"
 
-    classes = {node.get("class_type") for node in graph.values() if isinstance(node, dict)}
-    if "LipForcingNotebookPostprocess" in classes:
-        raise ValueError("This isolation arm must not use AlignRestore/postprocess")
     graph["92"]["inputs"]["filename_prefix"] = prefix
     return graph
 
@@ -223,6 +249,7 @@ def main() -> int:
     base = args.base_url.rstrip("/")
     classes = {node.get("class_type") for node in graph.values() if isinstance(node, dict)}
     melband_enabled = "MelBandRoFormerSampler" in classes
+    postprocess_enabled = POSTPROCESS_CLASS in classes
     preflight = {
         "system_stats": http_json(base, "/system_stats"),
         "queue": http_json(base, "/queue"),
@@ -237,7 +264,8 @@ def main() -> int:
         "pika_lora_strength": 1.0,
         "mlp_chunking": f"native tensor_split(2) in {COMFYUI_RUNTIME}",
         "melband": melband_enabled,
-        "postprocess": False,
+        "postprocess": postprocess_enabled,
+        "postprocess_node": POSTPROCESS_CLASS,
         "audio_mux": True,
         "audio_duration_seconds": duration,
         "h3_audio_duration_seconds": (
@@ -337,7 +365,8 @@ def main() -> int:
             "pika_lora_strength": 1.0,
             "mlp_chunking": f"native tensor_split(2) in {COMFYUI_RUNTIME}",
             "melband": melband_enabled,
-            "postprocess": False,
+            "postprocess": postprocess_enabled,
+            "postprocess_node": POSTPROCESS_CLASS,
             "audio_mux": True,
             "h3_audio_duration_seconds": (
                 duration_plan.h3_audio_duration_seconds if duration_plan else duration

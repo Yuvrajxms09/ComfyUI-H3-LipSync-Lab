@@ -48,6 +48,25 @@
       "title": "VAE Decode"
     }
   },
+  "notebook_lipforcing_postprocess": {
+    "inputs": {
+      "images": [
+        "122",
+        0
+      ],
+      "source_images": [
+        "r2v_source_video",
+        0
+      ],
+      "onnx_provider": "CPUExecutionProvider",
+      "lipforcing_root": "/root/LipForcing",
+      "fixed_mask_path": "weights/mask(1).png"
+    },
+    "class_type": "LipForcingNotebookPostprocess",
+    "_meta": {
+      "title": "LipForcing notebook mouth composite + AlignRestore"
+    }
+  },
   "123": {
     "inputs": {
       "sampler_name": "lcm"
@@ -145,7 +164,7 @@
       "fps": 24,
       "bit_depth": 8,
       "images": [
-        "122",
+        "notebook_lipforcing_postprocess",
         0
       ],
       "audio": [

@@ -25,7 +25,8 @@ workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
 - Audio/reference coupling `0.05/0.15`, blocks `25..49`, energy gate enabled,
   reference subtraction steps `0..100`.
 - Fixed LipForcing mask, zero spatial/temporal mask growth, exact audio lock.
-- Native `24 FPS`, seed `424242`, no AlignRestore or decoded postprocess.
+- Native `24 FPS`, seed `424242`, and notebook-parity
+  `LipForcingNotebookPostprocess`/AlignRestore after VAE decode.
 
 Enable the Score Bias hook in the ComfyUI worker environment. With the Modal
 image builder, set both `H3_SCORE_BIAS_SERVICE=1` and
@@ -49,6 +50,12 @@ MelBandRoFormer vocals
                     │
                     ▼
              six-step Ref2VA video
+                    │
+                    ▼
+ LipForcingNotebookPostprocess + AlignRestore
+                    │
+                    ▼
+             CreateVideo
 
 generated video + original input WAV
         │
@@ -58,7 +65,9 @@ prod_script.py muxes the final MP4 soundtrack
 
 MelBand vocals are conditioning-only. The delivered MP4 always uses the
 original input audio. That final mux is implemented in `prod_script.py`; it is
-not performed by `prod_1.json`.
+not performed by `prod_1.json`. The notebook-parity mouth composite and
+AlignRestore stage are performed by `prod_1.json` after VAE decode and before
+`CreateVideo`.
 
 The runner also stages the inputs, patches the source/duration fields, checks
 the live `/object_info` schema, waits for completed `/history`, downloads the
@@ -206,11 +215,12 @@ Before accepting a run, require all of the following:
 1. ComfyUI reports version `0.48.0` and the active H3 model source contains
    the native `tensor_split(2)` MLP path.
 2. `/object_info` exposes every node in `prod_1.json` and the Pika LoRA.
+   This must include `LipForcingNotebookPostprocess`.
 3. `/history/{prompt_id}` reports `execution_success`.
 4. `run_manifest.json` reports six steps, native `tensor_split(2)` MLP,
-   MelBand conditioning, original-audio muxing, the requested resolution, and
-   the expected duration; the worker preflight/logs prove that Score Bias is
-   active.
+   MelBand conditioning, `postprocess_node=LipForcingNotebookPostprocess`,
+   original-audio muxing, the requested resolution, and the expected duration;
+   the worker preflight/logs prove that Score Bias is active.
 5. `ffprobe` confirms the final MP4 has the expected frame count, 24 FPS,
    duration, and original soundtrack.
 
@@ -250,5 +260,6 @@ MODAL_VOLUME_NAME=hf-hub-cache-ref2va-lipsync \
 - The dense 25-step no-LoRA graph is a regression control, not this speed lane.
 - CodecOPSD pruning plus its LoRA is rejected for this lipsync graph.
 - Non-Pika LoRAs are rejected because they damaged mouth/teeth texture.
-- Do not add AlignRestore, a second mux, a different VAE, or a different FPS
-  to `prod_1.json` without a separately labelled experiment.
+- AlignRestore is part of the `prod_1.json` production contract. Do not add a
+  second mux, a different VAE, or a different FPS without a separately
+  labelled experiment.

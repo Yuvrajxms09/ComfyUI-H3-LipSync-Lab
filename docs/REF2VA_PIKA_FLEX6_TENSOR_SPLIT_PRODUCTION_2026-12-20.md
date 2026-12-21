@@ -17,6 +17,7 @@ audio/reference coupling .05/.15, blocks 25..49
 normalized residuals, energy gate enabled, reference steps 0..100
 fixed LipForcing mask, zero mask growth, exact supplied audio lock
 MelBand conditioning for the audio-latent path
+notebook-parity LipForcingNotebookPostprocess + AlignRestore after VAE decode
 native 24 FPS, seed 424242
 ```
 
@@ -35,16 +36,18 @@ accepting traffic:
 4. The full-sequence fallback `self.mlp(h)` remains present for shorter
    sequences.
 5. Score Bias is active through the committed Lab hook.
-6. The live schema exposes every node in `examples/prod_1.json` and the Pika
-   LoRA filename.
+6. The live schema exposes every node in `examples/prod_1.json`, including
+   `LipForcingNotebookPostprocess`, and the Pika LoRA filename.
 7. A smoke prompt completes in `/history/{prompt_id}`.
 8. `ffprobe` confirms the requested resolution, native 24 FPS, frame count,
    duration, and delivered soundtrack.
 
 The production runner records the runtime contract in `run_manifest.json` and
 labels the MLP mode as native `tensor_split(2)`. The workflow owns model
-conditioning; `scripts/prod_script.py` owns staging, completed-history
-retrieval, final audio muxing, frame validation, and run evidence.
+conditioning and the notebook-parity mouth composite/AlignRestore stage;
+`scripts/prod_script.py` owns staging, graph wiring validation,
+completed-history retrieval, final audio muxing, frame validation, and run
+evidence.
 
 The verified Modal reproduction uses:
 

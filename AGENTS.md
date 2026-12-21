@@ -24,15 +24,14 @@ handoff, not a research prompt:
 18. `docs/REF2VA_VHS_DIRECT_CANVAS_TEST_2026-12-14.md`
 19. `docs/REF2VA_VHS_BASELINE_WORKFLOW_2026-12-14.md`
 
-## Current production override — direct V5 Pika six-step lane — 2026-12-19
+## Current production override — Pika six-step + AlignRestore lane — 2026-12-20
 
-The current production lane for this repository is the direct, non-Modal V5
-Ref2VA runtime with Pika H3 Flex at six sampling intervals and native H3
-packed-sequence MLP execution. This override supersedes older no-LoRA
-production wording below; the dense 25-step no-LoRA graph remains the
-regression control.
-The older Score Bias 2 + AlignRestore section below is retained as historical
-Modal-lane provenance and must not override this direct-deployment contract.
+The current production lane for this repository is the direct Ref2VA runtime
+with Pika H3 Flex at six sampling intervals, native H3 packed-sequence MLP
+execution, and the notebook-parity `LipForcingNotebookPostprocess`/AlignRestore
+stage after VAE decode. This override supersedes the earlier no-postprocess
+Pika experiment and older no-LoRA wording below; the dense 25-step no-LoRA
+graph remains the regression control.
 
 The deployment base is ComfyUI `v0.48.0` from the pinned
 `Yuvrajxms09/ComfyUI-H3-Ref2VA` fork at revision
