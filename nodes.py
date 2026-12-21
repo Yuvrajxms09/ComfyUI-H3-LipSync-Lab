@@ -508,16 +508,25 @@ class _AudioVideoReferenceAttention:
                 self.reference_step_end,
             )
         ):
+            # Advanced-indexed reference rows are a small subset of the packed
+            # K/V sequence, but their view/allocator lifetime is independent of
+            # the full H3 Q/K/V tensors.  Materialize only these bounded slices
+            # before handing them to ComfyUI's single-owner attention wrapper.
+            # This keeps the exact reference-only softmax while avoiding an
+            # invalid cudaMallocAsync free observed on the sliced-view path.
+            reference_keys = k[:, :, reference, :].contiguous()
+            reference_values = v[:, :, reference, :].contiguous()
             reference_only = _run_h3_attention(
                 optimized_attention,
                 q[:, :, video, :],
-                k[:, :, reference, :],
-                v[:, :, reference, :],
+                reference_keys,
+                reference_values,
                 base.heads,
                 preferred_attention=base.comfy_attention,
                 mask=None,
                 transformer_options=transformer_options,
             ).squeeze(0)
+            del reference_keys, reference_values
             reference_raw = reference_only
             if self.normalize:
                 reference_rms = reference_only.float().square().mean().sqrt().clamp_min(1e-6)
