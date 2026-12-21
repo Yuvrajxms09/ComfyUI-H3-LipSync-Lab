@@ -131,10 +131,17 @@ production graph. The 20s prompt was
 
 The 20s worker reached the new Score Bias implementation and logged
 `rows=21536`, `keys=1924`, `temporal_groups=142`, `max_group_rows=220`,
-`query_chunk=4096`, and `mask_rows=1`. It then completed denoising interval
-1/6 at about 16 minutes, proving that the former Score Bias allocation gate
-was bypassed. At the time of this update it is still running; no final history
-or output has been credited yet.
+`query_chunk=4096`, and `mask_rows=1`. It completed all six denoising
+intervals without the former Score Bias OOM. Completed history, download,
+ffprobe, notebook-parity postprocess, and original-audio muxing were verified
+under `runs/ref2va_memory_timegroups_1080_20s_20261221/`.
+
+The accepted final artifact is
+`runs/ref2va_memory_timegroups_1080_20s_20261221/output/`
+`pika_flex6_tensor_split_mlp_01.mp4`: 1920x1088, 24 FPS, H.264/AAC, exactly
+20.000 seconds. Its run manifest records `postprocess=true`,
+`postprocess_node=LipForcingNotebookPostprocess`, and `audio_mux=true`.
+The completed worker app was stopped after artifact verification.
 
 The 25s worker also reached the new Score Bias implementation and logged
 `rows=27112`, `keys=2320`, `temporal_groups=177`, `max_group_rows=220`,
@@ -159,6 +166,28 @@ abort. The Star7 H3 implementation independently scopes that workaround to its
 patched H3 forward rather than changing model math. The isolated branch now
 contains the same scoped, output-neutral guard in commit `f9b2a84`; it is the
 next runtime variable to test alongside the bounded reference K/V slices.
+
+## Compiler-workaround pair in flight
+
+The next isolated pair combines the bounded temporal-group Score Bias path,
+the bounded reference K/V slices, and the scoped AIMDO workaround. It does not
+enable SageAttention, FlexAttention, sparse attention, or any model/weight
+change. The same production graph, native `tensor_split(2)`, Pika six-step
+schedule, mask, audio lock, coupling values, and AlignRestore contract remain
+fixed.
+
+The 20s prompt `d60fd947-204b-4584-8cb1-a7e8923ab087` reached interval 4/6
+without an OOM, invalid-argument allocator error, or completed-history failure
+at the time of this update. The 25s prompt
+`1c003ab5-5326-4d90-a44e-7e6a688e1d57` reached interval 2/6 under the same
+conditions. Both workers remain active until their runners finish; exact-PID
+watchers stop each app 60 seconds after its runner exits.
+
+The app name contains `compiler` because the test scopes
+`disable_comfy_compiler=True` around the patched H3 forward to bypass AIMDO
+malloc-graph replay. This is a ComfyUI runtime allocator/replay workaround,
+not a TorchInductor model compilation and not a change to the H3 attention
+math.
 
 ## Research references inspected
 
