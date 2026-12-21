@@ -16,6 +16,9 @@ import modal
 APP_NAME = os.getenv("MODAL_APP_NAME", "ref2va-pika-v6-melband-clean-audio-both")
 GPU = os.getenv("MODAL_GPU", "RTX-PRO-6000")
 VOLUME_NAME = os.getenv("MODAL_VOLUME_NAME", "hf-hub-cache-ref2va-lipsync")
+WORKER_TIMEOUT_SECONDS = int(os.getenv("MODAL_WORKER_TIMEOUT_SECONDS", "10800"))
+if WORKER_TIMEOUT_SECONDS <= 0:
+    raise ValueError("MODAL_WORKER_TIMEOUT_SECONDS must be positive")
 COMFY_ROOT = Path("/root/comfy/ComfyUI")
 VOLUME = modal.Volume.from_name(VOLUME_NAME)
 
@@ -211,7 +214,7 @@ app = modal.App(APP_NAME, image=image)
     volumes={"/cache": VOLUME},
     scaledown_window=900,
     startup_timeout=900,
-    timeout=10800,
+    timeout=WORKER_TIMEOUT_SECONDS,
 )
 class Ref2VAV6:
     @modal.enter()
