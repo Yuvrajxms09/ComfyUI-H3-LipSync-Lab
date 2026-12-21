@@ -191,11 +191,15 @@ VAE decode, LipForcing/AlignRestore, output creation, and original-audio mux.
 
 The 25s prompt
 `1c003ab5-5326-4d90-a44e-7e6a688e1d57` reached `6/6` at `2:28:51` of sampler
-time without an OOM or allocator error. It is still in VAE/postprocess
-finalization at the time of this update, so completed `/history`, downloaded
-MP4, and ffprobe evidence are still pending. Its repeated interval cadence was
-approximately 24:49 per interval. The exact-PID watcher stops the app 60
-seconds after the runner exits.
+time without an OOM or allocator error. It then completed history, downloaded
+the final MP4, ran notebook-parity AlignRestore and original-audio muxing, and
+passed ffprobe. ComfyUI reported `Prompt executed in 02:37:09`; the final
+artifact is 1920x1088, 24 FPS, H.264/AAC, and exactly 25.000 seconds under
+`runs/ref2va_memory_compiler_1080_25s_20261221/`. Its manifest records
+`postprocess=true`, `postprocess_node=LipForcingNotebookPostprocess`, and
+`audio_mux=true`. Its repeated interval cadence was approximately 24:49 per
+interval. The exact-PID watcher stops the app 60 seconds after the runner
+exits.
 
 ## 30s timing evidence
 
