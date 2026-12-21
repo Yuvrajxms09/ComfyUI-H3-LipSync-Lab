@@ -18,15 +18,19 @@ GPU = os.getenv("MODAL_GPU", "RTX-PRO-6000")
 VOLUME_NAME = os.getenv("MODAL_VOLUME_NAME", "hf-hub-cache-ref2va-lipsync")
 COMFY_ROOT = Path("/root/comfy/ComfyUI")
 VOLUME = modal.Volume.from_name(VOLUME_NAME)
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 COMFY_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-Ref2VA.git"
 COMFY_COMMIT = "de86439a7ae440f1b3c66da92987423c31cddee5"
 EXACT_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-ExactAudioLock-H3.git"
 EXACT_COMMIT = "302180ef99ed228fc9364750ab28661479460acb"
 LAB_REPO = "https://github.com/Yuvrajxms09/ComfyUI-H3-LipSync-Lab.git"
-LAB_COMMIT = "8096cc1acfd2a06289e656e5de6ddc25fe28d671"
+LAB_COMMIT = "483611a2b7cf4bab867cda375acae08388f09697"
 LIPFORCING_REPO = "https://github.com/cvlab-kaist/LipForcing.git"
 LIPFORCING_COMMIT = "fc864771eb347ca3ccaaef9c0b583ff6ccc9f184"
+H3_CORE_MODEL = PROJECT_ROOT / "optimization_repos/ComfyUI-H3-Ref2VA-memory-parity/comfy/ldm/minimax/model.py"
+H3_NODES_MODEL = PROJECT_ROOT / "optimization_repos/ComfyUI-H3-Ref2VA-memory-parity/comfy_extras/nodes_minimax_h3.py"
+LAB_ROOT = Path(__file__).resolve().parent
 
 NODE_REPOS = (
     (
@@ -121,6 +125,31 @@ image = image.run_commands(
     f"cd /root/LipForcing && git fetch --depth 1 origin {shlex.quote(LIPFORCING_COMMIT)} && "
     f"git checkout --detach {shlex.quote(LIPFORCING_COMMIT)}"
 )
+
+if modal.is_local():
+    for path in (H3_CORE_MODEL, H3_NODES_MODEL):
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing H3 runtime overlay: {path}")
+    if not LAB_ROOT.is_dir():
+        raise FileNotFoundError(f"Missing Lab overlay: {LAB_ROOT}")
+    if "tensor_split(2)" not in H3_CORE_MODEL.read_text(encoding="utf-8"):
+        raise RuntimeError("The H3 model overlay does not contain native tensor_split(2)")
+    image = image.add_local_file(
+        H3_CORE_MODEL,
+        f"{COMFY_ROOT}/comfy/ldm/minimax/model.py",
+        copy=True,
+    )
+    image = image.add_local_file(
+        H3_NODES_MODEL,
+        f"{COMFY_ROOT}/comfy_extras/nodes_minimax_h3.py",
+        copy=True,
+    )
+    image = image.add_local_dir(
+        str(LAB_ROOT),
+        remote_path=str(lab_target),
+        copy=True,
+        ignore=[".git", ".venv", "__pycache__", "*.pyc"],
+    )
 image = image.env(
     {
         "H3_SCORE_BIAS_SERVICE": "1",
@@ -129,8 +158,8 @@ image = image.env(
         # The memory path is opt-in so the pinned production image remains
         # unchanged until its parity benchmark is explicitly approved.
         "H3_MEMORY_OPTIMIZED": os.getenv("H3_MEMORY_OPTIMIZED", "0"),
-        "H3_SCORE_BIAS_QUERY_CHUNK": os.getenv("H3_SCORE_BIAS_QUERY_CHUNK", ""),
-        "H3_ATTENTION_QUERY_CHUNK": os.getenv("H3_ATTENTION_QUERY_CHUNK", ""),
+        "H3_SCORE_BIAS_QUERY_CHUNK": os.getenv("H3_SCORE_BIAS_QUERY_CHUNK", "4096"),
+        "H3_ATTENTION_QUERY_CHUNK": os.getenv("H3_ATTENTION_QUERY_CHUNK", "4096"),
         "H3_LAB_CONTIGUOUS_QKV": os.getenv("H3_LAB_CONTIGUOUS_QKV", "0"),
     }
 )
@@ -179,7 +208,7 @@ app = modal.App(APP_NAME, image=image)
     max_containers=1,
     gpu=GPU,
     volumes={"/cache": VOLUME},
-    scaledown_window=900,
+    scaledown_window=60,
     startup_timeout=900,
     timeout=10800,
 )
@@ -209,7 +238,10 @@ class Ref2VAV6:
         wait_for_port(8188)
         print(
             f"V6_READY app={APP_NAME} comfy={COMFY_COMMIT} "
-            f"mlp=tensor_split(2) exact={EXACT_COMMIT}",
+            f"mlp=tensor_split(2) memory_optimized={os.environ.get('H3_MEMORY_OPTIMIZED')} "
+            f"score_bias_chunk={os.environ.get('H3_SCORE_BIAS_QUERY_CHUNK')} "
+            f"attention_chunk={os.environ.get('H3_ATTENTION_QUERY_CHUNK')} "
+            f"exact={EXACT_COMMIT}",
             flush=True,
         )
 
