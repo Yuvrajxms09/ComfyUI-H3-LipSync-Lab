@@ -46,9 +46,43 @@ labels the MLP mode as native `tensor_split(2)`. The workflow owns model
 conditioning; `scripts/prod_script.py` owns staging, completed-history
 retrieval, final audio muxing, frame validation, and run evidence.
 
+The operator-reviewed matched outputs show no observed lipsync-quality
+regression versus the earlier explicit no-MLP patch. This is tested visual
+equivalence, not bitwise or phoneme-level proof. The no-MLP patch is not the
+production runtime: it OOM'd on a tested `1920x1088`, `10.0s` attempt, while
+native `tensor_split(2)` completed the same 1080-class lane at `10.0s` and
+`15.0s`.
+
 ## Long-output behavior
 
 The packed-sequence MLP path bounds the largest intermediate MLP buffer by
 processing large sequences in two halves. This is the runtime used for the
 completed 1920x1088 / 10-second Pika smoke output and is the required path for
 longer or higher-resolution generation tests.
+
+## Duration evidence
+
+These are tested results, not hard theoretical limits:
+
+- `1920x1088`: `10.0s` and `15.0s` completed with native tensor splitting.
+  `15.0s` is the longest successful 1080-class run tested so far, not a hard
+  maximum. A `20.0s` attempt and a separate `30.0s` attempt on the native
+  `tensor_split(2)` production path failed with CUDA OOM. Do not declare every
+  20s or 25s run impossible without a completed test; those remain source-
+  and memory-state-dependent engineering tests.
+- `1248x704`: `20.0s` completed and is the longest 720-class result tested so
+  far, not a proven maximum. A longer 30s attempt also OOM'd in one tested
+  configuration.
+
+The verified 1080-class tensor-split runs are:
+
+- `runs/ref2va_remote_lab_repro_letthem1080_10s_de864_20261220/`
+- `runs/ref2va_remote_lab_repro_letthem1080_15s_de864_20261220/`
+
+Their manifests record six steps, the Pika LoRA, native `tensor_split(2)`,
+completed history, and downloaded MP4s. The failed 1080-class 20s evidence is
+under `runs/ref2va_remote_lab_repro_letthem1080_20s_de864_20261220/`; its
+history records an `18.36 GiB` allocation request with `17.12 GiB` free.
+
+Treat `15s at 1080p` and `20s at 720p` as longest successful tests, not hard
+limits.

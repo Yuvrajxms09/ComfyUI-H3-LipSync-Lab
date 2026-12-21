@@ -89,12 +89,24 @@ run manifest and is not present in the delivered file.
 These are empirical limits for this production lane on the tested
 `RTX-PRO-6000` worker, not claims about a hard theoretical H3 maximum:
 
+- The historical explicit no-MLP patch OOM'd on a tested `1920x1088`, `10.0s`
+  attempt. Native `tensor_split(2)` completed the same 1080-class lane at
+  `10.0s` and `15.0s` with no observed quality regression in the matched
+  operator review.
 - 1080-class (`1920x1088`): `15.0s` completed successfully. The full run took
   approximately 55 minutes because the 1080-class sequence is highly
-  VRAM-intensive. A `30.0s` 1080-class attempt failed with CUDA out of memory
-  before producing a final output.
+  VRAM-intensive. This is the longest successful 1080-class run tested so far,
+  not a hard maximum. A `20.0s` attempt and a separate `30.0s` attempt on the
+  native `tensor_split(2)` production path failed with CUDA out of memory;
+  `20s` and `25s` are not declared impossible without further controlled
+  tests.
 - 720-class (`1248x704`): `20.0s` completed successfully. This is the longest
-  720-class result tested in this workspace.
+  720-class result tested in this workspace, not a proven maximum. A longer
+  30s attempt also OOM'd in one tested configuration.
+
+For the exact run manifests, preflight evidence, and Modal reproduction
+contract, see
+[`docs/REF2VA_PIKA_FLEX6_TENSOR_SPLIT_PRODUCTION_2026-12-20.md`](docs/REF2VA_PIKA_FLEX6_TENSOR_SPLIT_PRODUCTION_2026-12-20.md).
 
 ## Repositories to install
 

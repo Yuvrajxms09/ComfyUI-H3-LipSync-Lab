@@ -48,6 +48,20 @@ the row-mask metadata seam and the native `tensor_split(2)` branch. Follow
 completed history, downloaded output, and the run manifest before claiming
 parity.
 
+The operator-reviewed matched outputs show no observed lipsync-quality
+regression from native `tensor_split(2)` relative to the earlier explicit
+no-MLP patch. This is tested visual equivalence, not bitwise or phoneme-level
+proof. The no-MLP patch is not the production runtime: it OOM'd on a tested
+`1920x1088`, `10.0s` attempt, while native `tensor_split(2)` completed the
+same 1080-class lane at `10.0s` and `15.0s`.
+
+The current duration evidence is recorded in
+`docs/REF2VA_PIKA_FLEX6_TENSOR_SPLIT_PRODUCTION_2026-12-20.md`. Treat `15s at 1080p`
+and `20s at 720p` as longest successful tests, not hard limits. Do not declare
+20s or 25s impossible without a completed test; the recorded 30s 1080p OOM
+occurred even on the native `tensor_split(2)` path, but a duration OOM is
+evidence for that exact run and memory state, not a universal H3 ceiling.
+
 ## Current decision — selected Score Bias 2 + AlignRestore lane
 
 On 2026-12-17 the operator selected fixed Score Bias 2 plus the
@@ -75,13 +89,11 @@ end-to-end local output-finalization time separately. Any optimization must be
 an isolated A/B against the fixed selected lane with identical inputs,
 duration grid, resolution, seed, and quality review.
 
-The production workflow remains no-LoRA/no-adapter. All non-Pika LoRAs tried
-so far damaged natural mouth/teeth appearance, including darker mouth interiors
-and altered lip/teeth contours; do not retry them. Pika is the sole permitted
-LoRA candidate, and only as a separately named experimental A/B. It cannot
-replace the selected production lane without completed history, downloaded
-output, and visual acceptance. Runtime optimizations that do not alter the
-conditioning contract are preferred.
+All non-Pika LoRAs tried so far damaged natural mouth/teeth appearance,
+including darker mouth interiors and altered lip/teeth contours; do not retry
+them. Pika H3 Flex six-step is the current production speed/quality lane. The
+dense 25-step/no-LoRA graph is the regression control. Runtime optimizations
+that do not alter the conditioning contract are preferred.
 
 ### Required speedup research tracks
 
