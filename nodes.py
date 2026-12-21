@@ -135,6 +135,36 @@ def _memory_optimized_enabled() -> bool:
     return os.environ.get("H3_MEMORY_OPTIMIZED") == "1"
 
 
+def _needs_h3_compiler_workaround() -> bool:
+    """Detect Comfy's AIMDO malloc graph without changing global state."""
+    try:
+        import comfy.cli_args
+        import comfy.model_prefetch
+
+        args = comfy.cli_args.args
+        aimdo = getattr(comfy.model_prefetch, "comfy_aimdo", None)
+        return (
+            hasattr(args, "disable_comfy_compiler")
+            and aimdo is not None
+            and hasattr(aimdo, "malloc_graph")
+            and not bool(args.disable_comfy_compiler)
+        )
+    except Exception:
+        return False
+
+
+def _without_h3_comfy_compiler(executor, *args, **kwargs):
+    """Run the patched H3 forward outside AIMDO's allocation graph."""
+    import comfy.cli_args
+
+    previous = comfy.cli_args.args.disable_comfy_compiler
+    comfy.cli_args.args.disable_comfy_compiler = True
+    try:
+        return executor(*args, **kwargs)
+    finally:
+        comfy.cli_args.args.disable_comfy_compiler = previous
+
+
 def _project_h3_qkv(base, x, rope_freqs):
     """Project H3 Q/K/V without forcing three full contiguous copies.
 
@@ -1281,6 +1311,19 @@ class MiniMaxH3AudioReferenceCoupling(io.ComfyNode):
             "reference_step_start": int(reference_step_start),
             "reference_step_end": int(reference_step_end),
         }
+        if _needs_h3_compiler_workaround():
+            comfy.patcher_extension.add_wrapper_with_key(
+                comfy.patcher_extension.WrappersMP.APPLY_MODEL,
+                "h3_lipsync_lab_compiler",
+                _without_h3_comfy_compiler,
+                patched.model_options,
+                is_model_options=True,
+            )
+            logging.warning(
+                "%s disabled AIMDO malloc-graph replay for the patched H3 "
+                "coupling forward; output math and packed-row semantics are unchanged",
+                LOG_PREFIX,
+            )
         logging.info(
             "%s armed audio/reference coupling audio=%s reference=%s blocks=%d..%d normalize=%s audio_gate=%s audio_routing=%s audio_window=%s reference_routing=%s ref_steps=%d..%d",
             LOG_PREFIX,
