@@ -158,6 +158,7 @@ image = image.env(
         # The memory path is opt-in so the pinned production image remains
         # unchanged until its parity benchmark is explicitly approved.
         "H3_MEMORY_OPTIMIZED": os.getenv("H3_MEMORY_OPTIMIZED", "0"),
+        "H3_SCORE_BIAS_BACKEND": os.getenv("H3_SCORE_BIAS_BACKEND", "temporal_groups"),
         "H3_SCORE_BIAS_QUERY_CHUNK": os.getenv("H3_SCORE_BIAS_QUERY_CHUNK", "4096"),
         "H3_ATTENTION_QUERY_CHUNK": os.getenv("H3_ATTENTION_QUERY_CHUNK", "4096"),
         "H3_LAB_CONTIGUOUS_QKV": os.getenv("H3_LAB_CONTIGUOUS_QKV", "0"),
@@ -240,6 +241,7 @@ class Ref2VAV6:
             f"V6_READY app={APP_NAME} comfy={COMFY_COMMIT} "
             f"mlp=tensor_split(2) memory_optimized={os.environ.get('H3_MEMORY_OPTIMIZED')} "
             f"score_bias_chunk={os.environ.get('H3_SCORE_BIAS_QUERY_CHUNK')} "
+            f"score_bias_backend={os.environ.get('H3_SCORE_BIAS_BACKEND')} "
             f"attention_chunk={os.environ.get('H3_ATTENTION_QUERY_CHUNK')} "
             f"exact={EXACT_COMMIT}",
             flush=True,
