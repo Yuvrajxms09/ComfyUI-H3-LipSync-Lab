@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -117,6 +118,123 @@ def _audio_time_mask(layout, video: torch.Tensor, audio: torch.Tensor, routing: 
     return mask.masked_fill_(~allowed, torch.finfo(dtype).min)
 
 
+def _positive_int_env(name: str) -> int | None:
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        return None
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a positive integer when set") from exc
+    if parsed <= 0:
+        raise ValueError(f"{name} must be a positive integer when set")
+    return parsed
+
+
+def _memory_optimized_enabled() -> bool:
+    return os.environ.get("H3_MEMORY_OPTIMIZED") == "1"
+
+
+def _project_h3_qkv(base, x, rope_freqs):
+    """Project H3 Q/K/V without forcing three full contiguous copies.
+
+    The pinned H3 runtime's native attention path consumes the transposed
+    views directly.  The Lab override historically added `.contiguous()` to
+    each view, creating a second full-sequence Q/K/V allocation before the
+    selected backend ran.  Keep the exact projection, norm, and RoPE logic,
+    but retain the native view layout unless an explicit compatibility flag
+    requests the old materialization.
+    """
+    sequence = x.shape[0]
+    q, k, v = base.qkv_proj(x).split(base.heads * base.head_dim, dim=-1)
+    v = v.view(sequence, base.heads, base.head_dim)
+    if rope_freqs is not None:
+        q = q.view(1, sequence, base.heads, base.head_dim)
+        k = k.view(1, sequence, base.heads, base.head_dim)
+        qw = comfy.model_management.cast_to(base.q_norm.weight, device=x.device)
+        kw = comfy.model_management.cast_to(base.k_norm.weight, device=x.device)
+        rot = rope_freqs.shape[-3] * 2
+        if comfy.model_management.in_training:
+            q, k = comfy.quant_ops.ck.rms_rope_split_half(
+                q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
+            )
+        else:
+            comfy.quant_ops.ck.rms_rope_split_half_(
+                q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
+            )
+        q = q[0]
+        k = k[0]
+    else:
+        q = base.q_norm(q.view(sequence, base.heads, base.head_dim))
+        k = base.k_norm(k.view(sequence, base.heads, base.head_dim))
+
+    q = q.transpose(0, 1).unsqueeze(0)
+    k = k.transpose(0, 1).unsqueeze(0)
+    v = v.transpose(0, 1).unsqueeze(0)
+    if not _memory_optimized_enabled() or os.environ.get("H3_LAB_CONTIGUOUS_QKV") == "1":
+        q = q.contiguous()
+        k = k.contiguous()
+        v = v.contiguous()
+    return q, k, v
+
+
+def _run_h3_attention(optimized_attention, q, k, v, heads, *, preferred_attention, mask,
+                      transformer_options):
+    """Run dense attention in bounded query tiles when explicitly requested.
+
+    Query rows are independent.  Tiling therefore preserves the dense
+    attention equation and packed-row ordering; it only limits the backend's
+    temporary QK workspace.  The default path remains the stock single call.
+    """
+    query_chunk = _positive_int_env("H3_ATTENTION_QUERY_CHUNK")
+    if query_chunk is None and _memory_optimized_enabled():
+        query_chunk = 4096
+
+    def run(q_rows, mask_rows):
+        if not _memory_optimized_enabled():
+            return optimized_attention(
+                q_rows,
+                k,
+                v,
+                heads,
+                preferred_attention=preferred_attention,
+                mask=mask_rows,
+                skip_reshape=True,
+                transformer_options=transformer_options,
+            )
+        from comfy.ldm.modules.attention import AttentionTensorContainer
+
+        return optimized_attention(
+            AttentionTensorContainer(q_rows),
+            AttentionTensorContainer(k),
+            AttentionTensorContainer(v),
+            heads,
+            preferred_attention=preferred_attention,
+            mask=mask_rows,
+            skip_reshape=True,
+            transformer_options=transformer_options,
+        )
+
+    if query_chunk is None or query_chunk >= q.shape[2]:
+        return run(q, mask)
+    output = torch.empty(
+        (q.shape[0], q.shape[2], q.shape[1] * q.shape[3]),
+        dtype=q.dtype,
+        device=q.device,
+    )
+    for start in range(0, q.shape[2], query_chunk):
+        stop = min(start + query_chunk, q.shape[2])
+        tile_mask = mask
+        if mask is not None and mask.shape[-2] == q.shape[2]:
+            tile_mask = mask[..., start:stop, :]
+        elif mask is not None and mask.shape[-2] != 1:
+            raise ValueError(
+                "H3 query tiling requires an additive mask with a singleton or query-sized row axis"
+            )
+        output[:, start:stop] = run(q[:, :, start:stop, :], tile_mask)
+    return output
+
+
 class _AudioVideoResidualAttention:
     """Stock H3 attention plus a bounded audio->target-video residual."""
 
@@ -129,40 +247,15 @@ class _AudioVideoResidualAttention:
         from comfy.ldm.modules.attention import optimized_attention
 
         base = self.base_attention
-        sequence = x.shape[0]
-        q, k, v = base.qkv_proj(x).split(base.heads * base.head_dim, dim=-1)
-        v = v.view(sequence, base.heads, base.head_dim)
-        if rope_freqs is not None:
-            q = q.view(1, sequence, base.heads, base.head_dim)
-            k = k.view(1, sequence, base.heads, base.head_dim)
-            qw = comfy.model_management.cast_to(base.q_norm.weight, device=x.device)
-            kw = comfy.model_management.cast_to(base.k_norm.weight, device=x.device)
-            rot = rope_freqs.shape[-3] * 2
-            if comfy.model_management.in_training:
-                q, k = comfy.quant_ops.ck.rms_rope_split_half(
-                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
-                )
-            else:
-                comfy.quant_ops.ck.rms_rope_split_half_(
-                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
-                )
-            q = q[0]
-            k = k[0]
-        else:
-            q = base.q_norm(q.view(sequence, base.heads, base.head_dim))
-            k = base.k_norm(k.view(sequence, base.heads, base.head_dim))
-
-        q = q.transpose(0, 1).unsqueeze(0).contiguous()
-        k = k.transpose(0, 1).unsqueeze(0).contiguous()
-        v = v.transpose(0, 1).unsqueeze(0).contiguous()
-        full = optimized_attention(
+        q, k, v = _project_h3_qkv(base, x, rope_freqs)
+        full = _run_h3_attention(
+            optimized_attention,
             q,
             k,
             v,
             base.heads,
             preferred_attention=base.comfy_attention,
             mask=None,
-            skip_reshape=True,
             transformer_options=transformer_options,
         ).squeeze(0)
 
@@ -176,14 +269,14 @@ class _AudioVideoResidualAttention:
         if video.numel() == 0 or audio.numel() == 0:
             return base.out_proj(full)
 
-        audio_only = optimized_attention(
+        audio_only = _run_h3_attention(
+            optimized_attention,
             q[:, :, video, :],
             k[:, :, audio, :],
             v[:, :, audio, :],
             base.heads,
             preferred_attention=base.comfy_attention,
             mask=None,
-            skip_reshape=True,
             transformer_options=transformer_options,
         ).squeeze(0)
         if self.normalize:
@@ -191,7 +284,6 @@ class _AudioVideoResidualAttention:
             audio_rms = audio_only.float().square().mean().sqrt().clamp_min(1e-6)
             audio_only = audio_only * (target_rms / audio_rms).to(audio_only.dtype)
         audio_only = audio_only * video_weights[:, None].to(audio_only.dtype)
-        full = full.clone()
         full[video] = full[video] + self.strength * audio_only
         return base.out_proj(full)
 
@@ -208,40 +300,15 @@ class _ReferenceAttenuationAttention:
         from comfy.ldm.modules.attention import optimized_attention
 
         base = self.base_attention
-        sequence = x.shape[0]
-        q, k, v = base.qkv_proj(x).split(base.heads * base.head_dim, dim=-1)
-        v = v.view(sequence, base.heads, base.head_dim)
-        if rope_freqs is not None:
-            q = q.view(1, sequence, base.heads, base.head_dim)
-            k = k.view(1, sequence, base.heads, base.head_dim)
-            qw = comfy.model_management.cast_to(base.q_norm.weight, device=x.device)
-            kw = comfy.model_management.cast_to(base.k_norm.weight, device=x.device)
-            rot = rope_freqs.shape[-3] * 2
-            if comfy.model_management.in_training:
-                q, k = comfy.quant_ops.ck.rms_rope_split_half(
-                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
-                )
-            else:
-                comfy.quant_ops.ck.rms_rope_split_half_(
-                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
-                )
-            q = q[0]
-            k = k[0]
-        else:
-            q = base.q_norm(q.view(sequence, base.heads, base.head_dim))
-            k = base.k_norm(k.view(sequence, base.heads, base.head_dim))
-
-        q = q.transpose(0, 1).unsqueeze(0).contiguous()
-        k = k.transpose(0, 1).unsqueeze(0).contiguous()
-        v = v.transpose(0, 1).unsqueeze(0).contiguous()
-        full = optimized_attention(
+        q, k, v = _project_h3_qkv(base, x, rope_freqs)
+        full = _run_h3_attention(
+            optimized_attention,
             q,
             k,
             v,
             base.heads,
             preferred_attention=base.comfy_attention,
             mask=None,
-            skip_reshape=True,
             transformer_options=transformer_options,
         ).squeeze(0)
 
@@ -253,14 +320,14 @@ class _ReferenceAttenuationAttention:
         if video.numel() == 0 or reference.numel() == 0:
             return base.out_proj(full)
 
-        reference_only = optimized_attention(
+        reference_only = _run_h3_attention(
+            optimized_attention,
             q[:, :, video, :],
             k[:, :, reference, :],
             v[:, :, reference, :],
             base.heads,
             preferred_attention=base.comfy_attention,
             mask=None,
-            skip_reshape=True,
             transformer_options=transformer_options,
         ).squeeze(0)
         if self.normalize:
@@ -268,7 +335,6 @@ class _ReferenceAttenuationAttention:
             reference_rms = reference_only.float().square().mean().sqrt().clamp_min(1e-6)
             reference_only = reference_only * (target_rms / reference_rms).to(reference_only.dtype)
         reference_only = reference_only * video_weights[:, None].to(reference_only.dtype)
-        full = full.clone()
         full[video] = full[video] - self.strength * reference_only
         return base.out_proj(full)
 
@@ -330,35 +396,16 @@ class _AudioVideoReferenceAttention:
         from comfy.ldm.modules.attention import optimized_attention
 
         base = self.base_attention
-        sequence = x.shape[0]
-        q, k, v = base.qkv_proj(x).split(base.heads * base.head_dim, dim=-1)
-        v = v.view(sequence, base.heads, base.head_dim)
-        if rope_freqs is not None:
-            q = q.view(1, sequence, base.heads, base.head_dim)
-            k = k.view(1, sequence, base.heads, base.head_dim)
-            qw = comfy.model_management.cast_to(base.q_norm.weight, device=x.device)
-            kw = comfy.model_management.cast_to(base.k_norm.weight, device=x.device)
-            rot = rope_freqs.shape[-3] * 2
-            if comfy.model_management.in_training:
-                q, k = comfy.quant_ops.ck.rms_rope_split_half(
-                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
-                )
-            else:
-                comfy.quant_ops.ck.rms_rope_split_half_(
-                    q, k, rope_freqs, qw, kw, epsilon=base.q_norm.eps, rot_dim=rot
-                )
-            q = q[0]
-            k = k[0]
-        else:
-            q = base.q_norm(q.view(sequence, base.heads, base.head_dim))
-            k = base.k_norm(k.view(sequence, base.heads, base.head_dim))
-
-        q = q.transpose(0, 1).unsqueeze(0).contiguous()
-        k = k.transpose(0, 1).unsqueeze(0).contiguous()
-        v = v.transpose(0, 1).unsqueeze(0).contiguous()
-        full = optimized_attention(
-            q, k, v, base.heads, preferred_attention=base.comfy_attention,
-            mask=None, skip_reshape=True, transformer_options=transformer_options,
+        q, k, v = _project_h3_qkv(base, x, rope_freqs)
+        full = _run_h3_attention(
+            optimized_attention,
+            q,
+            k,
+            v,
+            base.heads,
+            preferred_attention=base.comfy_attention,
+            mask=None,
+            transformer_options=transformer_options,
         ).squeeze(0)
 
         from . import score_bias
@@ -400,9 +447,14 @@ class _AudioVideoReferenceAttention:
                 dtype=q.dtype,
                 device=x.device,
             )
-            audio_only = optimized_attention(
-                q[:, :, video, :], k[:, :, audio, :], v[:, :, audio, :], base.heads,
-                preferred_attention=base.comfy_attention, mask=audio_mask, skip_reshape=True,
+            audio_only = _run_h3_attention(
+                optimized_attention,
+                q[:, :, video, :],
+                k[:, :, audio, :],
+                v[:, :, audio, :],
+                base.heads,
+                preferred_attention=base.comfy_attention,
+                mask=audio_mask,
                 transformer_options=transformer_options,
             ).squeeze(0)
             audio_raw = audio_only
@@ -448,9 +500,14 @@ class _AudioVideoReferenceAttention:
                 self.reference_step_end,
             )
         ):
-            reference_only = optimized_attention(
-                q[:, :, video, :], k[:, :, reference, :], v[:, :, reference, :], base.heads,
-                preferred_attention=base.comfy_attention, mask=None, skip_reshape=True,
+            reference_only = _run_h3_attention(
+                optimized_attention,
+                q[:, :, video, :],
+                k[:, :, reference, :],
+                v[:, :, reference, :],
+                base.heads,
+                preferred_attention=base.comfy_attention,
+                mask=None,
                 transformer_options=transformer_options,
             ).squeeze(0)
             reference_raw = reference_only
@@ -498,7 +555,6 @@ class _AudioVideoReferenceAttention:
                 logging.exception("%s coupling measurement failed; disabling telemetry", LOG_PREFIX)
                 transformer_options["h3_coupling_measurement"] = None
         delta = delta * video_weights[:, None].to(delta.dtype)
-        full = full.clone()
         full[video] = full[video] + delta
         return base.out_proj(full)
 

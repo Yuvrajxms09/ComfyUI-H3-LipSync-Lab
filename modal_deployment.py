@@ -126,6 +126,11 @@ image = image.env(
         "H3_SCORE_BIAS_SERVICE": "1",
         "H3_SCORE_BIAS_ACTIVE": "1",
         "H3_GENERATION_FPS": "24",
+        # The memory path is opt-in so the pinned production image remains
+        # unchanged until its parity benchmark is explicitly approved.
+        "H3_MEMORY_OPTIMIZED": os.getenv("H3_MEMORY_OPTIMIZED", "0"),
+        "H3_SCORE_BIAS_QUERY_CHUNK": os.getenv("H3_SCORE_BIAS_QUERY_CHUNK", ""),
+        "H3_ATTENTION_QUERY_CHUNK": os.getenv("H3_ATTENTION_QUERY_CHUNK", ""),
     }
 )
 
