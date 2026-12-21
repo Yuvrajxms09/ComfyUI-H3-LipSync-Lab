@@ -37,6 +37,10 @@ def _memory_optimized_enabled() -> bool:
     return os.environ.get("H3_MEMORY_OPTIMIZED") == "1"
 
 
+def _score_bias_backend() -> str:
+    return os.environ.get("H3_SCORE_BIAS_BACKEND", "temporal_groups").strip().lower()
+
+
 def _indices(layout, kind: str, device: torch.device) -> torch.Tensor:
     spans = [
         (int(start), int(stop))
@@ -46,6 +50,68 @@ def _indices(layout, kind: str, device: torch.device) -> torch.Tensor:
     if not spans:
         return torch.empty(0, dtype=torch.long, device=device)
     return torch.cat([torch.arange(start, stop, device=device) for start, stop in spans])
+
+
+def _apply_flex_attention(
+    q,
+    k,
+    v,
+    base,
+    transformer_options,
+    video,
+    query_times,
+    key_indices,
+    key_times,
+):
+    """Apply the exact Score Bias without materializing a query-by-key mask.
+
+    This path is opt-in because FlexAttention compiles a score modifier for the
+    active Torch/GPU pair.  The captured vectors are packed-row metadata only;
+    the H3 Q/K/V tensors, bias strength, and key selection are unchanged.
+    """
+    try:
+        from torch.nn.attention.flex_attention import flex_attention
+    except ImportError as exc:
+        raise RuntimeError(
+            "H3_SCORE_BIAS_BACKEND=flex requires torch.nn.attention.flex_attention"
+        ) from exc
+
+    query_chunk = _positive_int_env("H3_SCORE_BIAS_QUERY_CHUNK") or 4096
+    key_times_all = torch.zeros(q.shape[2], dtype=torch.float32, device=q.device)
+    key_times_all[key_indices] = key_times.to(device=q.device, dtype=torch.float32)
+    selected_keys = torch.zeros(q.shape[2], dtype=torch.bool, device=q.device)
+    selected_keys[key_indices] = True
+
+    result = q.new_empty((q.shape[0], q.shape[1], video.numel(), q.shape[3]))
+    for start in range(0, video.numel(), query_chunk):
+        stop = min(start + query_chunk, video.numel())
+        query_arg = q[:, :, video[start:stop], :]
+        tile_times = query_times[start:stop]
+
+        def score_mod(score, _batch, _head, q_idx, kv_idx):
+            dt = (tile_times[q_idx] - key_times_all[kv_idx]).abs()
+            bias = BIAS * torch.exp(-0.5 * (dt / TIME_SCALE).square())
+            return score + bias.to(score.dtype) * selected_keys[kv_idx].to(score.dtype)
+
+        result[:, :, start:stop, :] = flex_attention(
+            query_arg,
+            k,
+            v,
+            score_mod=score_mod,
+        )
+
+    if not transformer_options.get("h3_native_audio_key_bias_logged"):
+        transformer_options["h3_native_audio_key_bias_logged"] = True
+        LOG.info(
+            "native audio-key score bias active: backend=flex rows=%d keys=%d "
+            "bias=%.3f time_scale=%.3f query_chunk=%d mask_rows=0",
+            video.numel(),
+            key_indices.numel(),
+            BIAS,
+            TIME_SCALE,
+            query_chunk,
+        )
+    return result.squeeze(0)
 
 
 def _apply_enabled(full, q, k, v, base, transformer_options):
@@ -99,6 +165,22 @@ def _apply_enabled(full, q, k, v, base, transformer_options):
             transformer_options=transformer_options,
         ).squeeze(0)
         result = full.clone()
+        result[video] = biased
+        return result
+
+    if _memory_optimized_enabled() and _score_bias_backend() == "flex":
+        biased = _apply_flex_attention(
+            q,
+            k,
+            v,
+            base,
+            transformer_options,
+            video,
+            query_times,
+            key_indices,
+            key_times,
+        )
+        result = full
         result[video] = biased
         return result
 
