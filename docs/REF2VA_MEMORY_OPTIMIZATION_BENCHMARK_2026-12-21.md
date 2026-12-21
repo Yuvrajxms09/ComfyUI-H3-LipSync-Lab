@@ -176,11 +176,18 @@ change. The same production graph, native `tensor_split(2)`, Pika six-step
 schedule, mask, audio lock, coupling values, and AlignRestore contract remain
 fixed.
 
-The 20s prompt `d60fd947-204b-4584-8cb1-a7e8923ab087` reached interval 4/6
-without an OOM, invalid-argument allocator error, or completed-history failure
-at the time of this update. The 25s prompt
-`1c003ab5-5326-4d90-a44e-7e6a688e1d57` reached interval 2/6 under the same
-conditions. Both workers remain active until their runners finish; exact-PID
+The 20s prompt `d60fd947-204b-4584-8cb1-a7e8923ab087` completed all six
+intervals without an OOM or invalid-argument allocator error. Its completed
+history, downloaded output, ffprobe result, notebook-parity postprocess, and
+original-audio mux were verified under
+`runs/ref2va_memory_compiler_1080_20s_20261221/`. The final artifact is
+1920x1088, 24 FPS, H.264/AAC, and exactly 20.000 seconds. Its manifest records
+`postprocess=true`, `postprocess_node=LipForcingNotebookPostprocess`, and
+`audio_mux=true`.
+
+The 25s prompt
+`1c003ab5-5326-4d90-a44e-7e6a688e1d57` reached interval 3/6 under the same
+conditions at the time of this update. It remains active; the exact-PID
 watchers stop each app 60 seconds after its runner exits.
 
 The app name contains `compiler` because the test scopes
