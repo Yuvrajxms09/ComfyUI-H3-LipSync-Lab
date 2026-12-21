@@ -82,10 +82,10 @@ These are tested results, not hard theoretical limits:
 
 - `1920x1088`: `10.0s` and `15.0s` completed with native tensor splitting.
   `15.0s` is the longest successful 1080-class run tested so far, not a hard
-  maximum. A `20.0s` attempt and a separate `30.0s` attempt on the native
-  `tensor_split(2)` production path failed with CUDA OOM. Do not declare every
-  20s or 25s run impossible without a completed test; those remain source-
-  and memory-state-dependent engineering tests.
+  maximum. Separate `20.0s`, `25.0s`, and `30.0s` attempts on the native
+  `tensor_split(2)` production path failed with CUDA OOM. These are
+  source- and memory-state-dependent test results, not a universal duration
+  ceiling.
 - `1248x704`: `20.0s` completed and is the longest 720-class result tested so
   far, not a proven maximum. A longer 30s attempt also OOM'd in one tested
   configuration.
@@ -98,7 +98,9 @@ The verified 1080-class tensor-split runs are:
 Their manifests record six steps, the Pika LoRA, native `tensor_split(2)`,
 completed history, and downloaded MP4s. The failed 1080-class 20s evidence is
 under `runs/ref2va_remote_lab_repro_letthem1080_20s_de864_20261220/`; its
-history records an `18.36 GiB` allocation request with `17.12 GiB` free.
+history records an `18.36 GiB` allocation request with `17.12 GiB` free. The
+separate 25-second test and its prompt ID are documented in
+`docs/REF2VA_DURATION_LIMITS_2026-12-21.md`.
 
 Treat `15s at 1080p` and `20s at 720p` as longest successful tests, not hard
 limits.

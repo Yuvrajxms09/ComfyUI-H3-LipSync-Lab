@@ -54,12 +54,20 @@ proof. The no-MLP patch is not the production runtime: it OOM'd on a tested
 `1920x1088`, `10.0s` attempt, while native `tensor_split(2)` completed the
 same 1080-class lane at `10.0s` and `15.0s`.
 
+Native `tensor_split(2)` is already the H3 packed-sequence MLP optimization in
+the pinned ComfyUI runtime. It is part of the ComfyUI model implementation,
+not a workflow JSON option or a patch applied by `prod_script.py`. Do not
+replace it with the historical explicit no-MLP path when reproducing the
+production lane.
+
 The current duration evidence is recorded in
 `docs/REF2VA_PIKA_FLEX6_TENSOR_SPLIT_PRODUCTION_2026-12-20.md`. Treat `15s at 1080p`
 and `20s at 720p` as longest successful tests, not hard limits. Do not declare
-20s or 25s impossible without a completed test; the recorded 30s 1080p OOM
-occurred even on the native `tensor_split(2)` path, but a duration OOM is
-evidence for that exact run and memory state, not a universal H3 ceiling.
+20s or 25s universally impossible: the dedicated 1080-class 20s and 25s tests
+both OOM'd, as did the recorded 30s test, but each duration OOM is evidence for
+that exact run and memory state, not a universal H3 ceiling. See
+`docs/REF2VA_DURATION_LIMITS_2026-12-21.md` for the prompt IDs and allocation
+evidence.
 
 ## Current decision — selected Score Bias 2 + AlignRestore lane
 

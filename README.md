@@ -17,7 +17,8 @@ workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
   [Yuvrajxms09/ComfyUI-H3-Ref2VA](https://github.com/Yuvrajxms09/ComfyUI-H3-Ref2VA)
   fork, revision `de86439a7ae440f1b3c66da92987423c31cddee5`.
 - Native H3 packed-sequence MLP execution with `tensor_split(2)` for sequences
-  above `8192` tokens; this is part of the pinned ComfyUI fork runtime.
+  above `8192` tokens; this is the native ComfyUI-side packed-sequence MLP
+  memory optimization in the pinned H3 fork, not a runner-side patch.
 - Official Ref2VA checkpoint, FP16 video VAE, and FP32 audio VAE.
 - Pika H3 Flex Ref2VA LoRA, strength `1.0`.
 - LCM sampler with six intervals and the fixed sigmas in `prod_1.json`.
@@ -105,10 +106,10 @@ These are empirical limits for this production lane on the tested
 - 1080-class (`1920x1088`): `15.0s` completed successfully. The full run took
   approximately 55 minutes because the 1080-class sequence is highly
   VRAM-intensive. This is the longest successful 1080-class run tested so far,
-  not a hard maximum. A `20.0s` attempt and a separate `30.0s` attempt on the
-  native `tensor_split(2)` production path failed with CUDA out of memory;
-  `20s` and `25s` are not declared impossible without further controlled
-  tests.
+  not a hard maximum. Separate `20.0s` and `25.0s` attempts on the native
+  `tensor_split(2)` production path both failed with CUDA out of memory, as did
+  a separate `30.0s` attempt. These are run-specific failures, not a claim that
+  every `20s` or `25s` render is impossible.
 - 720-class (`1248x704`): `20.0s` completed successfully. This is the longest
   720-class result tested in this workspace, not a proven maximum. A longer
   30s attempt also OOM'd in one tested configuration.
@@ -116,6 +117,8 @@ These are empirical limits for this production lane on the tested
 For the exact run manifests, preflight evidence, and Modal reproduction
 contract, see
 [`docs/REF2VA_PIKA_FLEX6_TENSOR_SPLIT_PRODUCTION_2026-12-20.md`](docs/REF2VA_PIKA_FLEX6_TENSOR_SPLIT_PRODUCTION_2026-12-20.md).
+For the exact 20-second and 25-second OOM evidence and prompt IDs, see
+[`docs/REF2VA_DURATION_LIMITS_2026-12-21.md`](docs/REF2VA_DURATION_LIMITS_2026-12-21.md).
 
 ## Repositories to install
 
