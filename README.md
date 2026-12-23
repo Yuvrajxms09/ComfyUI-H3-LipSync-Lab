@@ -88,9 +88,9 @@ owned by `prod_script.py`.
 
 ### Tested duration limits
 
-**30 seconds is the longest completed context-window render tested for the
-1080p and 720p classes. The 480p context smoke test is 10 seconds. No hard
-duration limit has been found; longer renders may work.**
+**30 seconds is the current completed context-window reference duration for
+the 1080p and 720p classes; the 480p lane is lower-memory than those runs. No
+hard duration limit has been found, and longer renders may work.**
 
 Run-specific manifests, histories, logs, and media validation remain beside
 each run under `runs/<run-id>/`.
