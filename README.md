@@ -31,48 +31,15 @@ workflow; do not remove or bypass it.
 - Fixed LipForcing mask, zero spatial/temporal mask growth, exact audio lock.
 - Native `24 FPS`, seed `424242`, and notebook-parity
   `LipForcingNotebookPostprocess`/AlignRestore after VAE decode.
+- Official H3 context windows: exactly one `MiniMaxH3ContextWindows` node with
+  `124/39/pyramid`, `freenoise=true`, `split_conds_to_windows=false`,
+  `sequential_steps=0`, and `carry_frames=5`; the runner validates and records
+  these values.
 
 Enable the Score Bias hook in the ComfyUI worker environment. With the Modal
 image builder, set both `H3_SCORE_BIAS_SERVICE=1` and
 `H3_SCORE_BIAS_ACTIVE=1`. The implementation is in this Lab repository; it is
 not a workflow JSON setting.
-
-## Official context-window integration
-
-The `main` branch now includes the official `MiniMaxH3ContextWindows` node in
-`prod_1.json` and enforces it in `prod_script.py`. This is the model-native
-context-window implementation from the pinned H3 runtime; it is not a compiled
-memory-time, QKV-copy, temporal-group, or AIMD workaround.
-
-The production graph contains exactly one context-window node between the H3
-audio/reference coupling and `BasicGuider`, with these defaults:
-
-```text
-context_length=124
-context_overlap=39
-fuse_method=pyramid
-freenoise=true
-split_conds_to_windows=false
-sequential_steps=0
-carry_frames=5
-```
-
-`prod_script.py` rewrites and validates these values on every submission and
-records them in the preflight and run manifest. The context windows preserve
-the existing Score Bias, MelBand, LipForcing mask, exact-audio-lock,
-AlignRestore, and one-time original-audio mux contract.
-
-The official 30-second validation has completed on the production contract:
-`1920x1088`, `30.0s`, 720 delivered frames at 24 FPS, completed history,
-persisted raw/final MP4s, and a 30.000-second final audio track. The run used
-native `tensor_split(2)`, Pika six-step sampling, Score Bias `2.0/8.0`,
-AlignRestore, and the defaults above. Frame-boundary review found no visible
-context seam or sudden frame jump, and the audio-aligned mouth motion tracked
-the older compiled comparison.
-
-This validates the official context-window path at 1080-class 30 seconds. It
-does not establish a universal maximum duration or a short-clip speedup; those
-remain separate measurements.
 
 ## Overall logic
 
@@ -88,6 +55,9 @@ MelBandRoFormer vocals
                     │
                     ▼
              MiniMaxH3ExactAudioLock
+                    │
+                    ▼
+             H3 context-window wrapper
                     │
                     ▼
              six-step Ref2VA video
@@ -116,35 +86,11 @@ generated video, muxes the original audio, verifies the final frame count, and
 writes the run manifest. The workflow does not perform the final mux; that is
 owned by `prod_script.py`.
 
-### Arbitrary requested durations
-
-Pass `--duration <seconds>` to `prod_script.py` when the delivered clip must
-have a specific duration. The runner handles H3's internal frame contract:
-
-1. It rounds the request to the nearest native 24-FPS frame count.
-2. It pads the source video and conditioning audio to the smallest valid H3
-   frame count, `17*k + 5`, for inference.
-3. It runs the production graph on that padded timeline.
-4. It trims the generated video back to the requested frame count and muxes
-   the original input audio into the delivered MP4.
-
-This supports any positive requested duration at native 24-FPS precision. The
-output duration is therefore quantized to whole frames: for example, `4.4`
-seconds becomes 106 frames (`4.416667` seconds), while `4.458333` seconds is
-107 frames (`4.458333` seconds). The internal H3 padding is recorded in the
-run manifest and is not present in the delivered file.
-
 ### Tested duration limits
 
-These are empirical limits for this production lane on the tested
-`RTX-PRO-6000` worker, not claims about a hard theoretical H3 maximum:
-
-- 1080-class (`1920x1088`): `30.0s` is the longest completed
-  context-window render tested.
-- 720-class (`1248x704`): `30.0s` is the longest completed context-window
-  render tested.
-- 480-class (`864x480`): the completed context-window smoke test is `10.0s`;
-  no 30-second 480-class result is recorded here.
+**30 seconds is the longest completed context-window render tested for the
+1080p and 720p classes. The 480p context smoke test is 10 seconds. No hard
+duration limit has been found; longer renders may work.**
 
 Run-specific manifests, histories, logs, and media validation remain beside
 each run under `runs/<run-id>/`.
