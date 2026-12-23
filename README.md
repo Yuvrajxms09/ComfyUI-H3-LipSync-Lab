@@ -8,7 +8,6 @@ Production handoff for the current MiniMax H3 Ref2VA lipsync lane.
 - Inference runner: [scripts/prod_script.py](scripts/prod_script.py)
 - Modal image definition: [modal_deployment.py](modal_deployment.py)
 - Context-window contract test: [tests/test_context_windows_contract.py](tests/test_context_windows_contract.py)
-- Authoritative fresh-chat state: [docs/REF2VA_CURRENT_PRODUCTION_STATE_2026-12-21.md](docs/REF2VA_CURRENT_PRODUCTION_STATE_2026-12-21.md)
 
 Use `prod_1.json` with `prod_script.py`. Do not substitute an older 25-step
 workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
@@ -63,11 +62,17 @@ records them in the preflight and run manifest. The context windows preserve
 the existing Score Bias, MelBand, LipForcing mask, exact-audio-lock,
 AlignRestore, and one-time original-audio mux contract.
 
-This is the preferred long-duration candidate, not a blanket promotion or a
-short-clip speed claim. Promotion to the long-duration production path still
-requires a completed `1920x1088`, `30.0s` render with completed history,
-persisted raw/final artifacts, and visual review. A context-window graph being
-present or a prompt being queued is not completion evidence.
+The official 30-second validation has completed on the production contract:
+`1920x1088`, `30.0s`, 720 delivered frames at 24 FPS, completed history,
+persisted raw/final MP4s, and a 30.000-second final audio track. The run used
+native `tensor_split(2)`, Pika six-step sampling, Score Bias `2.0/8.0`,
+AlignRestore, and the defaults above. Frame-boundary review found no visible
+context seam or sudden frame jump, and the audio-aligned mouth motion tracked
+the older compiled comparison.
+
+This validates the official context-window path at 1080-class 30 seconds. It
+does not establish a universal maximum duration or a short-clip speedup; those
+remain separate measurements.
 
 ## Overall logic
 
@@ -134,26 +139,15 @@ run manifest and is not present in the delivered file.
 These are empirical limits for this production lane on the tested
 `RTX-PRO-6000` worker, not claims about a hard theoretical H3 maximum:
 
-- The historical explicit no-MLP patch OOM'd on a tested `1920x1088`, `10.0s`
-  attempt. Native `tensor_split(2)` completed the same 1080-class lane at
-  `10.0s` and `15.0s` with no observed quality regression in the matched
-  operator review.
-- 1080-class (`1920x1088`): `15.0s` completed successfully. The full run took
-  approximately 55 minutes because the 1080-class sequence is highly
-  VRAM-intensive. This is the longest successful 1080-class run tested so far,
-  not a hard maximum. Separate `20.0s` and `25.0s` attempts on the native
-  `tensor_split(2)` production path both failed with CUDA out of memory, as did
-  a separate `30.0s` attempt. These are run-specific failures, not a claim that
-  every `20s` or `25s` render is impossible.
-- 720-class (`1248x704`): `20.0s` completed successfully. This is the longest
-  720-class result tested in this workspace, not a proven maximum. A longer
-  30s attempt also OOM'd in one tested configuration.
+- 1080-class (`1920x1088`): `30.0s` is the longest completed
+  context-window render tested.
+- 720-class (`1248x704`): `30.0s` is the longest completed context-window
+  render tested.
+- 480-class (`864x480`): the completed context-window smoke test is `10.0s`;
+  no 30-second 480-class result is recorded here.
 
-For the exact run manifests, preflight evidence, and Modal reproduction
-contract, see
-[`docs/REF2VA_PIKA_FLEX6_TENSOR_SPLIT_PRODUCTION_2026-12-20.md`](docs/REF2VA_PIKA_FLEX6_TENSOR_SPLIT_PRODUCTION_2026-12-20.md).
-For the exact 20-second and 25-second OOM evidence and prompt IDs, see
-[`docs/REF2VA_DURATION_LIMITS_2026-12-21.md`](docs/REF2VA_DURATION_LIMITS_2026-12-21.md).
+Run-specific manifests, histories, logs, and media validation remain beside
+each run under `runs/<run-id>/`.
 
 ## Repositories to install
 
