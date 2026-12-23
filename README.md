@@ -7,6 +7,7 @@ Production handoff for the current MiniMax H3 Ref2VA lipsync lane.
 - Workflow: [examples/prod_1.json](examples/prod_1.json)
 - Inference runner: [scripts/prod_script.py](scripts/prod_script.py)
 - Modal image definition: [modal_deployment.py](modal_deployment.py)
+- Context-window contract test: [tests/test_context_windows_contract.py](tests/test_context_windows_contract.py)
 - Authoritative fresh-chat state: [docs/REF2VA_CURRENT_PRODUCTION_STATE_2026-12-21.md](docs/REF2VA_CURRENT_PRODUCTION_STATE_2026-12-21.md)
 
 Use `prod_1.json` with `prod_script.py`. Do not substitute an older 25-step
@@ -36,6 +37,37 @@ Enable the Score Bias hook in the ComfyUI worker environment. With the Modal
 image builder, set both `H3_SCORE_BIAS_SERVICE=1` and
 `H3_SCORE_BIAS_ACTIVE=1`. The implementation is in this Lab repository; it is
 not a workflow JSON setting.
+
+## Official context-window integration
+
+The `main` branch now includes the official `MiniMaxH3ContextWindows` node in
+`prod_1.json` and enforces it in `prod_script.py`. This is the model-native
+context-window implementation from the pinned H3 runtime; it is not a compiled
+memory-time, QKV-copy, temporal-group, or AIMD workaround.
+
+The production graph contains exactly one context-window node between the H3
+audio/reference coupling and `BasicGuider`, with these defaults:
+
+```text
+context_length=124
+context_overlap=39
+fuse_method=pyramid
+freenoise=true
+split_conds_to_windows=false
+sequential_steps=0
+carry_frames=5
+```
+
+`prod_script.py` rewrites and validates these values on every submission and
+records them in the preflight and run manifest. The context windows preserve
+the existing Score Bias, MelBand, LipForcing mask, exact-audio-lock,
+AlignRestore, and one-time original-audio mux contract.
+
+This is the preferred long-duration candidate, not a blanket promotion or a
+short-clip speed claim. Promotion to the long-duration production path still
+requires a completed `1920x1088`, `30.0s` render with completed history,
+persisted raw/final artifacts, and visual review. A context-window graph being
+present or a prompt being queued is not completion evidence.
 
 ## Overall logic
 
@@ -224,9 +256,10 @@ Before accepting a run, require all of the following:
    This must include `LipForcingNotebookPostprocess`.
 3. `/history/{prompt_id}` reports `execution_success`.
 4. `run_manifest.json` reports six steps, native `tensor_split(2)` MLP,
-   MelBand conditioning, `postprocess_node=LipForcingNotebookPostprocess`,
-   original-audio muxing, the requested resolution, and the expected duration;
-   the worker preflight/logs prove that Score Bias is active.
+   exactly one `MiniMaxH3ContextWindows` node with the defaults above, MelBand
+   conditioning, `postprocess_node=LipForcingNotebookPostprocess`, original-
+   audio muxing, the requested resolution, and the expected duration; the
+   worker preflight/logs prove that Score Bias is active.
 5. `ffprobe` confirms the final MP4 has the expected frame count, 24 FPS,
    duration, and original soundtrack.
 
@@ -242,6 +275,18 @@ modal_deployment.py
 It owns the ComfyUI/Torch image, pinned custom nodes, LipForcing runtime,
 mounted Modal Volume, and model-linking steps. The Lab runner does not build
 the image and does not download model weights.
+
+The checked-in deployer is a persistent ComfyUI web app (`timeout=10800`,
+`scaledown_window=900`); `modal deploy` by itself does not submit a detached
+inference job or persist a per-run completion manifest. For long renders, the
+worker/controller must own completion, artifact persistence, and recovery of
+the prompt ID. Do not treat a queued prompt or a still-running web app as a
+completed render.
+
+The image definition intentionally pins the Lab custom-node layer to the
+validated runtime revision `8096cc1acfd2a06289e656e5de6ddc25fe28d671`.
+Updating this repository's workflow or runner does not rebuild an already
+deployed image; redeploy after changing the image pin or any custom-node code.
 
 For the Modal volume bootstrap, use
 [`deployment/populate_ref2va_volume.py`](deployment/populate_ref2va_volume.py)
