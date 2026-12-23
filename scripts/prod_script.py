@@ -26,6 +26,17 @@ COMFYUI_RUNTIME = "Yuvrajxms09/ComfyUI-H3-Ref2VA@de86439a7ae440f1b3c66da92987423
 FPS = 24
 VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv"}
 POSTPROCESS_CLASS = "LipForcingNotebookPostprocess"
+CONTEXT_WINDOWS_CLASS = "MiniMaxH3ContextWindows"
+CONTEXT_WINDOWS_NODE = "h3_context_windows"
+CONTEXT_WINDOWS_DEFAULTS = {
+    "context_length": 124,
+    "context_overlap": 39,
+    "fuse_method": "pyramid",
+    "freenoise": True,
+    "split_conds_to_windows": False,
+    "sequential_steps": 0,
+    "carry_frames": 5,
+}
 
 
 def mux_original_audio(
@@ -199,6 +210,30 @@ def patch_graph(template: Path, source_name: str, audio_name: str, width: int,
     lora["inputs"].update(model=["127", 0], lora_name=PIKA_LORA, strength_model=1.0)
     graph["h3_coupling"]["inputs"]["model"] = ["pika_lora", 0]
 
+    context_node = graph.get(CONTEXT_WINDOWS_NODE)
+    if not isinstance(context_node, dict) or context_node.get("class_type") != CONTEXT_WINDOWS_CLASS:
+        raise ValueError(
+            f"Production graph must contain {CONTEXT_WINDOWS_CLASS} as {CONTEXT_WINDOWS_NODE}"
+        )
+    context_node["inputs"].update(
+        model=["h3_coupling", 0],
+        **CONTEXT_WINDOWS_DEFAULTS,
+    )
+    guider = graph.get("126")
+    if not isinstance(guider, dict) or guider.get("class_type") != "BasicGuider":
+        raise ValueError("Expected BasicGuider node 126")
+    guider["inputs"]["model"] = [CONTEXT_WINDOWS_NODE, 0]
+
+    context_nodes = [
+        node for node in graph.values()
+        if isinstance(node, dict) and node.get("class_type") == CONTEXT_WINDOWS_CLASS
+    ]
+    if len(context_nodes) != 1:
+        raise ValueError(
+            f"Production graph must contain exactly one {CONTEXT_WINDOWS_CLASS}; "
+            f"found {len(context_nodes)}"
+        )
+
     exact_lock = graph.get("r2v_exact_audio_lock")
     if not isinstance(exact_lock, dict) or exact_lock.get("class_type") != "MiniMaxH3ExactAudioLock":
         raise ValueError("Expected the production MiniMaxH3ExactAudioLock node")
@@ -267,6 +302,7 @@ def main() -> int:
         "postprocess": postprocess_enabled,
         "postprocess_node": POSTPROCESS_CLASS,
         "audio_mux": True,
+        "context_windows": dict(CONTEXT_WINDOWS_DEFAULTS),
         "audio_duration_seconds": duration,
         "h3_audio_duration_seconds": (
             duration_plan.h3_audio_duration_seconds if duration_plan else duration
@@ -368,6 +404,7 @@ def main() -> int:
             "postprocess": postprocess_enabled,
             "postprocess_node": POSTPROCESS_CLASS,
             "audio_mux": True,
+            "context_windows": dict(CONTEXT_WINDOWS_DEFAULTS),
             "h3_audio_duration_seconds": (
                 duration_plan.h3_audio_duration_seconds if duration_plan else duration
             ),

@@ -100,6 +100,9 @@ image = (
         f"test \"$(git -C {shlex.quote(str(COMFY_ROOT))} rev-parse HEAD)\" = \"{COMFY_COMMIT}\" && "
         f"grep -q 'minimax_h3_video_row_mask' {COMFY_ROOT}/comfy/ldm/minimax/model.py && "
         f"grep -q 'tensor_split(2)' {COMFY_ROOT}/comfy/ldm/minimax/model.py && "
+        f"test -f {COMFY_ROOT}/comfy/context_windows.py && "
+        f"test -f {COMFY_ROOT}/comfy_extras/nodes_context_windows.py && "
+        f"grep -q 'nodes_context_windows.py' {COMFY_ROOT}/nodes.py && "
         f"cd {shlex.quote(str(COMFY_ROOT))} && "
         "comfy --skip-prompt --here install --restore --nvidia "
         "--cuda-version 13.0 --skip-torch-or-directml"
@@ -203,7 +206,8 @@ class Ref2VAV6:
         wait_for_port(8188)
         print(
             f"V6_READY app={APP_NAME} comfy={COMFY_COMMIT} "
-            f"mlp=tensor_split(2) exact={EXACT_COMMIT}",
+            f"mlp=tensor_split(2) context_windows=official_default "
+            f"exact={EXACT_COMMIT}",
             flush=True,
         )
 

@@ -116,7 +116,7 @@
   "126": {
     "inputs": {
       "model": [
-        "h3_coupling",
+        "h3_context_windows",
         0
       ],
       "conditioning": [
@@ -127,6 +127,25 @@
     "class_type": "BasicGuider",
     "_meta": {
       "title": "Basic Guider"
+    }
+  },
+  "h3_context_windows": {
+    "inputs": {
+      "model": [
+        "h3_coupling",
+        0
+      ],
+      "context_length": 124,
+      "context_overlap": 39,
+      "fuse_method": "pyramid",
+      "freenoise": true,
+      "split_conds_to_windows": false,
+      "sequential_steps": 0,
+      "carry_frames": 5
+    },
+    "class_type": "MiniMaxH3ContextWindows",
+    "_meta": {
+      "title": "Official H3 context windows — default"
     }
   },
   "127": {
