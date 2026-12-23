@@ -7,7 +7,6 @@ Production handoff for the current MiniMax H3 Ref2VA lipsync lane.
 - Workflow: [examples/prod_1.json](examples/prod_1.json)
 - Inference runner: [scripts/prod_script.py](scripts/prod_script.py)
 - Modal image definition: [modal_deployment.py](modal_deployment.py)
-- Context-window contract test: [tests/test_context_windows_contract.py](tests/test_context_windows_contract.py)
 
 Use `prod_1.json` with `prod_script.py`. Do not substitute an older 25-step
 workflow, a raw-audio six-step template, CodecOPSD pruning, or another LoRA.
@@ -24,17 +23,21 @@ workflow; do not remove or bypass it.
   memory optimization in the pinned H3 fork, not a runner-side patch.
 - Official Ref2VA checkpoint, FP16 video VAE, and FP32 audio VAE.
 - Pika H3 Flex Ref2VA LoRA, strength `1.0`.
-- LCM sampler with six intervals and the fixed sigmas in `prod_1.json`.
 - Score Bias `2.0`, time scale `8.0`.
+- **MelBandRoFormer vocals are conditioning only. The delivered MP4 always uses
+  the original input audio, muxed exactly once by `prod_script.py` after
+  ComfyUI.**
+- Fixed LipForcing mask, zero spatial/temporal mask growth, exact audio lock.
 - Audio/reference coupling `0.05/0.15`, blocks `25..49`, energy gate enabled,
   reference subtraction steps `0..100`.
-- Fixed LipForcing mask, zero spatial/temporal mask growth, exact audio lock.
-- Native `24 FPS`, seed `424242`, and notebook-parity
-  `LipForcingNotebookPostprocess`/AlignRestore after VAE decode.
 - Official H3 context windows: exactly one `MiniMaxH3ContextWindows` node with
   `124/39/pyramid`, `freenoise=true`, `split_conds_to_windows=false`,
   `sequential_steps=0`, and `carry_frames=5`; the runner validates and records
   these values.
+- LCM sampler with six intervals and the fixed sigmas in `prod_1.json`.
+- Native `24 FPS`, seed `424242`.
+- After VAE decode, exactly one `LipForcingNotebookPostprocess`/AlignRestore
+  node runs before `CreateVideo`.
 
 Enable the Score Bias hook in the ComfyUI worker environment. With the Modal
 image builder, set both `H3_SCORE_BIAS_SERVICE=1` and
