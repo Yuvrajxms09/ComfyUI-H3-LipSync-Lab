@@ -91,9 +91,9 @@ owned by `prod_script.py`.
 
 ### Tested duration limits
 
-**30 seconds is the current completed context-window reference duration for
-the 1080p and 720p classes; the 480p lane is lower-memory than those runs. No
-hard duration limit has been found, and longer renders may work.**
+**60 seconds at 1080p is the longest successful end-to-end output tested. The
+720p and 480p lanes use less VRAM, so 60-second outputs should work there as
+well. No hard duration limit has been found.**
 
 Run-specific manifests, histories, logs, and media validation remain beside
 each run under `runs/<run-id>/`.
